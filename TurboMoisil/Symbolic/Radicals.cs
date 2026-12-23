@@ -37,7 +37,7 @@ public static class Radicals
     }
 
     // 12/5 is 2**2 * 3 * 5**(-1)
-    private static IEnumerable<(BigInteger Prime, int Count)> PrimePowers(Rational value) =>
+    public static IEnumerable<(BigInteger Prime, int Count)> PrimePowers(Rational value) =>
         Factors(value.Numerator).Select(prime => (Prime: prime, Sign: 1))
             .Concat(Factors(value.Denominator).Select(prime => (Prime: prime, Sign: -1)))
             .GroupBy(factor => factor.Prime, (prime, group) => (prime, group.Sum(factor => factor.Sign)))
@@ -113,19 +113,12 @@ public static class Radicals
     // A square root, or I, that appears in the sum and does not appear under other roots
     private static Formula? FindSquareRoot(Sum sum)
     {
-        var roots = sum.Terms.SelectMany(FactorsOf).Distinct().ToList();
+        var roots = sum.Terms.SelectMany(Algebra.FactorsOf).Where(factor => factor is not Number).Distinct().ToList();
         return roots.Find(root => root is Constant
             || root is Power { Exponent: Number { Fraction: { } exponent } } power
                 && exponent.Denominator == 2
                 && !roots.Exists(other => other is Power own && own.Base.Equals(power.Base) && !own.Equals(root)));
     }
 
-    private static bool HasFactor(Formula term, Formula factor) => FactorsOf(term).Contains(factor);
-
-    private static IReadOnlyList<Formula> FactorsOf(Formula term) => term switch
-    {
-        Product product => product.Factors,
-        Number => [],
-        _ => [term]
-    };
+    private static bool HasFactor(Formula term, Formula factor) => Algebra.FactorsOf(term).Contains(factor);
 }

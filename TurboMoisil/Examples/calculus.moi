@@ -1,0 +1,20 @@
+function main(): void {
+    symbol x;
+    symbol y;
+
+    // Logarithms: ln is natural, and log needs its base
+    print(ln(e ** 3), log(8, 2), log(100, 10));
+    print(expandLog(ln(x ** 2 * y)));
+    print(combineLog(ln(x) + ln(y)));
+
+    // Exact values, and the formulas of trigonometry
+    print(sin(div(pi, 6)), cos(div(pi, 4)), tan(div(pi, 3)));
+    print(simplify(sin(x) ** 2 + cos(x) ** 2), sin(2 * x) == 2 * sin(x) * cos(x));
+
+    // Derivatives
+    print(diff(x ** 3 - 5 * x, x), diff(x ** 5, x, 3));
+    print(diff(ln(x), x), diff(exp(-x ** 2), x), diff(x ** x, x));
+
+    showSteps();
+    print(diff(x ** 2 * sin(3 * x), x));
+}

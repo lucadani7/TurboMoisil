@@ -12,6 +12,9 @@ internal sealed class Polynomial
     // Exponents of the variables, compared like words, so the first variable matters most
     private static readonly IComparer<int[]> ByExponents = Comparer<int[]>.Create((a, b) => a.AsSpan().SequenceCompareTo(b));
 
+    // Euclid's algorithm gives up when the remainders grow too much
+    private const int MaxRemainderTerms = 300;
+
     private readonly SortedDictionary<int[], Rational> _terms = new(ByExponents);
 
     public bool IsZero => _terms.Count == 0;
@@ -33,9 +36,9 @@ internal sealed class Polynomial
                 Product product => product.Factors,
                 _ => [rest]
             };
-            foreach (var factor in factors)
+            if (factors.Any(factor => !AddFactor(factor, variables, exponents)))
             {
-                if (!AddFactor(factor, variables, exponents)) return null;
+                return null;
             }
             terms.Add((fraction, exponents));
         }
@@ -135,29 +138,37 @@ internal sealed class Polynomial
 
     // ---------- Greatest common divisor ----------
 
-    /// <summary>The greatest common divisor, up to a number. Neither polynomial can be 0.</summary>
-    public static Polynomial Gcd(Polynomial a, Polynomial b)
+    /// <summary>
+    /// The greatest common divisor, up to a number, or null if it is too hard to find. Neither polynomial can be 0.
+    /// </summary>
+    public static Polynomial? Gcd(Polynomial a, Polynomial b)
     {
         var variable = Math.Min(a.FirstVariable(), b.FirstVariable());
         if (variable == int.MaxValue) return One(a);
 
         // Euclid's algorithm in one variable. The coefficients are polynomials in the others,
         // so their common divisor is taken out separately.
-        var (contentA, contentB) = (a.Content(variable), b.Content(variable));
+        if (a.Content(variable) is not { } contentA || b.Content(variable) is not { } contentB) return null;
+        if (Gcd(contentA, contentB) is not { } content) return null;
         var (x, y) = (a.DivideExactly(contentA)!, b.DivideExactly(contentB)!);
         if (x.Degree(variable) < y.Degree(variable)) (x, y) = (y, x);
 
         // Numbers in place of the other variables give a quick answer in the most common cases
         var expected = ExpectedDegree(x, y, variable);
-        if (expected == 0) return Gcd(contentA, contentB);
-        if (expected == y.Degree(variable) && x.DivideExactly(y) is not null) return y.Times(Gcd(contentA, contentB));
+        if (expected == 0) return content;
+        if (expected == y.Degree(variable) && x.DivideExactly(y) is not null) return y.Times(content);
 
         while (!y.IsZero)
         {
-            var remainder = x.Remainder(y, variable);
-            (x, y) = (y, remainder.IsZero ? remainder : remainder.DivideExactly(remainder.Content(variable))!.WithSmallNumbers());
+            if (x.Remainder(y, variable) is not { } remainder) return null;
+            if (!remainder.IsZero)
+            {
+                if (remainder.Content(variable) is not { } common) return null;
+                remainder = remainder.DivideExactly(common)!.WithSmallNumbers();
+            }
+            (x, y) = (y, remainder);
         }
-        return x.Times(Gcd(contentA, contentB));
+        return x.Times(content);
     }
 
     // The common divisor cannot have a larger degree than this
@@ -169,7 +180,7 @@ internal sealed class Polynomial
         if (!isReliable) return b.Degree(variable);
         while (!y.IsZero)
         {
-            var remainder = x.Remainder(y, variable);
+            var remainder = x.Remainder(y, variable)!; // one variable, so it cannot grow
             (x, y) = (y, remainder.IsZero ? remainder : remainder.WithSmallNumbers());
         }
         return x.Degree(variable);
@@ -220,20 +231,21 @@ internal sealed class Polynomial
         return result;
     }
 
-    private Polynomial Content(int variable)
+    private Polynomial? Content(int variable)
     {
         Polynomial? content = null;
         foreach (var degree in _terms.Keys.Select(exponents => exponents[variable]).Distinct())
         {
             var coefficient = Coefficient(variable, degree);
             content = content is null ? coefficient : Gcd(content, coefficient);
+            if (content is null) return null;
             if (content.IsNumber) break;
         }
         return content!.IsNumber ? One(content) : content;
     }
 
     // Multiplies by the leading coefficient of the divisor at each step, so that no fractions appear
-    private Polynomial Remainder(Polynomial divisor, int variable)
+    private Polynomial? Remainder(Polynomial divisor, int variable)
     {
         var rest = this;
         var degree = divisor.Degree(variable);
@@ -246,6 +258,7 @@ internal sealed class Polynomial
             var next = rest.Times(leading);
             var part = rest.Coefficient(variable, top).Times(divisor);
             next.AddMultiple(part, shift, new Rational(-1, 1));
+            if (next.TermCount > MaxRemainderTerms) return null;
             rest = next;
         }
         return rest;

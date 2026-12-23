@@ -93,7 +93,17 @@ public sealed class Power(Formula @base, Formula exponent) : Formula
     protected override string BuildKey() => $"(^ {Base.Key} {Exponent.Key})";
 }
 
-/// <summary>A number times other factors, like 2*x*y. Use Algebra.Multiply to build one.</summary>
+/// <summary>ln, sin, cos or tan. Use Functions.Apply to build one. The function exp(x) is the power e**x.</summary>
+public sealed class FunctionCall(string name, Formula argument) : Formula
+{
+    public string Name { get; } = name;
+    public Formula Argument { get; } = argument;
+
+    public override IEnumerable<Formula> Parts => [Argument];
+    protected override string BuildKey() => $"({Name} {Argument.Key})";
+}
+
+/// <summary>A number multiplied by other factors, like 2*x*y. Use Algebra.Multiply to build one.</summary>
 public sealed class Product(Number coefficient, IReadOnlyList<Formula> factors) : Formula
 {
     public Number Coefficient { get; } = coefficient;

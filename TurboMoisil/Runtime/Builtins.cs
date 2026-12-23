@@ -11,6 +11,7 @@ public static class Builtins
 {
     private const int MaxListSize = 100_000_000;
     private const int MaxGraphSize = 10_000_000;
+    private const int MaxDerivatives = 100;
 
     /// <param name="step">Receives a description of each step of an algorithm, or null when nobody listens.</param>
     public static object? Call(string function, object?[] args, Action<string>? step)
@@ -103,7 +104,16 @@ public static class Builtins
             case "complex" when args.Length == 2: return new Complex((double)args[0]!, (double)args[1]!);
             case "int" or "rational" or "double" or "complex" or "expr": return Arithmetic.Convert(args[0]!, function);
 
+            case "exp" or "ln" or "sin" or "cos" or "tan": return Arithmetic.Function(function, args[0]!);
+            case "log": return Arithmetic.Logarithm(args[0]!, args[1]!);
+
             // Formulas
+            case "diff":
+                var times = args.Length == 3 ? Int(args[2]) : 1;
+                if (times.Sign < 0 || times > MaxDerivatives) throw new RuntimeException(Messages.MustBeBetween("times", 0, MaxDerivatives));
+                return FormulaOf(args[0]).Differentiate(FormulaOf(args[1]), (int)times, step);
+            case "expandLog": return FormulaOf(args[0]).ExpandLogarithms(step);
+            case "combineLog": return FormulaOf(args[0]).CombineLogarithms(step);
             case "simplify": return FormulaOf(args[0]).Simplify(step);
             case "expand": return FormulaOf(args[0]).Expand();
             case "substitute": return FormulaOf(args[0]).Substitute(FormulaOf(args[1]), FormulaOf(args[2]));

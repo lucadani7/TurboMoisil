@@ -138,6 +138,12 @@ public static class Messages
 
     // Errors found in formulas
     public const string TooManyTerms = "The result has too many terms";
+    public const string LogNeedsBase = "Write the base: log(x, 10), or use ln(x) for the natural logarithm";
+    public const string LogBaseOne = "The base of a logarithm cannot be 1";
+
+    public static string LogNeedsPositive(string value) =>
+        $"Logarithms work only for positive numbers, not for {value}: use complex(...) for the others";
+    public static string TanUndefined(string value) => $"tan({value}) is not defined, because cos({value}) is 0";
 
     public static string HasSymbols(string formula, string type) =>
         $"{formula} contains symbols, so it cannot be converted to {type}: give them values with substitute()";

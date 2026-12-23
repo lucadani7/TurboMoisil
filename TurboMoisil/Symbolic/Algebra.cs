@@ -70,72 +70,87 @@ public static class Algebra
 
     public static Formula Multiply(params IEnumerable<Formula> formulas)
     {
-        var coefficient = Number.One;
-        var powers = new Dictionary<(Formula Base, bool IsNumeric), Formula>(); // x**2 is kept as x: 2
-        var ready = new Dictionary<(Formula Base, bool IsNumeric), Power>(); // powers that appear only once stay as they are
-        foreach (var factor in formulas.SelectMany(FactorsOf))
+        while (true)
         {
-            if (factor is Number number)
+            var coefficient = Number.One;
+            var powers = new Dictionary<(Formula Base, bool IsNumeric), Formula>(); // x**2 is kept as x: 2
+            var ready = new Dictionary<(Formula Base, bool IsNumeric), Power>(); // powers that appear only once stay as they are
+            foreach (var factor in formulas.SelectMany(FactorsOf))
             {
-                coefficient = Times(coefficient, number);
+                if (factor is Number number)
+                {
+                    coefficient = Times(coefficient, number);
+                    continue;
+                }
+
+                var (@base, exponent) = Split(factor);
+                if (@base is Sum sum && exponent is Number { Integer: { } power })
+                {
+                    // 2*x + 2 is 2*(x + 1) here, so that it meets other powers of x + 1
+                    var (content, primitive) = TakeContent(sum);
+                    coefficient = Times(coefficient, RaiseNumber(content, power));
+                    @base = primitive;
+                }
+
+                // 2**x and 2**(1/2) stay apart, because the second one is a number
+                var key = (@base, @base is not Number || exponent is Number);
+                powers[key] = powers.TryGetValue(key, out var known) ? Add(known, exponent) : exponent;
+                if (factor is Power same && known is null && @base.Equals(same.Base))
+                    ready[key] = same;
+                else
+                    ready.Remove(key);
+            }
+
+            if (coefficient.IsZero) return coefficient;
+
+            // Raising to the new exponents can give numbers or other products, as in sqrt(2) * sqrt(2)
+            var factors = new List<Formula>();
+            var isDone = true;
+            foreach (var (key, exponent) in powers)
+            {
+                var factor = ready.GetValueOrDefault(key) ?? Raise(key.Base, exponent);
+                if (factor is Number or Product || !Split(factor).Base.Equals(key.Base)) isDone = false;
+                factors.Add(factor);
+            }
+
+            if (!isDone)
+            {
+                formulas = [coefficient, .. factors];
                 continue;
             }
-            var (@base, exponent) = Split(factor);
-            if (@base is Sum sum && exponent is Number { Integer: { } power })
+
+            if (coefficient.Value is double)
             {
-                // 2*x + 2 is 2*(x + 1) here, so that it meets other powers of x + 1
-                var (content, primitive) = TakeContent(sum);
-                coefficient = Times(coefficient, RaiseNumber(content, power));
-                @base = primitive;
+                foreach (var factor in factors.ToList())
+                {
+                    if (ToDecimal(factor) is not { } value) continue;
+                    coefficient = Times(coefficient, value);
+                    factors.Remove(factor);
+                }
             }
-            // 2**x and 2**(1/2) stay apart, because the second one is a number
-            var key = (@base, @base is not Number || exponent is Number);
-            powers[key] = powers.TryGetValue(key, out var known) ? Add(known, exponent) : exponent;
-            if (factor is Power same && known is null && @base.Equals(same.Base)) ready[key] = same;
-            else ready.Remove(key);
-        }
-        if (coefficient.IsZero) return coefficient;
 
-        // Raising to the new exponents can give numbers or other products, as in sqrt(2) * sqrt(2)
-        var factors = new List<Formula>();
-        var isDone = true;
-        foreach (var (key, exponent) in powers)
-        {
-            var factor = ready.GetValueOrDefault(key) ?? Raise(key.Base, exponent);
-            if (factor is Number or Product || !Split(factor).Base.Equals(key.Base)) isDone = false;
-            factors.Add(factor);
-        }
-        if (!isDone) return Multiply([coefficient, .. factors]);
+            if (factors.Count == 0) return coefficient;
+            if (factors is [Sum single]) return Scale(coefficient, single);
 
-        if (coefficient.Value is double)
-        {
-            foreach (var factor in factors.ToList())
+            var constants = factors.Where(Radicals.IsAlgebraic).ToList();
+            if (constants.Count > 1 && constants.Any(factor => factor is Sum))
             {
-                if (ToDecimal(factor) is not { } value) continue;
-                coefficient = Times(coefficient, value);
-                factors.Remove(factor);
+                formulas = [coefficient, Distribute(constants), .. factors.Except(constants)];
+                continue;
             }
+
+            if (coefficient.IsOne && factors.Count == 1) return factors[0];
+            factors.Sort(FormulaOrder.Factors);
+            return new Product(coefficient, factors);
         }
-
-        if (factors.Count == 0) return coefficient;
-        if (factors is [Sum single]) return Scale(coefficient, single);
-
-        var constants = factors.Where(Radicals.IsAlgebraic).ToList();
-        if (constants.Count > 1 && constants.Any(factor => factor is Sum))
-        {
-            return Multiply([coefficient, Distribute(constants), .. factors.Except(constants)]);
-        }
-
-        if (coefficient.IsOne && factors.Count == 1) return factors[0];
-        factors.Sort(FormulaOrder.Factors);
-        return new Product(coefficient, factors);
     }
 
     /// <summary>Multiplies sums term by term.</summary>
     public static Formula Distribute(IEnumerable<Formula> factors) =>
         factors.Aggregate((a, b) => Add(TermsOf(a).SelectMany(x => TermsOf(b).Select(y => Multiply(x, y)))));
 
-    private static IReadOnlyList<Formula> FactorsOf(Formula formula) =>
+    /// <summary>The factors of a product, starting with its number. Anything else is its own factor.</summary>
+    public static IReadOnlyList<Formula> FactorsOf(Formula formula) =>
         formula is Product product ? [product.Coefficient, .. product.Factors] : [formula];
 
     /// <summary>Splits x**2 into x and 2. Anything else is itself to the power 1.</summary>
@@ -280,26 +295,37 @@ public static class Algebra
             && Multiply(inner.Exponent, exponent) is Number { Integer.IsEven: true };
     }
 
-    private static bool IsPositive(Formula formula) => !formula.HasSymbols && Evaluator.Sign(formula) > 0;
+    /// <summary>True for a constant greater than 0.</summary>
+    public static bool IsPositive(Formula formula) => !formula.HasSymbols && Evaluator.Sign(formula) > 0;
 
     // The exponent has symbols, or it is an exact number like pi
     private static Formula RaiseToFormula(Formula @base, Formula exponent)
     {
-        if (@base is Power inner && IsPositive(inner.Base) && !inner.Exponent.HasImaginaryUnit)
+        return @base switch
         {
-            return Raise(inner.Base, Multiply(inner.Exponent, exponent));
-        }
-        if (@base is Number { Value: double } decimalBase && ToDecimal(exponent) is { } value)
-        {
-            return new Number(Arithmetic.Binary(TokenType.StarStar, decimalBase.Value, value.Value));
-        }
+            Power inner when IsPositive(inner.Base) && !inner.Exponent.HasImaginaryUnit => Raise(inner.Base,
+                Multiply(inner.Exponent, exponent)),
+            // e**(2*ln(x)) is x**2
+            Constant { Name: "e" } when FindLogarithm(exponent) is var (term, logarithm) => Multiply(
+                Raise(logarithm.Argument, Divide(term, logarithm)), Raise(@base, Subtract(exponent, term))),
+            Number { Value: double } decimalBase when ToDecimal(exponent) is { } value => new Number(
+                Arithmetic.Binary(TokenType.StarStar, decimalBase.Value, value.Value)),
+            // 2**(x + 1) is 2 * 2**x
+            Number { IsZero: false } when exponent is Sum sum &&
+                                          sum.Terms.OfType<Number>().FirstOrDefault() is { } constant => Multiply(
+                Raise(@base, constant), Raise(@base, Subtract(sum, constant))),
+            _ => new Power(@base, exponent)
+        };
+    }
 
-        // 2**(x + 1) is 2 * 2**x
-        if (@base is Number { IsZero: false } && exponent is Sum sum && sum.Terms.OfType<Number>().FirstOrDefault() is { } constant)
+    // A term with ln as a factor
+    private static (Formula Term, FunctionCall Logarithm)? FindLogarithm(Formula formula)
+    {
+        foreach (var term in TermsOf(formula))
         {
-            return Multiply(Raise(@base, constant), Raise(@base, Subtract(sum, constant)));
+            if (FactorsOf(term).OfType<FunctionCall>().FirstOrDefault(factor => factor.Name == "ln") is { } logarithm) return (term, logarithm);
         }
-        return new Power(@base, exponent);
+        return null;
     }
 
     // ---------- Numbers ----------
@@ -313,8 +339,6 @@ public static class Algebra
     private static Number? ToDecimal(Formula formula)
     {
         if (formula is Number { Value: double } number) return number;
-        return !formula.HasSymbols && Evaluator.ToRational(formula) is { } value
-            ? new Number(Arithmetic.Convert(value, "double"))
-            : null;
+        return !formula.HasSymbols && Evaluator.ToRational(formula) is { } value ? new Number(Arithmetic.Convert(value, "double")) : null;
     }
 }

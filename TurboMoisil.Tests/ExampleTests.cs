@@ -16,6 +16,17 @@ public class ExampleTests
         [0, 3, 1, 8, null]
         [0, 2, 1, 3]
         """)]
+    [InlineData("calculus",
+        """
+        3 3 2
+        2*ln(x) + ln(y), for x > 0
+        ln(x*y), for x > 0, y > 0
+        1/2 sqrt(2)/2 sqrt(3)
+        1 true
+        3*x**2 - 5 60*x**2
+        1/x, for x > 0 -2*x*e**(-x**2) (ln(x) + 1)*x**x
+        3*x**2*cos(3*x) + 2*x*sin(3*x)
+        """)]
     [InlineData("classics",
         """
         [4/5, 7/5]

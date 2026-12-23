@@ -12,6 +12,7 @@ internal static class FormulaPrinter
         Number number => Values.Format(number.Value),
         Symbol symbol => symbol.Name,
         Constant constant => constant.Name,
+        FunctionCall call => $"{call.Name}({Print(call.Argument)})",
         Sum sum => PrintSum(sum),
         _ => PrintProduct(formula)
     };
@@ -90,14 +91,13 @@ internal static class FormulaPrinter
     private static string PrintPower(Formula @base, Formula exponent)
     {
         if (exponent is Number { IsOne: true }) return @base is Sum ? $"({Print(@base)})" : Print(@base);
-        if (exponent.Equals(Number.Half)) return $"sqrt({Print(@base)})";
-        return $"{InPower(@base)}**{InPower(exponent)}";
+        return exponent.Equals(Number.Half) ? $"sqrt({Print(@base)})" : $"{InPower(@base)}**{InPower(exponent)}";
     }
 
     // Only names and positive numbers that are not fractions need no parentheses
     private static string InPower(Formula formula)
     {
         var text = Print(formula);
-        return text.All(c => char.IsLetterOrDigit(c) || c == '.') || formula is Symbol ? text : $"({text})";
+        return text.All(c => char.IsLetterOrDigit(c) || c == '.') || formula is Symbol or FunctionCall ? text : $"({text})";
     }
 }

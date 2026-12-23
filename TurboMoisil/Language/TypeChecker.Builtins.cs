@@ -43,6 +43,8 @@ public sealed partial class TypeChecker
         ["expand"] = new("expand(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["substitute"] =
             new("substitute(expr f, symbol x, expr value): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Expr], MoiType.Expr),
+        ["expandLog"] = new("expandLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
+        ["combineLog"] = new("combineLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["conditions"] = new("conditions(expr f): string[]", [MoiType.Expr], new ArrayType(MoiType.String)),
 
         // Counting and backtracking
@@ -203,6 +205,13 @@ public sealed partial class TypeChecker
         ["div"] = ("div(a, b): rational, or the wider type of a and b", 2, 2),
         ["intdiv"] = ("intdiv(int a, int b): int", 2, 2),
         ["sqrt"] = ("sqrt(x): expr, or double for a double", 1, 1),
+        ["exp"] = ("exp(x): expr, or double for a double", 1, 1),
+        ["ln"] = ("ln(x): expr, or double for a double", 1, 1),
+        ["log"] = ("log(x, base): expr, or double for a double", 1, 2),
+        ["sin"] = ("sin(x): expr, or double for a double", 1, 1),
+        ["cos"] = ("cos(x): expr, or double for a double", 1, 1),
+        ["tan"] = ("tan(x): expr, or double for a double", 1, 1),
+        ["diff"] = ("diff(expr f, symbol x, int times): expr, where times is optional", 2, 3),
 
         // Conversions
         ["int"] = ("int(x): int", 1, 1),
@@ -407,9 +416,18 @@ public sealed partial class TypeChecker
                 return MoiType.Int;
 
             // Exact until a double appears
-            case "sqrt":
-                var root = CheckNumeric(args[0], call);
-                return root == MoiType.Double || root == MoiType.Complex ? root : MoiType.Expr;
+            case "sqrt" or "exp" or "ln" or "sin" or "cos" or "tan":
+                return ExactOrDecimal(CheckNumeric(args[0], call));
+
+            case "log":
+                if (args.Count == 1) throw Error(call, Messages.LogNeedsBase);
+                return ExactOrDecimal(ArithmeticType(CheckNumeric(args[0], call), CheckNumeric(args[1], call))!);
+
+            case "diff":
+                Expect(args[0], MoiType.Expr);
+                Expect(args[1], MoiType.Symbol);
+                if (args.Count == 3) Expect(args[2], MoiType.Int);
+                return MoiType.Expr;
 
             case "complex":
                 if (args.Count == 1)
@@ -437,6 +455,9 @@ public sealed partial class TypeChecker
                 return new SimpleType(call.Function);
         }
     }
+
+    private static MoiType ExactOrDecimal(MoiType type) =>
+        type == MoiType.Double || type == MoiType.Complex ? type : MoiType.Expr;
 
     private MoiType CheckFixedFunction(CallExpr call, FixedFunction function)
     {

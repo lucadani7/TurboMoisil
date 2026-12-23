@@ -60,6 +60,7 @@ public static class Evaluator
         Power power => RaiseComplex(ToComplex(power.Base), power.Exponent),
         Product product => product.Parts.Aggregate(Complex.One, (result, factor) => result * ToComplex(factor)),
         Sum sum => sum.Terms.Aggregate(Complex.Zero, (result, term) => result + ToComplex(term)),
+        FunctionCall call => (Complex)Arithmetic.Function(call.Name, ToComplex(call.Argument)),
         _ => throw new ArgumentException("Symbols have no value")
     };
 
@@ -93,25 +94,39 @@ public static class Evaluator
                 case Constant constant:
                     return constant.Name == "pi" ? Pi() : Exp(_one);
                 case Sum sum:
-                    BigInteger? total = BigInteger.Zero;
-                    foreach (var term in sum.Terms) total += Find(term);
+                    var total = sum.Terms.Aggregate<Formula, BigInteger?>(BigInteger.Zero, (current, term) => current + Find(term));
                     return total;
                 case Product product:
-                    BigInteger? result = _one;
-                    foreach (var factor in product.Parts) result = result * Find(factor) >> bits;
+                    var result = product.Parts.Aggregate<Formula, BigInteger?>(_one, (current, factor) => current * Find(factor) >> bits);
                     return result;
+                case FunctionCall call:
+                    return Find(call.Argument) is { } argument ? Call(call.Name, argument) : null;
                 default:
                     var power = (Power)formula;
                     if (Find(power.Base) is not { } value) return null;
                     if (power.Exponent is Number { Integer: { } integer }) return Raise(value, integer);
                     if (value.IsZero || Find(power.Exponent) is not { } exponent) return null;
-                    if (value.Sign < 0)
-                    {
-                        IsReal = false;
-                        return null;
-                    }
-                    return Exp(exponent * Log(value) >> bits);
+                    if (value.Sign >= 0) return Exp(exponent * Log(value) >> bits);
+                    IsReal = false;
+                    return null;
             }
+        }
+
+        private BigInteger? Call(string name, BigInteger argument)
+        {
+            if (name == "ln")
+            {
+                if (argument.IsZero) return null;
+                IsReal &= argument.Sign > 0;
+                return IsReal ? Log(argument) : null;
+            }
+            var (sin, cos) = SinAndCos(argument);
+            return name switch
+            {
+                "sin" => sin,
+                "cos" => cos,
+                _ => cos.IsZero ? null : (sin << bits) / cos
+            };
         }
 
         private BigInteger? Raise(BigInteger value, BigInteger exponent)
@@ -148,6 +163,20 @@ public static class Evaluator
             }
             for (var i = 0; i < halvings; i++) sum = sum * sum >> (bits + extra);
             return sum >> extra;
+        }
+
+        // sin(x) = x - x**3/3! + x**5/5! - ... and cos(x) = 1 - x**2/2! + x**4/4! - ...
+        private (BigInteger Sin, BigInteger Cos) SinAndCos(BigInteger x)
+        {
+            x = BigInteger.Remainder(x, 2 * Pi());
+            var (sin, cos, term) = (BigInteger.Zero, _one, _one);
+            for (var i = 1; !term.IsZero; i++)
+            {
+                term = term * x / (_one * i);
+                if (i % 2 == 1) sin += i % 4 == 1 ? term : -term;
+                else cos += i % 4 == 0 ? term : -term;
+            }
+            return (sin, cos);
         }
 
         // Newton's method for e**y = x. Each step triples the number of correct digits.

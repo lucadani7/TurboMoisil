@@ -1,0 +1,103 @@
+using TurboMoisil.Algorithms;
+
+namespace TurboMoisil.Symbolic;
+
+/// <summary>Finds derivatives, and names the rule used at each step.</summary>
+internal sealed class Differentiator(Symbol variable, Action<string>? step)
+{
+    /// <summary>The derivative with respect to the variable.</summary>
+    public static Formula Differentiate(Formula formula, Symbol variable, Action<string>? step)
+    {
+        var derivative = new Differentiator(variable, step).Find(formula);
+        var result = Simplifier.Simplify(derivative);
+        if (!result.Equals(derivative)) step?.Invoke(Steps.Simplified(result));
+        return result;
+    }
+
+    private bool IsConstant(Formula formula) => !formula.Contains(part => part.Equals(variable));
+
+    private Formula Find(Formula formula)
+    {
+        if (IsConstant(formula)) return Number.Zero;
+        switch (formula)
+        {
+            case Symbol:
+                return Number.One;
+            case Sum sum:
+                return Explain("sum", formula, Algebra.Add([.. sum.Terms.Select(Find)]));
+            case Product product:
+                return FindForProduct(product);
+            case Power power:
+                return FindForPower(power);
+            default:
+                return FindForFunction((FunctionCall)formula);
+        }
+    }
+
+    private Formula FindForProduct(Product product)
+    {
+        var constants = product.Parts.Where(IsConstant).ToList();
+        var rest = product.Factors.Where(factor => !IsConstant(factor)).ToList();
+        var constant = Algebra.Multiply(constants);
+        if (!constant.Equals(Number.One))
+        {
+            var changing = Algebra.Multiply(rest);
+            var result = Algebra.Multiply(constant, Find(changing));
+            return changing is Symbol ? result : Explain("constant factor", product, result);
+        }
+
+        var below = rest.Where(factor => factor is Power { Exponent: Number { Sign: < 0 } }).ToList();
+        if (below.Count <= 0 || below.Count >= rest.Count)
+            return Explain(below.Count > 0 ? "power" : "product", product, Algebra.Add([
+                .. rest.Select(factor =>
+                    Algebra.Multiply([Find(factor), .. rest.Where(other => !ReferenceEquals(other, factor))]))
+            ]));
+        // (u/v)' = (u'*v - u*v') / v**2
+        var u = Algebra.Multiply(rest.Except(below));
+        var v = Algebra.Raise(Algebra.Multiply(below), Number.MinusOne);
+        var top = Algebra.Subtract(Algebra.Multiply(Find(u), v), Algebra.Multiply(u, Find(v)));
+        return Explain("quotient", product, Algebra.Divide(Simplifier.Simplify(top), Algebra.Raise(v, Number.Of(2))));
+
+        // (u*v)' = u'*v + u*v'
+    }
+
+    private Formula FindForPower(Power power)
+    {
+        if (IsConstant(power.Exponent))
+        {
+            // (u**n)' = n * u**(n - 1) * u'
+            var outer = Algebra.Multiply(
+                power.Exponent, Algebra.Raise(power.Base, Algebra.Subtract(power.Exponent, Number.One)));
+            return Explain(power.Base is Symbol ? "power" : "chain", power, Algebra.Multiply(outer, Find(power.Base)));
+        }
+        if (IsConstant(power.Base))
+        {
+            // (a**u)' = a**u * ln(a) * u'
+            var result = Algebra.Multiply(power, Functions.Ln(power.Base), Find(power.Exponent));
+            return Explain(power.Exponent is Symbol ? "exponential" : "chain", power, result);
+        }
+
+        // u**v is e**(v*ln(u))
+        var exponent = Algebra.Multiply(power.Exponent, Functions.Ln(power.Base));
+        return Explain("logarithm", power, Algebra.Multiply(power, Find(exponent)));
+    }
+
+    private Formula FindForFunction(FunctionCall call)
+    {
+        var argument = call.Argument;
+        var outer = call.Name switch
+        {
+            "ln" => Algebra.Raise(argument, Number.MinusOne),
+            "sin" => Functions.Apply("cos", argument),
+            "cos" => Algebra.Negate(Functions.Apply("sin", argument)),
+            _ => Algebra.Raise(Functions.Apply("cos", argument), Number.Of(-2)) // tan
+        };
+        return Explain(argument is Symbol ? call.Name : "chain", call, Algebra.Multiply(outer, Find(argument)));
+    }
+
+    private Formula Explain(string rule, Formula formula, Formula derivative)
+    {
+        step?.Invoke(Steps.Derivative(rule, formula, derivative));
+        return derivative;
+    }
+}

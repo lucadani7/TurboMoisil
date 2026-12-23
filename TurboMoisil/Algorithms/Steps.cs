@@ -169,5 +169,9 @@ internal static class Steps
     public static string TakeOutOfRoot(Formula value, Formula outside, Formula inside, Formula root) =>
         $"{value} = {outside}**2 * {inside}, so the root is {root}";
     public static string CommonDenominator(Formula fraction) => $"over a common denominator: {fraction}";
+    public static string Equality(Formula before, Formula after) => $"{before} = {after}";
+    public static string Simplified(Formula formula) => $"simplify: {formula}";
+    public static string Derivative(string rule, Formula formula, Formula derivative) =>
+        $"{rule} rule: ({formula})' = {derivative}";
     public static string CommonFactor(Formula factor) => $"divide both parts by {factor}";
 }

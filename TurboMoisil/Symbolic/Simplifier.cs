@@ -30,6 +30,8 @@ public static class Simplifier
                 var @base = Expand(power.Base);
                 if (@base is Sum terms && power.Exponent is Number { Integer: { Sign: > 0 } exponent }) return ExpandPower(terms, exponent);
                 return Algebra.Raise(@base, Expand(power.Exponent));
+            case FunctionCall call:
+                return Functions.Apply(call.Name, Expand(call.Argument));
             default:
                 return formula;
         }
@@ -64,14 +66,28 @@ public static class Simplifier
             var (numerator, denominator) = ToFraction(formula, step is null ? null : steps.Add);
             var fraction = SimplifyParts(Algebra.Divide(numerator, denominator));
             var parts = SimplifyParts(formula);
-            if (Size(fraction) >= Size(parts)) return parts;
-            foreach (var text in steps) step!(text);
-            return fraction;
+            var shortest = Size(fraction) < Size(parts) ? fraction : parts;
+            if (Rewriter.HasTrigonometry(formula))
+            {
+                Formula[] forms = [shortest, WithoutSquares(formula, "sin"), WithoutSquares(formula, "cos")];
+                shortest = forms.Select(Rewriter.UseTangents).MinBy(Size)!;
+            }
+            if (shortest.Equals(fraction) && !fraction.Equals(parts)) steps.ForEach(text => step!(text));
+            return shortest;
         }
         catch (RuntimeException error) when (error.Message == Messages.TooManyTerms)
         {
             return formula;
         }
+    }
+
+    // Uses the formulas of trigonometry, and leaves no squares of the function
+    private static Formula WithoutSquares(Formula formula, string function)
+    {
+        var (numerator, denominator) = ToFraction(Rewriter.Unify(formula));
+        (numerator, denominator) = Cancel(
+            Rewriter.RemoveSquares(numerator, function), Rewriter.RemoveSquares(denominator, function));
+        return Algebra.Divide(numerator, denominator);
     }
 
     // Inside roots and exponents: sqrt((x + 1)**2 - 2*x) becomes sqrt(x**2 + 1)
@@ -81,6 +97,7 @@ public static class Simplifier
         Product product => Algebra.Multiply(product.Parts.Select(SimplifyParts)),
         Power { Exponent: Number { Integer: not null } } power => Algebra.Raise(SimplifyParts(power.Base), power.Exponent),
         Power power => Algebra.Raise(Simplify(power.Base), Simplify(power.Exponent)),
+        FunctionCall call => Functions.Apply(call.Name, Simplify(call.Argument)),
         _ => formula
     };
 
@@ -129,12 +146,16 @@ public static class Simplifier
             case Power power:
                 return (Expand(Algebra.Raise(ToOneFraction(power.Base), ToOneFraction(power.Exponent))), Number.One);
 
+            case FunctionCall call:
+                return (Functions.Apply(call.Name, ToOneFraction(call.Argument)), Number.One);
+
             default:
                 return (formula, Number.One);
         }
     }
 
-    private static Formula ToOneFraction(Formula formula)
+    /// <summary>One expanded fraction, always the same for formulas without functions that are equal.</summary>
+    public static Formula ToOneFraction(Formula formula)
     {
         var (numerator, denominator) = ToFraction(formula);
         return Algebra.Divide(numerator, denominator);
@@ -153,12 +174,19 @@ public static class Simplifier
         if (a.IsZero || b.IsZero || a.TermCount > MaxTermsForGcd || b.TermCount > MaxTermsForGcd) return (numerator, denominator);
 
         (a, b) = (a.WithVariables(variables.Count), b.WithVariables(variables.Count));
-        var gcd = Polynomial.Gcd(a, b);
-        if (gcd.IsNumber) return (numerator, denominator);
+        if (Polynomial.Gcd(a, b) is not { IsNumber: false } gcd) return (numerator, denominator);
         var common = gcd.ToFormula(variables);
         if (common is Sum sum) common = Algebra.TakeContent(sum).Primitive;
         step?.Invoke(Steps.CommonFactor(common));
         return (a.DivideExactly(gcd)!.ToFormula(variables), b.DivideExactly(gcd)!.ToFormula(variables));
+    }
+
+    /// <summary>The greatest common divisor, up to a number, or 1 if there is none.</summary>
+    public static Formula CommonFactor(Formula a, Formula b)
+    {
+        var rest = Cancel(Expand(a), Expand(b)).Numerator;
+        var common = Algebra.Divide(Expand(a), rest);
+        return rest.Equals(Expand(a)) ? Number.One : ToOneFraction(common);
     }
 
     /// <summary>
@@ -205,21 +233,21 @@ public static class Simplifier
             case Symbol or Constant: return false;
             case Product product: return Any(product.Factors.Select(IsZero));
             case Power { Exponent: Number } power: return IsZero(power.Base); // 0 to a negative power is already an error
-            case Power power when !power.Base.HasSymbols && Evaluator.Sign(power.Base) > 0: return false;
+            case Power { Base.HasSymbols: false } power when Evaluator.Sign(power.Base) > 0: return false;
         }
 
         // A value different from 0 settles it. Many digits are needed only if the quick ways fail.
         if (IsNotZeroSomewhere(formula, attempts: 1, Evaluator.QuickBits)) return false;
         try
         {
-            var numerator = ToFraction(formula).Numerator;
+            var numerator = Rewriter.RemoveSquares(ToFraction(Rewriter.UnifyForComparing(formula)).Numerator, "sin");
             if (numerator is Number number) return number.IsZero;
         }
-        catch (RuntimeException error) when (error.Message == Messages.TooManyTerms)
+        catch (RuntimeException)
         {
             // Too large to work out, but a value may still help
         }
-        return IsNotZeroSomewhere(formula, attempts: 4, Evaluator.MaxBits) ? false : null;
+        return IsNotZeroSomewhere(formula, attempts: 8, Evaluator.MaxBits) ? false : null;
     }
 
     private static bool? Any(IEnumerable<bool?> values)
@@ -227,11 +255,20 @@ public static class Simplifier
         bool? result = false;
         foreach (var value in values)
         {
-            if (value == true) return true;
-            if (value is null) result = null;
+            switch (value)
+            {
+                case true:
+                    return true;
+                case null:
+                    result = null;
+                    break;
+            }
         }
         return result;
     }
+
+    // Some formulas are defined only for large or small values, like ln(x - 5)
+    private static readonly Rational[] FarValues = [new(1009, 10), new(1, 97), new(-1013, 10), new(29, 4)];
 
     // Tries a few values for the symbols
     private static bool IsNotZeroSomewhere(Formula formula, int attempts, int maxBits)
@@ -250,7 +287,7 @@ public static class Simplifier
                 for (var i = 0; i < symbols.Count; i++)
                 {
                     var number = new Rational((attempt % 2 == 0 ? 1 : -1) * (17 + 14 * attempt + 6 * i), 11 + 2 * i);
-                    value = Substitute(value, symbols[i], new Number(number));
+                    value = Substitute(value, symbols[i], new Number(attempt < 4 ? number : FarValues[(attempt + i) % 4]));
                 }
                 if (IsNotZero(value, maxBits)) return true;
             }
@@ -265,9 +302,16 @@ public static class Simplifier
     private static bool IsNotZero(Formula constant, int maxBits)
     {
         if (constant is Number number) return !number.IsZero;
-        if (!constant.HasImaginaryUnit && Evaluator.Sign(constant, maxBits) is { } sign) return sign != 0;
+        if (!constant.HasImaginaryUnit) return Evaluator.Sign(constant, maxBits) is not (null or 0);
 
-        // A double has about 16 digits, so only a value far from 0 is a proof
+        // a + b*I is 0 only when both parts are
+        var parts = Algebra.TermsOf(Expand(constant)).ToLookup(term => Algebra.FactorsOf(term).Contains(Constant.I));
+        var real = Algebra.Add(parts[false]);
+        var imaginary = Algebra.Divide(Algebra.Add(parts[true]), Constant.I);
+        if (!real.HasImaginaryUnit && !imaginary.HasImaginaryUnit) return IsNotZero(real, maxBits) || IsNotZero(imaginary, maxBits);
+
+        // I inside a root or a function. A double has about 16 digits, so only a value far from 0 is a proof.
+        if (constant.Contains(part => part is FunctionCall)) return false;
         var size = Algebra.TermsOf(constant).Sum(term => Complex.Abs(Evaluator.ToComplex(term)));
         return Complex.Abs(Evaluator.ToComplex(constant)) > 1e-9 * size && double.IsFinite(size);
     }
@@ -280,6 +324,7 @@ public static class Simplifier
         Sum sum => Algebra.Add(sum.Terms.Select(term => Substitute(term, symbol, value))),
         Product product => Algebra.Multiply(product.Parts.Select(factor => Substitute(factor, symbol, value))),
         Power power => Algebra.Raise(Substitute(power.Base, symbol, value), Substitute(power.Exponent, symbol, value)),
+        FunctionCall call => Functions.Apply(call.Name, Substitute(call.Argument, symbol, value)),
         _ => formula
     };
 }

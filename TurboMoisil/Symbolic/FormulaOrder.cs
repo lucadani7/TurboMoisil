@@ -29,14 +29,25 @@ internal static class FormulaOrder
             if (byExponent != 0) return byExponent;
         }
         var byCount = left.Count.CompareTo(right.Count);
-        return byCount != 0 ? byCount : string.CompareOrdinal(a.Key, b.Key);
+        if (byCount != 0) return byCount;
+
+        // The coefficient must not matter, so that 2*x and -x have the same place
+        return string.CompareOrdinal(KeyWithoutNumber(a), KeyWithoutNumber(b));
     }
+
+    private static string KeyWithoutNumber(Formula term) => Algebra.SplitCoefficient(term).Factor?.Key ?? "";
 
     private static int CompareFactors(Formula a, Formula b)
     {
+        // Functions and powers like e**x come last: x*e**x
+        var byGroup = IsFunction(a).CompareTo(IsFunction(b));
+        if (byGroup != 0) return byGroup;
         var byBase = CompareBases(Algebra.Split(a).Base, Algebra.Split(b).Base);
         return byBase != 0 ? byBase : string.CompareOrdinal(a.Key, b.Key);
     }
+
+    private static bool IsFunction(Formula factor) =>
+        factor.HasSymbols && (Algebra.Split(factor).Exponent.HasSymbols || Algebra.Split(factor).Base is FunctionCall);
 
     private static int CompareBases(Formula a, Formula b)
     {
@@ -69,7 +80,9 @@ internal static class FormulaOrder
         _ => [term]
     };
 
-    private static Rational ExponentValue(Formula exponent) => (exponent as Number)?.Fraction ?? new Rational(0, 1);
+    // For e**(2*x) it is 2
+    private static Rational ExponentValue(Formula exponent) =>
+        Algebra.SplitCoefficient(exponent).Coefficient.Fraction ?? new Rational(0, 1);
 
     private static Rational Degree(Formula formula)
     {

@@ -82,8 +82,7 @@ public static class Tours
         RequireSmall(graph);
 
         // Going back on the same edge is not a cycle
-        if (graph.Size < (graph.IsDirected ? 2 : 3)) return null;
-        return Hamiltonian(graph, [0], returnTo: 0, step);
+        return graph.Size < (graph.IsDirected ? 2 : 3) ? null : Hamiltonian(graph, [0], returnTo: 0, step);
     }
 
     /// <summary>The cheapest path through every node, or null if there is none.</summary>

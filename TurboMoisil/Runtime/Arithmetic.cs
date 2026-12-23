@@ -280,4 +280,48 @@ public static class Arithmetic
         Complex c => Complex.Sqrt(c),
         _ => Expression.SquareRoot(Expression.From(value), step)
     };
+
+    // ---------- Functions ----------
+
+    /// <summary>exp, ln, sin, cos or tan. The result is exact unless the value is a double or complex.</summary>
+    public static object Function(string name, object value) => value switch
+    {
+        double and <= 0 when name == "ln" => throw new RuntimeException(Messages.LogNeedsPositive(Values.Format(value))),
+        double d => RequireFinite(name switch
+        {
+            "exp" => Math.Exp(d),
+            "ln" => Math.Log(d),
+            "sin" => Math.Sin(d),
+            "cos" => Math.Cos(d),
+            _ => Math.Tan(d)
+        }),
+        Complex c when name == "ln" && c == Complex.Zero => throw new RuntimeException(Messages.LogNeedsPositive("0")),
+        Complex c => RequireFinite(name switch
+        {
+            "exp" => Complex.Exp(c),
+            "ln" => Complex.Log(c),
+            "sin" => Complex.Sin(c),
+            "cos" => Complex.Cos(c),
+            _ => Complex.Tan(c)
+        }),
+        _ => Expression.Function(name, Expression.From(value))
+    };
+
+    public static object Logarithm(object value, object @base)
+    {
+        if (value is Expression || @base is Expression || Rank(value) < 2 && Rank(@base) < 2)
+        {
+            return Expression.Logarithm(Expression.From(value), Expression.From(@base));
+        }
+        var (left, right) = Widen(value, @base);
+        var (top, bottom) = (Function("ln", left), Function("ln", right));
+        if (IsZero(bottom)) throw new RuntimeException(Messages.LogBaseOne);
+        return (left, right) switch
+        {
+            // These two are more precise than dividing: the logarithm of 1000 in base 10 is exactly 3
+            (double x, 2.0) => Math.Log2(x),
+            (double x, 10.0) => Math.Log10(x),
+            _ => Divide(top, bottom)
+        };
+    }
 }
