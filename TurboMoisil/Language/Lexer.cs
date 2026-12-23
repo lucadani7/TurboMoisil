@@ -17,6 +17,8 @@ public sealed class Lexer
         ["complex"] = TokenType.Complex,
         ["expr"] = TokenType.Expr,
         ["bool"] = TokenType.Bool,
+        ["bitset"] = TokenType.BitSet,
+        ["graph"] = TokenType.Graph,
         ["string"] = TokenType.String,
         ["symbol"] = TokenType.Symbol,
         ["void"] = TokenType.Void,

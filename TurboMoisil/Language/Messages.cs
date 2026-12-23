@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace TurboMoisil.Language;
 
 /// <summary>All messages shown to the user, kept together so they can be translated later.</summary>
@@ -53,6 +55,92 @@ public static class Messages
         "or" => "Use || instead of or",
         _ => null
     };
+
+    // Type errors
+    public const string UseConcat = "Use concat() to join text with other values";
+    public const string UseEquals = "Use equals() to compare lists or bitsets";
+    public const string GraphsNotComparable = "Graphs cannot be compared";
+    public const string UseBitSet = "Use bitset instead of bool[]";
+    public const string DivisionByZero = "Division by zero";
+    public const string ZeroStep = "The step of a range cannot be 0";
+    public const string StringsCannotChange = "The characters of a string cannot be changed";
+
+    public static string WrongType(MoiType expected, MoiType actual) => $"Expected {expected}, but this is {actual}";
+    public static string NeedsConversion(MoiType expected, MoiType actual) =>
+        $"Expected {expected}, but this is {actual}: write {expected}(...) to convert it";
+    public static string MayBeNull(string what) => $"{what} may be null: check it with != null, or use ??";
+    public static string NeverNull(MoiType type) => $"A value of type {type} is never null";
+    public static string NoValue(string function) => $"{function} does not return a value";
+    public static string CannotInferType(string name, MoiType type) =>
+        type is ArrayType
+            ? $"The type of this list is not clear, write it: int[] {name} = ..."
+            : $"The type of null is not clear, write it: int? {name} = null";
+    public static string SymbolHasNoValue(string name) => $"{name} is a symbol, so it cannot have a value";
+
+    public static string UnknownName(string name) => $"Unknown variable {name}";
+    public static string UnknownFunction(string name) => $"Unknown function {name}";
+    public static string UsedBeforeValue(string name) => $"{name} is used before it has a value";
+    public static string DuplicateVariable(string name) => $"There is already a variable named {name}";
+    public static string DuplicateFunction(string name) => $"There is already a function named {name}";
+
+    public static string WrongOperand(string op, MoiType type) => $"{op} does not work on {type}";
+    public static string WrongOperands(string op, MoiType left, MoiType right) =>
+        $"{op} does not work between {left} and {right}";
+    public static string NotComparable(MoiType left, MoiType right) => $"{left} and {right} can never be equal";
+    public static string NotOrdered(MoiType type) => $"Values of type {type} have no order";
+    public static string MixedList(MoiType first, MoiType second) => $"A list cannot contain both {first} and {second}";
+    public static string MixedConditional(MoiType first, MoiType second) =>
+        $"Both results must have the same type, but they are {first} and {second}";
+    public static string SwapNeedsSameType(MoiType left, MoiType right) =>
+        $"swap needs two values of the same type, but they are {left} and {right}";
+
+    public static string CannotIndex(MoiType type) => $"Only lists, strings and bitsets have elements, but this is {type}";
+    public static string CannotLoopOver(MoiType type) => $"for (x in ...) needs a list or a string, but this is {type}";
+    public static string ExpectedList(MoiType type) => $"Expected a list, but this is {type}";
+    public static string ExpectedListOrBitSet(MoiType type) => $"Expected a list or a bitset, but this is {type}";
+    public static string ExpectedNumber(string function, MoiType type) => $"{function} needs a number, but this is {type}";
+    public static string CannotConvert(MoiType from, string to) => $"{from} cannot be converted to {to}";
+
+    public static string Usage(string signature) => $"Usage: {signature}";
+    public static string WrongArgumentCount(string function, int expected, int actual) =>
+        $"{function} needs {expected} arguments, but it got {actual}";
+    public static string MissingReturn(string function, TypeNode type) =>
+        $"{function} must return {type}, but it can end without a return";
+    public static string ReturnNeedsValue(string function, MoiType type) => $"{function} must return {type}";
+    public static string VoidReturnsValue(string function) => $"{function} is void, so it cannot return a value";
+
+    // Errors found while running
+    public const string NegativeExponent = "An int cannot be raised to a negative power, use a rational: div(1, 2) ** 3";
+    public const string NegativeShift = "Bits cannot be shifted by a negative number";
+    public const string NumberTooLarge = "The result is too large";
+    public const string DoubleOverflow = "The result is too large for a double";
+    public const string NotRealPower = "This power is not a real number, use complex(...)";
+    public const string NegativeSquareRoot = "The square root of a negative double is not real, use sqrt(complex(x, 0))";
+    public const string TooManyCalls = "Too many nested calls, is there a recursion that never stops?";
+    public const string SymbolicNotReady = "Exact symbolic values (expr and symbol) are not implemented yet";
+
+    // Errors found by algorithms
+    public const string EmptyPattern = "The pattern cannot be empty";
+    public const string DijkstraNegativeCost = "Dijkstra needs costs that are not negative, use bellmanFord or floydWarshall";
+    public const string NegativeCycle = "The graph has a cycle with negative cost, so there is no shortest path";
+    public const string NotConnected = "The graph is not connected, so it has no spanning tree";
+    public const string HasCycle = "The graph has a cycle, so it has no topological order";
+
+    public static string MustBePositive(string name) => $"{name} must be positive";
+    public static string CannotBeNegative(string name) => $"{name} cannot be negative";
+    public static string TableTooLarge(long rows, long columns) => $"This needs a table of {rows} x {columns}, which is too large";
+    public static string KnapsackSizes(int weights, int values) =>
+        $"Each item needs a weight and a value, but there are {weights} weights and {values} values";
+    public static string NeedsUndirected(string function) => $"{function} needs an undirected graph: graph(n)";
+    public static string NeedsDirected(string function) => $"{function} needs a directed graph: digraph(n)";
+    public static string NoSuchNode(BigInteger node, int size) =>
+        $"Node {node} does not exist: the graph has {size} nodes, numbered from 0";
+
+    public static string NoSuchIndex(BigInteger index, int count) =>
+        $"Index {index} does not exist: there are {count} elements, numbered from 0";
+    public static string InvalidRange(BigInteger from, BigInteger to, int count) =>
+        $"The range from {from} to {to} does not fit in a list with {count} elements";
+    public static string InvalidBitIndex(BigInteger index) => $"{index} cannot be an index in a bitset";
 
     public static string AtPosition(int line, int column, string message) => $"Line {line}, column {column}: {message}";
 }

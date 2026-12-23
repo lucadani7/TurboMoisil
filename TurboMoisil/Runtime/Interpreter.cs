@@ -1,0 +1,317 @@
+using System.Numerics;
+using System.Runtime.CompilerServices;
+using TurboMoisil.Language;
+
+namespace TurboMoisil.Runtime;
+
+/// <summary>Runs a checked program by walking its syntax tree.</summary>
+public sealed class Interpreter
+{
+    // What a statement asks the code around it to do
+    private enum Signal { None, Break, Continue, Return }
+
+    private readonly CheckedProgram _program;
+    private readonly Dictionary<string, FunctionNode> _functions;
+    private readonly Action<string> _print;
+
+    // The checker makes sure that visible names are unique, so one table per call is enough
+    private Dictionary<string, object?> _variables = [];
+    private object? _result;
+
+    private Interpreter(CheckedProgram program, Action<string> print)
+    {
+        _program = program;
+        _functions = program.Program.Functions.ToDictionary(function => function.Name);
+        _print = print;
+    }
+
+    /// <param name="print">Receives each line of output.</param>
+    public static void Run(CheckedProgram program, Action<string> print)
+    {
+        var interpreter = new Interpreter(program, print);
+        interpreter.CallFunction(interpreter._functions["main"], [], 0, 0);
+    }
+
+    private object? CallFunction(FunctionNode function, object?[] arguments, int line, int column)
+    {
+        if (!RuntimeHelpers.TryEnsureSufficientExecutionStack())
+        {
+            throw new LanguageException(Messages.TooManyCalls, line, column);
+        }
+
+        var caller = _variables;
+        _variables = [];
+        for (var i = 0; i < arguments.Length; i++) _variables[function.Parameters[i].Name] = arguments[i];
+
+        _result = null;
+        ExecuteBlock(function.Body);
+        _variables = caller;
+        return _result;
+    }
+
+    // ---------- Statements ----------
+
+    private Signal ExecuteBlock(BlockStmt block)
+    {
+        foreach (var statement in block.Statements)
+        {
+            var signal = Execute(statement);
+            if (signal != Signal.None) return signal;
+        }
+        return Signal.None;
+    }
+
+    private Signal Execute(Stmt stmt)
+    {
+        switch (stmt)
+        {
+            case VariableStmt s:
+                if (s.Value is not null) _variables[s.Name] = Evaluate(s.Value);
+                return Signal.None;
+            case AssignStmt s:
+                ExecuteAssign(s);
+                return Signal.None;
+            case SwapStmt s:
+                ExecuteSwap(s);
+                return Signal.None;
+            case ExpressionStmt s:
+                Evaluate(s.Expression);
+                return Signal.None;
+
+            case BlockStmt s: return ExecuteBlock(s);
+            case IfStmt s:
+                if (IsTrue(s.Condition)) return ExecuteBlock(s.Then);
+                return s.Else is null ? Signal.None : Execute(s.Else);
+            case SwitchStmt s: return ExecuteSwitch(s);
+
+            case WhileStmt s: return ExecuteWhile(s);
+            case ForStmt s: return ExecuteFor(s);
+            case ForEachStmt s: return ExecuteForEach(s);
+
+            case BreakStmt: return Signal.Break;
+            case ContinueStmt: return Signal.Continue;
+            case ReturnStmt s:
+                _result = s.Value is null ? null : Evaluate(s.Value);
+                return Signal.Return;
+
+            default: throw new ArgumentException($"Unknown statement {stmt.GetType().Name}");
+        }
+    }
+
+    private void ExecuteAssign(AssignStmt s)
+    {
+        var target = FindPlace(s.Target);
+        if (s.Operator.Type == TokenType.Equal)
+        {
+            Write(target, Evaluate(s.Value));
+            return;
+        }
+
+        var op = s.Operator.Type switch
+        {
+            TokenType.PlusEqual => TokenType.Plus,
+            TokenType.MinusEqual => TokenType.Minus,
+            TokenType.StarEqual => TokenType.Star,
+            TokenType.PercentEqual => TokenType.Percent,
+            _ => throw new ArgumentException($"Unknown operator {s.Operator.Text}")
+        };
+        var current = Read(target);
+        var value = Evaluate(s.Value);
+        Write(target, At(s.Value, () => Arithmetic.Binary(op, current!, value!)));
+    }
+
+    private void ExecuteSwap(SwapStmt s)
+    {
+        var left = FindPlace(s.Left);
+        var right = FindPlace(s.Right);
+        var (a, b) = (Read(left), Read(right));
+        Write(left, b);
+        Write(right, a);
+    }
+
+    private Signal ExecuteSwitch(SwitchStmt s)
+    {
+        var value = Evaluate(s.Value);
+        foreach (var item in s.Cases)
+        {
+            foreach (var candidate in item.Values)
+            {
+                if (Values.AreEqual(value, Evaluate(candidate))) return ExecuteBlock(item.Body);
+            }
+        }
+        return s.Default is null ? Signal.None : ExecuteBlock(s.Default);
+    }
+
+    private Signal ExecuteWhile(WhileStmt s)
+    {
+        while (IsTrue(s.Condition))
+        {
+            var signal = ExecuteBlock(s.Body);
+            if (signal == Signal.Break) break;
+            if (signal == Signal.Return) return signal;
+        }
+        return Signal.None;
+    }
+
+    private Signal ExecuteFor(ForStmt s)
+    {
+        for (Execute(s.Initializer); IsTrue(s.Condition); Execute(s.Step))
+        {
+            var signal = ExecuteBlock(s.Body);
+            if (signal == Signal.Break) break;
+            if (signal == Signal.Return) return signal;
+        }
+        return Signal.None;
+    }
+
+    private Signal ExecuteForEach(ForEachStmt s)
+    {
+        // Loop over a copy, so that the body can change the list safely
+        object?[] items = Evaluate(s.Source) switch
+        {
+            string text => [.. text.Select(character => character.ToString())],
+            var list => [.. (List<object?>)list!]
+        };
+        foreach (var item in items)
+        {
+            _variables[s.Name] = item;
+            var signal = ExecuteBlock(s.Body);
+            if (signal == Signal.Break) break;
+            if (signal == Signal.Return) return signal;
+        }
+        return Signal.None;
+    }
+
+    // ---------- Places that can change ----------
+
+    // A variable, or an element of a list or bitset. The container and index are evaluated only once.
+    private readonly record struct Place(string? Name, object? Container, int Index);
+
+    private Place FindPlace(Expr target)
+    {
+        if (target is NameExpr name) return new Place(name.Name, null, 0);
+        var index = (IndexExpr)target;
+        var container = Evaluate(index.Target)!;
+        return new Place(null, container, FindIndex(container, index.Index));
+    }
+
+    private object? Read(Place place) => place.Container switch
+    {
+        null => _variables[place.Name!],
+        List<object?> list => list[place.Index],
+        var bits => ((BitSet)bits)[place.Index]
+    };
+
+    private void Write(Place place, object? value)
+    {
+        switch (place.Container)
+        {
+            case null: _variables[place.Name!] = value; break;
+            case List<object?> list: list[place.Index] = value; break;
+            case BitSet bits: bits[place.Index] = (bool)value!; break;
+        }
+    }
+
+    private int FindIndex(object container, Expr position)
+    {
+        var index = (BigInteger)Evaluate(position)!;
+        if (container is BitSet) return At(position, () => Builtins.BitIndex(index));
+
+        var count = container is string text ? text.Length : ((List<object?>)container).Count;
+        return index.Sign >= 0 && index < count
+            ? (int)index
+            : throw new LanguageException(Messages.NoSuchIndex(index, count), position.Line, position.Column);
+    }
+
+    // ---------- Expressions ----------
+
+    private bool IsTrue(Expr condition) => (bool)Evaluate(condition)!;
+
+    private object? Evaluate(Expr expr)
+    {
+        var value = EvaluateRaw(expr);
+        return value is not null && _program.Conversions.TryGetValue(expr, out var type)
+            ? At(expr, () => Arithmetic.Convert(value, type.ToString()!))
+            : value;
+    }
+
+    private object? EvaluateRaw(Expr expr)
+    {
+        switch (expr)
+        {
+            case IntegerExpr e: return e.Value;
+            case DoubleExpr e: return e.Value;
+            case StringExpr e: return e.Value;
+            case BoolExpr e: return e.Value;
+            case NullExpr: return null;
+            case ListExpr e: return e.Items.Select(Evaluate).ToList();
+            case CallExpr e: return EvaluateCall(e);
+            case BinaryExpr e: return EvaluateBinary(e);
+
+            // Only symbols and constants like pi have no value here
+            case NameExpr e:
+                return _variables.TryGetValue(e.Name, out var value)
+                    ? value
+                    : throw new LanguageException(Messages.SymbolicNotReady, e.Line, e.Column);
+
+            case IndexExpr e:
+                var container = Evaluate(e.Target)!;
+                var index = FindIndex(container, e.Index);
+                return container is string text ? text[index].ToString() : Read(new Place(null, container, index));
+
+            case UnaryExpr e:
+                var operand = Evaluate(e.Operand)!;
+                return Arithmetic.Unary(e.Operator.Type, operand);
+
+            case ConditionalExpr e: return Evaluate(IsTrue(e.Condition) ? e.Then : e.Else);
+            default: throw new ArgumentException($"Unknown expression {expr.GetType().Name}");
+        }
+    }
+
+    private object? EvaluateBinary(BinaryExpr e)
+    {
+        switch (e.Operator.Type)
+        {
+            // These may skip the right side
+            case TokenType.AmpersandAmpersand: return IsTrue(e.Left) && IsTrue(e.Right);
+            case TokenType.PipePipe: return IsTrue(e.Left) || IsTrue(e.Right);
+            case TokenType.QuestionQuestion: return Evaluate(e.Left) ?? Evaluate(e.Right);
+            case TokenType.EqualEqual: return Values.AreEqual(Evaluate(e.Left), Evaluate(e.Right));
+            case TokenType.BangEqual: return !Values.AreEqual(Evaluate(e.Left), Evaluate(e.Right));
+        }
+
+        var left = Evaluate(e.Left)!;
+        var right = Evaluate(e.Right)!;
+        return At(e, () => Arithmetic.Binary(e.Operator.Type, left, right));
+    }
+
+    private object? EvaluateCall(CallExpr e)
+    {
+        var arguments = new object?[e.Arguments.Count];
+        for (var i = 0; i < arguments.Length; i++) arguments[i] = Evaluate(e.Arguments[i]);
+
+        if (_functions.TryGetValue(e.Function, out var function))
+        {
+            return CallFunction(function, arguments, e.Line, e.Column);
+        }
+        if (e.Function == "print")
+        {
+            _print(string.Join(" ", arguments.Select(Values.Format)));
+            return null;
+        }
+        return At(e, () => Builtins.Call(e.Function, arguments));
+    }
+
+    // Adds the place in the source to an error from an operation
+    private static T At<T>(Expr expr, Func<T> operation)
+    {
+        try
+        {
+            return operation();
+        }
+        catch (RuntimeException error)
+        {
+            throw new LanguageException(error.Message, expr.Line, expr.Column);
+        }
+    }
+}

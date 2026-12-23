@@ -100,6 +100,10 @@ public sealed class Parser
         {
             if (Current.Type == TokenType.LeftBracket)
             {
+                if (type is NamedType { Name: "bool" } or NullableType { Inner: NamedType { Name: "bool" } })
+                {
+                    throw new LanguageException(Messages.UseBitSet, token.Line, token.Column);
+                }
                 Advance();
                 Expect(TokenType.RightBracket, "]");
                 type = new ListType(type, token.Line, token.Column);
@@ -118,7 +122,7 @@ public sealed class Parser
 
     private static bool IsTypeName(TokenType type) => type is
         TokenType.Int or TokenType.Rational or TokenType.Double or TokenType.Complex or
-        TokenType.Expr or TokenType.Bool or TokenType.String or TokenType.Symbol;
+        TokenType.Expr or TokenType.Bool or TokenType.BitSet or TokenType.Graph or TokenType.String or TokenType.Symbol;
 
     // ---------- Statements ----------
 
@@ -475,12 +479,14 @@ public sealed class Parser
                     ? ParseCall(token)
                     : new NameExpr(token.Text, token.Line, token.Column);
 
-            // Conversions look like calls: int(2.7), complex(2, 3)
+            // Types can be used like functions: int(2.7), complex(2, 3), bitset()
             case TokenType.Int:
             case TokenType.Rational:
             case TokenType.Double:
             case TokenType.Complex:
             case TokenType.Expr:
+            case TokenType.BitSet:
+            case TokenType.Graph:
                 Advance();
                 return ParseCall(token);
 

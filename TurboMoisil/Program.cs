@@ -1,20 +1,33 @@
+using System.Text;
 using TurboMoisil.Language;
+using TurboMoisil.Runtime;
 
 namespace TurboMoisil;
 
 class Program
 {
+    // Room for deep recursion in .moi programs
+    private const int StackSize = 256 * 1024 * 1024;
+
     static int Main(string[] args)
     {
         // Without arguments, run the bundled example
-        var path = args.Length > 0 ? args[0] : Path.Combine(AppContext.BaseDirectory, "Examples", "quicksort.moi");
+        var path = args.Length > 0 ? args[0] : Path.Combine(AppContext.BaseDirectory, "Examples", "algorithms.moi");
+        Console.OutputEncoding = Encoding.UTF8;
 
+        var exitCode = 0;
+        var thread = new Thread(() => exitCode = RunFile(path), StackSize);
+        thread.Start();
+        thread.Join();
+        return exitCode;
+    }
+
+    private static int RunFile(string path)
+    {
         try
         {
-            var source = File.ReadAllText(path);
-
-            // Temporary: show the syntax tree until the interpreter exists
-            Console.Write(TreePrinter.Print(Parser.Parse(source)));
+            var program = Parser.Parse(File.ReadAllText(path));
+            Interpreter.Run(TypeChecker.Check(program), Console.WriteLine);
             return 0;
         }
         catch (LanguageException error)

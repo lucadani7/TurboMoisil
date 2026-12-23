@@ -22,6 +22,8 @@ public enum TokenType
     Complex,
     Expr,
     Bool,
+    BitSet,
+    Graph,
     String,
     Symbol,
     Void,

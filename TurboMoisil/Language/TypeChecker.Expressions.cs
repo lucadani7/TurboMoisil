@@ -1,0 +1,315 @@
+namespace TurboMoisil.Language;
+
+public sealed partial class TypeChecker
+{
+    // ---------- Requirements ----------
+
+    // Checks that a value fits the expected type, and returns its own type
+    private MoiType Expect(Expr expr, MoiType expected)
+    {
+        var actual = CheckValue(expr, expected);
+        RequireConversion(actual, expected, expr);
+        Widen(expr, actual, expected);
+        return actual;
+    }
+
+    // Remembers that a number must change its type when the program runs
+    private void Widen(Expr expr, MoiType actual, MoiType expected)
+    {
+        var (from, to) = (actual.WithoutNull, expected.WithoutNull);
+        if (from != to && from.IsNumber && to.IsNumber) _conversions[expr] = to;
+    }
+
+    private static void RequireConversion(MoiType actual, MoiType expected, Expr expr)
+    {
+        if (actual.ConvertsTo(expected)) return;
+        if (actual is OptionalType && actual != MoiType.Null && actual.WithoutNull.ConvertsTo(expected))
+        {
+            throw Error(expr, MayBeNull(expr));
+        }
+        var canConvertByHand = expected.IsRealNumber && (actual.IsRealNumber || actual == MoiType.Expr);
+        throw Error(expr, canConvertByHand ? Messages.NeedsConversion(expected, actual) : Messages.WrongType(expected, actual));
+    }
+
+    // Any type except void
+    private MoiType CheckValue(Expr expr, MoiType? expected = null)
+    {
+        var type = CheckExpr(expr, expected);
+        return type == MoiType.Void ? throw Error(expr, Messages.NoValue(((CallExpr)expr).Function)) : type;
+    }
+
+    private MoiType CheckNotNull(Expr expr)
+    {
+        var type = CheckValue(expr);
+        return type is OptionalType ? throw Error(expr, MayBeNull(expr)) : type;
+    }
+
+    private static string MayBeNull(Expr expr) =>
+        expr is NameExpr name ? Messages.MayBeNull(name.Name) : Messages.MayBeNull("This value");
+
+    // ---------- Expressions ----------
+
+    // The expected type only helps lists and conditionals: double[] v = [1, 2];
+    private MoiType CheckExpr(Expr expr, MoiType? expected = null) => expr switch
+    {
+        IntegerExpr => MoiType.Int,
+        DoubleExpr => MoiType.Double,
+        StringExpr => MoiType.String,
+        BoolExpr => MoiType.Bool,
+        NullExpr => MoiType.Null,
+        ListExpr e => CheckList(e, expected),
+        NameExpr e => CheckName(e),
+        CallExpr e => CheckCall(e),
+        IndexExpr e => CheckIndex(e),
+        UnaryExpr e => CheckUnary(e),
+        BinaryExpr e => CheckBinary(e),
+        ConditionalExpr e => CheckConditional(e, expected),
+        _ => throw new ArgumentException($"Unknown expression {expr.GetType().Name}")
+    };
+
+    private MoiType CheckList(ListExpr list, MoiType? expected)
+    {
+        if (expected?.WithoutNull is ArrayType { HasUnknown: false } wanted)
+        {
+            foreach (var item in list.Items) Expect(item, wanted.Element);
+            return wanted;
+        }
+
+        var element = MoiType.Unknown;
+        var types = new List<MoiType>();
+        foreach (var item in list.Items)
+        {
+            var type = CheckValue(item);
+            element = MoiType.Common(element, type) ?? throw Error(item, Messages.MixedList(element, type));
+            types.Add(type);
+        }
+        if (element.WithoutNull == MoiType.Bool) throw Error(list, Messages.UseBitSet);
+        for (var i = 0; i < types.Count; i++) Widen(list.Items[i], types[i], element);
+        return new ArrayType(element);
+    }
+
+    private MoiType CheckName(NameExpr name)
+    {
+        if (FindVariable(name.Name) is not { } variable)
+        {
+            // Constants give way to variables, so i can still be a loop counter
+            return name.Name is "pi" or "e" or "i" ? MoiType.Expr : throw Error(name, Messages.UnknownName(name.Name));
+        }
+        if (!_state.HasValue(variable)) throw Error(name, Messages.UsedBeforeValue(name.Name));
+        return _state.IsNotNull(variable) ? variable.Type.WithoutNull : variable.Type;
+    }
+
+    private MoiType CheckIndex(IndexExpr e)
+    {
+        var target = CheckNotNull(e.Target);
+        Expect(e.Index, MoiType.Int);
+        return target switch
+        {
+            ArrayType { HasUnknown: false } list => list.Element,
+            _ when target == MoiType.String => MoiType.String,
+            _ when target == MoiType.BitSet => MoiType.Bool,
+            _ => throw Error(e.Target, Messages.CannotIndex(target))
+        };
+    }
+
+    private MoiType CheckCall(CallExpr call)
+    {
+        // Functions of the program come first, so any built-in one can be rewritten
+        if (!_functions.TryGetValue(call.Function, out var function)) return CheckBuiltin(call);
+
+        if (call.Arguments.Count != function.Parameters.Count)
+        {
+            throw Error(call, Messages.WrongArgumentCount(call.Function, function.Parameters.Count, call.Arguments.Count));
+        }
+        for (var i = 0; i < call.Arguments.Count; i++)
+        {
+            Expect(call.Arguments[i], MoiType.From(function.Parameters[i].Type));
+        }
+        return MoiType.From(function.ResultType);
+    }
+
+    private MoiType CheckConditional(ConditionalExpr e, MoiType? expected)
+    {
+        var before = _state;
+        var (whenTrue, whenFalse) = CheckCondition(e.Condition);
+        _state = whenTrue;
+        var then = CheckValue(e.Then, expected);
+        _state = whenFalse;
+        var otherwise = CheckValue(e.Else, expected);
+        _state = before;
+        var common = MoiType.Common(then, otherwise) ?? throw Error(e, Messages.MixedConditional(then, otherwise));
+        Widen(e.Then, then, common);
+        Widen(e.Else, otherwise, common);
+        return common;
+    }
+
+    // ---------- Operators ----------
+
+    private MoiType CheckUnary(UnaryExpr e)
+    {
+        if (e.Operator.Type == TokenType.Bang) return CheckLogical(e);
+
+        var type = CheckNotNull(e.Operand);
+        return e.Operator.Type switch
+        {
+            TokenType.Tilde when type == MoiType.Int => type,
+            TokenType.Minus when type.IsNumber => type,
+            TokenType.Minus when type.IsSymbolic => MoiType.Expr,
+            _ => throw Error(e, Messages.WrongOperand(e.Operator.Text, type))
+        };
+    }
+
+    private MoiType CheckBinary(BinaryExpr e)
+    {
+        switch (e.Operator.Type)
+        {
+            case TokenType.AmpersandAmpersand or TokenType.PipePipe:
+                return CheckLogical(e);
+            case TokenType.QuestionQuestion:
+                return CheckCoalesce(e);
+            case TokenType.EqualEqual or TokenType.BangEqual:
+                RequireComparable(FullType(e.Left), FullType(e.Right), e);
+                return MoiType.Bool;
+        }
+
+        var left = CheckNotNull(e.Left);
+        var right = CheckNotNull(e.Right);
+        var result = e.Operator.Type switch
+        {
+            TokenType.Plus => AddType(left, right, e),
+            TokenType.Minus or TokenType.Star => ArithmeticType(left, right),
+            TokenType.StarStar => PowerType(left, right),
+            TokenType.Less or TokenType.LessEqual or TokenType.Greater or TokenType.GreaterEqual =>
+                left.IsRealNumber && right.IsRealNumber ? MoiType.Bool : null,
+            TokenType.Ampersand or TokenType.Pipe or TokenType.Caret
+                when left == MoiType.BitSet && right == MoiType.BitSet => left,
+            // % & | ^ << >>
+            _ => left == MoiType.Int && right == MoiType.Int ? MoiType.Int : null
+        };
+        if (result is null) throw Error(e, Messages.WrongOperands(e.Operator.Text, left, right));
+        if (e.Operator.Type == TokenType.Percent) RequireNotZero(e.Right);
+        return result;
+    }
+
+    private static MoiType? AddType(MoiType left, MoiType right, BinaryExpr e)
+    {
+        if (left == MoiType.String && right == MoiType.String) return left;
+        if (left == MoiType.String || right == MoiType.String) throw Error(e, Messages.UseConcat);
+        if (left is ArrayType && right is ArrayType) return MoiType.Common(left, right);
+        return ArithmeticType(left, right);
+    }
+
+    private static MoiType? ArithmeticType(MoiType left, MoiType right)
+    {
+        if (left.IsNumber && right.IsNumber) return MoiType.Common(left, right);
+        return (left.IsNumber || left.IsSymbolic) && (right.IsNumber || right.IsSymbolic) ? MoiType.Expr : null;
+    }
+
+    // 2 ** 3 is int, while 2 ** div(1, 2) is the exact square root, so expr
+    private static MoiType? PowerType(MoiType left, MoiType right)
+    {
+        var result = ArithmeticType(left, right);
+        if (result != MoiType.Int && result != MoiType.Rational) return result;
+        return right == MoiType.Int ? left : MoiType.Expr;
+    }
+
+    // a ?? b is a or b when a is null
+    private MoiType CheckCoalesce(BinaryExpr e)
+    {
+        var left = FullType(e.Left);
+        var right = CheckValue(e.Right);
+        if (left is not OptionalType) throw Error(e, Messages.NeverNull(left));
+        var common = MoiType.Common(left.WithoutNull, right)
+            ?? throw Error(e, Messages.MixedConditional(left.WithoutNull, right));
+        Widen(e.Left, left, common);
+        Widen(e.Right, right, common);
+        return common;
+    }
+
+    // Comparing with null is allowed even after a null check, so use the declared type
+    private MoiType FullType(Expr expr)
+    {
+        var type = CheckValue(expr);
+        return expr is NameExpr name && FindVariable(name.Name) is { } variable ? variable.Type : type;
+    }
+
+    private static void RequireComparable(MoiType left, MoiType right, Expr position)
+    {
+        if (left == MoiType.Null && right is not OptionalType) throw Error(position, Messages.NeverNull(right));
+        if (right == MoiType.Null && left is not OptionalType) throw Error(position, Messages.NeverNull(left));
+        if (left == MoiType.Null || right == MoiType.Null) return;
+        if (left.WithoutNull is ArrayType && right.WithoutNull is ArrayType) throw Error(position, Messages.UseEquals);
+        if (left.WithoutNull == MoiType.Graph && right.WithoutNull == MoiType.Graph)
+        {
+            throw Error(position, Messages.GraphsNotComparable);
+        }
+        if (left.WithoutNull == MoiType.BitSet && right.WithoutNull == MoiType.BitSet)
+        {
+            throw Error(position, Messages.UseEquals);
+        }
+        if (MoiType.Common(left, right) is null) throw Error(position, Messages.NotComparable(left, right));
+    }
+
+    private static void RequireNotZero(Expr divisor)
+    {
+        if (divisor is IntegerExpr { Value.IsZero: true } or DoubleExpr { Value: 0 })
+        {
+            throw Error(divisor, Messages.DivisionByZero);
+        }
+    }
+
+    // ---------- Conditions ----------
+
+    private MoiType CheckLogical(Expr expr)
+    {
+        var before = _state;
+        CheckCondition(expr);
+        _state = before;
+        return MoiType.Bool;
+    }
+
+    // What is known after a condition: x != null makes x usable where it is true
+    private (FlowState WhenTrue, FlowState WhenFalse) CheckCondition(Expr condition)
+    {
+        switch (condition)
+        {
+            case BoolExpr { Value: true }:
+                return (_state, FlowState.Unreachable);
+
+            case BoolExpr { Value: false }:
+                return (FlowState.Unreachable, _state);
+
+            case UnaryExpr { Operator.Type: TokenType.Bang } not:
+                var (whenTrue, whenFalse) = CheckCondition(not.Operand);
+                return (whenFalse, whenTrue);
+
+            case BinaryExpr { Operator.Type: TokenType.AmpersandAmpersand } and:
+                var andLeft = CheckCondition(and.Left);
+                _state = andLeft.WhenTrue;
+                var andRight = CheckCondition(and.Right);
+                return (andRight.WhenTrue, andLeft.WhenFalse.Join(andRight.WhenFalse));
+
+            case BinaryExpr { Operator.Type: TokenType.PipePipe } or:
+                var orLeft = CheckCondition(or.Left);
+                _state = orLeft.WhenFalse;
+                var orRight = CheckCondition(or.Right);
+                return (orLeft.WhenTrue.Join(orRight.WhenTrue), orRight.WhenFalse);
+        }
+
+        Expect(condition, MoiType.Bool);
+        if (condition is not BinaryExpr comparison || ComparedWithNull(comparison) is not { } variable) return (_state, _state);
+        return comparison.Operator.Type switch
+        {
+            TokenType.BangEqual => (_state.WithNotNull(variable), _state),
+            TokenType.EqualEqual => (_state, _state.WithNotNull(variable)),
+            _ => (_state, _state)
+        };
+    }
+
+    private Variable? ComparedWithNull(BinaryExpr e) => (e.Left, e.Right) switch
+    {
+        (NameExpr name, NullExpr) => FindVariable(name.Name),
+        (NullExpr, NameExpr name) => FindVariable(name.Name),
+        _ => null
+    };
+}

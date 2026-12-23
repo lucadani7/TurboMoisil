@@ -1,0 +1,19 @@
+// The sieve of Eratosthenes: cross out the multiples of every prime
+function primes(int n): int[] {
+    var composite = bitset(n + 1);
+    int[] result = [];
+    for (var i = 2; i <= n; i += 1) {
+        if (composite[i]) {
+            continue;
+        }
+        append(result, i);
+        for (var j = i * i; j <= n; j += i) {
+            composite[j] = true;
+        }
+    }
+    return result;
+}
+
+function main(): void {
+    print(primes(50));
+}

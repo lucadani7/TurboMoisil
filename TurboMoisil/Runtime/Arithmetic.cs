@@ -1,0 +1,252 @@
+using System.Numerics;
+using TurboMoisil.Language;
+
+namespace TurboMoisil.Runtime;
+
+/// <summary>Operators on numbers, strings, lists and bitsets. The type checker has already checked the operands.</summary>
+public static class Arithmetic
+{
+    // Keeps a mistake like 9 ** 999999999 from using all the memory
+    private const long MaxBits = 100_000_000;
+
+    // ---------- Conversions ----------
+
+    // int, rational, double, complex: each fits in the next
+    private static int Rank(object number) => number switch
+    {
+        BigInteger => 0,
+        Rational => 1,
+        double => 2,
+        Complex => 3,
+        _ => throw new ArgumentException($"{number.GetType().Name} is not a number")
+    };
+
+    private static object ToRank(object number, int rank) => rank switch
+    {
+        0 => number,
+        1 => ToRational(number),
+        2 => ToDouble(number),
+        _ => ToComplex(number)
+    };
+
+    /// <summary>Converts the narrower of two numbers, so that both have the same type.</summary>
+    public static (object, object) Widen(object a, object b)
+    {
+        var (rankA, rankB) = (Rank(a), Rank(b));
+        if (rankA == rankB) return (a, b);
+        var rank = Math.Max(rankA, rankB);
+        return (ToRank(a, rank), ToRank(b, rank));
+    }
+
+    /// <summary>Changes a number to int, rational, double or complex.</summary>
+    public static object Convert(object number, string type) => type switch
+    {
+        "int" => ToInt(number),
+        "rational" => ToRational(number),
+        "double" => ToDouble(number),
+        "complex" => ToComplex(number),
+        _ => throw new ArgumentException($"{type} is not a type of number")
+    };
+
+    // Drops the decimals: 2.7 is 2, and -2.7 is -2
+    private static BigInteger ToInt(object number)
+    {
+        if (number is BigInteger n) return n;
+        var r = ToRational(number);
+        return BigInteger.Divide(r.Numerator, r.Denominator);
+    }
+
+    private static Rational ToRational(object number) => number switch
+    {
+        BigInteger n => new Rational(n, 1),
+        Rational r => r,
+        _ => Rational.FromDouble((double)number)
+    };
+
+    private static double ToDouble(object number) =>
+        number is double d ? d : RequireFinite(ToRational(number).ToDouble());
+
+    private static Complex ToComplex(object number) => number is Complex c ? c : new Complex(ToDouble(number), 0);
+
+    // Infinity and NaN would spread silently, so stop where they appear
+    private static double RequireFinite(double value) =>
+        double.IsFinite(value) ? value : throw new RuntimeException(Messages.DoubleOverflow);
+
+    private static Complex RequireFinite(Complex value) =>
+        Complex.IsFinite(value) ? value : throw new RuntimeException(Messages.DoubleOverflow);
+
+    // ---------- Operators ----------
+
+    public static object Unary(TokenType op, object value) => (op, value) switch
+    {
+        (TokenType.Bang, bool b) => !b,
+        (TokenType.Tilde, BigInteger n) => ~n,
+        (TokenType.Minus, BigInteger n) => -n,
+        (TokenType.Minus, Rational r) => -r,
+        (TokenType.Minus, double d) => -d,
+        (TokenType.Minus, Complex c) => -c,
+        _ => throw new ArgumentException($"Unknown operator {op}")
+    };
+
+    public static object Binary(TokenType op, object a, object b)
+    {
+        switch (op, a, b)
+        {
+            case (TokenType.Plus, string x, string y): return x + y;
+            case (TokenType.Plus, List<object?> x, List<object?> y): return new List<object?>([.. x, .. y]);
+            case (TokenType.Ampersand, BitSet x, BitSet y): return x & y;
+            case (TokenType.Pipe, BitSet x, BitSet y): return x | y;
+            case (TokenType.Caret, BitSet x, BitSet y): return x ^ y;
+            case (TokenType.StarStar, _, BigInteger exponent): return Power(a, exponent);
+            case (TokenType.Less, _, _): return Values.Compare(a, b) < 0;
+            case (TokenType.LessEqual, _, _): return Values.Compare(a, b) <= 0;
+            case (TokenType.Greater, _, _): return Values.Compare(a, b) > 0;
+            case (TokenType.GreaterEqual, _, _): return Values.Compare(a, b) >= 0;
+        }
+        return Widen(a, b) switch
+        {
+            (BigInteger x, BigInteger y) => Integers(op, x, y),
+            (Rational x, Rational y) => op switch
+            {
+                TokenType.Plus => x + y,
+                TokenType.Minus => x - y,
+                TokenType.Star => x * y,
+                TokenType.StarStar => throw new RuntimeException(Messages.SymbolicNotReady), // 2 ** div(1, 2) is sqrt(2)
+                _ => throw new ArgumentException($"Unknown operator {op}")
+            },
+            (double x, double y) => op switch
+            {
+                TokenType.Plus => RequireFinite(x + y),
+                TokenType.Minus => RequireFinite(x - y),
+                TokenType.Star => RequireFinite(x * y),
+                TokenType.StarStar => Power(x, y),
+                _ => throw new ArgumentException($"Unknown operator {op}")
+            },
+            (Complex x, Complex y) => op switch
+            {
+                TokenType.Plus => RequireFinite(x + y),
+                TokenType.Minus => RequireFinite(x - y),
+                TokenType.Star => RequireFinite(x * y),
+                TokenType.StarStar => RequireFinite(Complex.Pow(x, y)),
+                _ => throw new ArgumentException($"Unknown operator {op}")
+            },
+            _ => throw new ArgumentException($"Unknown operator {op}")
+        };
+    }
+
+    private static BigInteger Integers(TokenType op, BigInteger a, BigInteger b) => op switch
+    {
+        TokenType.Plus => a + b,
+        TokenType.Minus => a - b,
+        TokenType.Star => a * b,
+        TokenType.Percent => b.IsZero ? throw new RuntimeException(Messages.DivisionByZero) : a % b,
+        TokenType.Ampersand => a & b,
+        TokenType.Pipe => a | b,
+        TokenType.Caret => a ^ b,
+        TokenType.LessLess => ShiftLeft(a, b),
+        TokenType.GreaterGreater => ShiftRight(a, b),
+        _ => throw new ArgumentException($"Unknown operator {op}")
+    };
+
+    private static BigInteger ShiftLeft(BigInteger value, BigInteger count)
+    {
+        if (count.Sign < 0) throw new RuntimeException(Messages.NegativeShift);
+        if (value.IsZero) return value;
+        return count <= MaxBits ? value << (int)count : throw new RuntimeException(Messages.NumberTooLarge);
+    }
+
+    private static BigInteger ShiftRight(BigInteger value, BigInteger count)
+    {
+        if (count.Sign < 0) throw new RuntimeException(Messages.NegativeShift);
+        if (count > int.MaxValue) return value.Sign < 0 ? BigInteger.MinusOne : BigInteger.Zero;
+        return value >> (int)count;
+    }
+
+    private static object Power(object value, BigInteger exponent)
+    {
+        switch (value)
+        {
+            case BigInteger n:
+                if (exponent.Sign < 0) throw new RuntimeException(Messages.NegativeExponent);
+                if (exponent.IsZero) return BigInteger.One;
+                if (BigInteger.Abs(n) <= 1) return exponent.IsEven ? n * n : n; // any exponent is fine for 0, 1 and -1
+                return BigInteger.Pow(n, SmallExponent(n.GetBitLength(), exponent));
+
+            case Rational r:
+                if (r.Numerator.IsZero && exponent.Sign < 0) throw new RuntimeException(Messages.DivisionByZero);
+                if (BigInteger.Abs(r.Numerator) <= 1 && r.Denominator.IsOne)
+                {
+                    return new Rational((BigInteger)Power(r.Numerator, BigInteger.Abs(exponent)), 1);
+                }
+                var bits = Math.Max(r.Numerator.GetBitLength(), r.Denominator.GetBitLength());
+                return r.Power(SmallExponent(bits, exponent));
+
+            case double d:
+                return Power(d, ToDouble(exponent));
+
+            default:
+                return Power((Complex)value, exponent);
+        }
+    }
+
+    private static int SmallExponent(long bits, BigInteger exponent) =>
+        BigInteger.Abs(exponent) * bits <= MaxBits
+            ? (int)exponent
+            : throw new RuntimeException(Messages.NumberTooLarge);
+
+    private static double Power(double value, double exponent)
+    {
+        if (value == 0 && exponent < 0) throw new RuntimeException(Messages.DivisionByZero);
+        var result = Math.Pow(value, exponent);
+        return double.IsNaN(result) ? throw new RuntimeException(Messages.NotRealPower) : RequireFinite(result);
+    }
+
+    // Repeated multiplication, so that i ** 2 is exactly -1
+    private static Complex Power(Complex value, BigInteger exponent)
+    {
+        if (value == Complex.Zero && exponent.Sign < 0) throw new RuntimeException(Messages.DivisionByZero);
+        var result = Complex.One;
+        for (var rest = BigInteger.Abs(exponent); !rest.IsZero; rest >>= 1)
+        {
+            if (!rest.IsEven) result = RequireFinite(result * value);
+            if (rest > 1) value = RequireFinite(value * value);
+        }
+        return exponent.Sign < 0 ? RequireFinite(Complex.One / result) : result;
+    }
+
+    // ---------- Division and square root ----------
+
+    // Two ints give a rational. The rest keep the wider type.
+    public static object Divide(object a, object b)
+    {
+        var (left, right) = Widen(a, b);
+        if (IsZero(right)) throw new RuntimeException(Messages.DivisionByZero);
+        return (left, right) switch
+        {
+            (BigInteger x, BigInteger y) => new Rational(x, y),
+            (Rational x, Rational y) => x / y,
+            (double x, double y) => RequireFinite(x / y),
+            (Complex x, Complex y) => RequireFinite(x / y),
+            _ => throw new ArgumentException("Unknown numbers")
+        };
+    }
+
+    public static BigInteger DivideIntegers(BigInteger a, BigInteger b) =>
+        b.IsZero ? throw new RuntimeException(Messages.DivisionByZero) : BigInteger.Divide(a, b);
+
+    private static bool IsZero(object number) => number switch
+    {
+        BigInteger n => n.IsZero,
+        Rational r => r.Numerator.IsZero,
+        double d => d == 0,
+        _ => (Complex)number == Complex.Zero
+    };
+
+    public static object SquareRoot(object value) => value switch
+    {
+        double and < 0 => throw new RuntimeException(Messages.NegativeSquareRoot),
+        double d => (object)Math.Sqrt(d), // without the cast, C# would turn it into a Complex
+        Complex c => Complex.Sqrt(c),
+        _ => throw new RuntimeException(Messages.SymbolicNotReady)
+    };
+}

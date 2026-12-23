@@ -1,0 +1,98 @@
+namespace TurboMoisil.Language;
+
+/// <summary>The type of a value, as understood by the type checker.</summary>
+public abstract record MoiType
+{
+    public static readonly MoiType Int = new SimpleType("int");
+    public static readonly MoiType Rational = new SimpleType("rational");
+    public static readonly MoiType Double = new SimpleType("double");
+    public static readonly MoiType Complex = new SimpleType("complex");
+    public static readonly MoiType Expr = new SimpleType("expr");
+    public static readonly MoiType Symbol = new SimpleType("symbol");
+    public static readonly MoiType Bool = new SimpleType("bool");
+    public static readonly MoiType BitSet = new SimpleType("bitset");
+    public static readonly MoiType Graph = new SimpleType("graph");
+    public static readonly MoiType String = new SimpleType("string");
+    public static readonly MoiType Void = new SimpleType("void");
+
+    // Stands for "not known yet": null is Unknown?, and [] is Unknown[]
+    public static readonly MoiType Unknown = new SimpleType("unknown");
+    public static readonly MoiType Null = new OptionalType(Unknown);
+
+    // From the narrowest to the widest
+    private static readonly MoiType[] Numbers = [Int, Rational, Double, Complex];
+
+    public static MoiType From(TypeNode node) => node switch
+    {
+        NamedType type => new SimpleType(type.Name),
+        ListType type => new ArrayType(From(type.Element)),
+        NullableType type => new OptionalType(From(type.Inner)),
+        _ => throw new ArgumentException($"Unknown type {node.GetType().Name}")
+    };
+
+    public bool IsNumber => Array.IndexOf(Numbers, this) >= 0;
+    public bool IsSymbolic => this == Expr || this == Symbol;
+
+    /// <summary>True for numbers that can be compared with &lt; and &gt;.</summary>
+    public bool IsRealNumber => IsNumber && this != Complex;
+
+    public bool HasUnknown => this switch
+    {
+        ArrayType type => type.Element.HasUnknown,
+        OptionalType type => type.Inner.HasUnknown,
+        _ => this == Unknown
+    };
+
+    /// <summary>True if a value of this type can be used where the target type is expected.</summary>
+    public bool ConvertsTo(MoiType target)
+    {
+        if (this == target || this == Unknown) return true;
+
+        if (target is OptionalType optional)
+        {
+            return this is OptionalType own ? own.Inner.ConvertsTo(optional.Inner) : ConvertsTo(optional.Inner);
+        }
+        if (target == Expr) return IsNumber || this == Symbol;
+        if (IsNumber && target.IsNumber) return Array.IndexOf(Numbers, this) <= Array.IndexOf(Numbers, target);
+
+        // Lists are shared, so an int[] is not a double[]: someone could store 2.5 in it
+        return this is ArrayType && Completes(target);
+    }
+
+    // [] fits any list, and [[], []] fits any list of lists
+    private bool Completes(MoiType target) => (this, target) switch
+    {
+        (ArrayType own, ArrayType other) => own.Element.Completes(other.Element),
+        (OptionalType own, OptionalType other) => own.Inner.Completes(other.Inner),
+        _ => this == target || this == Unknown
+    };
+
+    /// <summary>The narrowest type that fits both, or null if there is none.</summary>
+    public static MoiType? Common(MoiType a, MoiType b)
+    {
+        if (a.ConvertsTo(b)) return b;
+        if (b.ConvertsTo(a)) return a;
+        if (a is OptionalType || b is OptionalType)
+        {
+            return Common(a.WithoutNull, b.WithoutNull) is { } inner ? new OptionalType(inner) : null;
+        }
+        return (a.IsNumber || a.IsSymbolic) && (b.IsNumber || b.IsSymbolic) ? Expr : null;
+    }
+
+    public MoiType WithoutNull => this is OptionalType optional ? optional.Inner : this;
+}
+
+public sealed record SimpleType(string Name) : MoiType
+{
+    public override string ToString() => Name;
+}
+
+public sealed record ArrayType(MoiType Element) : MoiType
+{
+    public override string ToString() => Element == Unknown ? "an empty list" : $"{Element}[]";
+}
+
+public sealed record OptionalType(MoiType Inner) : MoiType
+{
+    public override string ToString() => Inner == Unknown ? "null" : $"{Inner}?";
+}

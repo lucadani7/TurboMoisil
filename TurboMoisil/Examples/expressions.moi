@@ -12,7 +12,7 @@ function main(): void {
     print(x & 1 == 0);
 
     // Conditional and null
-    int? position = binary_search([1, 4, 6], x);
+    int? position = binarySearch([1, 4, 6], x);
     print(position ?? -1);
     print(position != null ? "found" : "not found");
 }
