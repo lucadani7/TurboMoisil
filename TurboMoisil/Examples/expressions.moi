@@ -1,0 +1,12 @@
+// Multiplication binds tighter than addition
+a + b * 2;
+
+// Power binds tighter than minus, and groups to the right
+-3 ** 2;
+2 ** 3 ** 2;
+
+// Bitwise operators bind tighter than comparisons
+x & 1 == 0;
+
+// Calls, lists and indexing
+quicksort([5, 2, 9])[0] + div(10, 3);

@@ -7,16 +7,16 @@ class Program
     static int Main(string[] args)
     {
         // Without arguments, run the bundled example
-        var path = args.Length > 0 ? args[0] : Path.Combine(AppContext.BaseDirectory, "Examples", "quicksort.moi");
+        var path = args.Length > 0 ? args[0] : Path.Combine(AppContext.BaseDirectory, "Examples", "expressions.moi");
 
         try
         {
             var source = File.ReadAllText(path);
 
-            // Temporary: show the tokens until the parser exists
-            foreach (var token in Lexer.Tokenize(source))
+            // Temporary: show the syntax trees until the interpreter exists
+            foreach (var expression in Parser.Parse(source))
             {
-                Console.WriteLine($"{token.Line,4}:{token.Column,-4} {token.Type,-20} {token.Text}");
+                Console.WriteLine(TreePrinter.Print(expression));
             }
             return 0;
         }
