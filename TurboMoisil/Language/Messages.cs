@@ -126,6 +126,20 @@ public static class Messages
     public const string NotConnected = "The graph is not connected, so it has no spanning tree";
     public const string HasCycle = "The graph has a cycle, so it has no topological order";
 
+    public const string CountingRange = "The values are too far apart for countingSort, use radixSort or quickSort";
+    public const string EmptyList = "The list cannot be empty";
+    public const string RowsDiffer = "All rows must have the same number of coefficients";
+    public const string MatrixSizes = "matrixChain needs at least two sizes: the rows and columns of a matrix";
+
+    public static string TooManyResults(BigInteger count) => $"There are too many results to list: at least {count}";
+    public static string MustBeBetween(string name, int min, int max) => $"{name} must be between {min} and {max}";
+    public static string SystemSizes(int rows, int constants) =>
+        $"Each equation needs a constant, but there are {rows} equations and {constants} constants";
+    public static string RemainderSizes(int remainders, int moduli) =>
+        $"Each remainder needs a modulus, but there are {remainders} remainders and {moduli} moduli";
+    public static string ActivitySizes(int starts, int ends) =>
+        $"Each activity needs a start and an end, but there are {starts} starts and {ends} ends";
+    public static string ActivityBackwards(int index) => $"Activity {index} ends before it starts";
     public static string MustBePositive(string name) => $"{name} must be positive";
     public static string CannotBeNegative(string name) => $"{name} cannot be negative";
     public static string TableTooLarge(long rows, long columns) => $"This needs a table of {rows} x {columns}, which is too large";

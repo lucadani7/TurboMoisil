@@ -9,7 +9,7 @@ public static class GraphAlgorithms
     // ---------- Traversals ----------
 
     /// <summary>The nodes reachable from start, nearest first.</summary>
-    public static List<int> BreadthFirst(Graph graph, int start)
+    public static List<int> BreadthFirst(Graph graph, int start, Action<string>? step)
     {
         var order = new List<int> { start };
         var seen = new bool[graph.Size];
@@ -22,12 +22,13 @@ public static class GraphAlgorithms
                 seen[edge.To] = true;
                 order.Add(edge.To);
             }
+            step?.Invoke(Steps.VisitQueue(order[i], order.Skip(i + 1)));
         }
         return order;
     }
 
     /// <summary>The nodes reachable from start, going as deep as possible first.</summary>
-    public static List<int> DepthFirst(Graph graph, int start)
+    public static List<int> DepthFirst(Graph graph, int start, Action<string>? step)
     {
         var order = new List<int>();
         var seen = new bool[graph.Size];
@@ -40,6 +41,7 @@ public static class GraphAlgorithms
 
             // Backwards, so that the first edge is followed first
             for (var i = graph.Leaving(node).Count - 1; i >= 0; i--) stack.Push(graph.Leaving(node)[i].To);
+            step?.Invoke(Steps.VisitStack(node, stack.Where(waiting => !seen[waiting]).Distinct()));
         }
         return order;
     }
@@ -47,9 +49,10 @@ public static class GraphAlgorithms
     // ---------- Shortest paths ----------
 
     /// <summary>The distance from start to each node, or null where there is no path.</summary>
-    public static BigInteger?[] Dijkstra(Graph graph, int start) => Dijkstra(graph, start, out _);
+    public static BigInteger?[] Dijkstra(Graph graph, int start, Action<string>? step) =>
+        Dijkstra(graph, start, step, out _);
 
-    private static BigInteger?[] Dijkstra(Graph graph, int start, out int[] previous)
+    private static BigInteger?[] Dijkstra(Graph graph, int start, Action<string>? step, out int[] previous)
     {
         if (graph.Edges.Any(edge => edge.Cost.Sign < 0)) throw new RuntimeException(Messages.DijkstraNegativeCost);
 
@@ -72,14 +75,15 @@ public static class GraphAlgorithms
                 previous[edge.To] = node;
                 queue.Enqueue(edge.To, candidate);
             }
+            step?.Invoke(Steps.Final(node, distance));
         }
         return distance;
     }
 
     /// <summary>The nodes of a shortest path, or null if there is none.</summary>
-    public static List<int>? ShortestPath(Graph graph, int from, int to)
+    public static List<int>? ShortestPath(Graph graph, int from, int to, Action<string>? step)
     {
-        if (Dijkstra(graph, from, out var previous)[to] is null) return null;
+        if (Dijkstra(graph, from, step, out var previous)[to] is null) return null;
         var path = new List<int>();
         for (var node = to; node >= 0; node = previous[node]) path.Add(node);
         path.Reverse();
@@ -87,7 +91,7 @@ public static class GraphAlgorithms
     }
 
     /// <summary>Like Dijkstra, but slower and with negative costs allowed.</summary>
-    public static BigInteger?[] BellmanFord(Graph graph, int start)
+    public static BigInteger?[] BellmanFord(Graph graph, int start, Action<string>? step)
     {
         var distance = new BigInteger?[graph.Size];
         distance[start] = 0;
@@ -106,6 +110,7 @@ public static class GraphAlgorithms
                 }
             }
             if (!changed) return distance;
+            step?.Invoke(Steps.Round(round + 1, distance));
         }
 
         // Without a negative cycle, the last round would have changed nothing
@@ -113,7 +118,7 @@ public static class GraphAlgorithms
     }
 
     /// <summary>The distances between all pairs of nodes, or null where there is no path.</summary>
-    public static BigInteger?[,] FloydWarshall(Graph graph)
+    public static BigInteger?[,] FloydWarshall(Graph graph, Action<string>? step)
     {
         var distance = Tables.Create<BigInteger?>(graph.Size, graph.Size);
         for (var node = 0; node < graph.Size; node++)
@@ -138,6 +143,7 @@ public static class GraphAlgorithms
                     distance[from, to] = first + second;
                 }
             }
+            step?.Invoke(Steps.Through(middle, distance));
 
             // Checked every round, because the numbers would grow very fast around a negative cycle
             for (var node = 0; node < graph.Size; node++)
@@ -151,7 +157,7 @@ public static class GraphAlgorithms
     // ---------- Minimum spanning trees ----------
 
     /// <summary>Takes the cheapest edges that do not close a cycle.</summary>
-    public static Graph Kruskal(Graph graph)
+    public static Graph Kruskal(Graph graph, Action<string>? step)
     {
         RequireUndirected(graph, "kruskal");
         var parent = Enumerable.Range(0, graph.Size).ToArray();
@@ -159,6 +165,7 @@ public static class GraphAlgorithms
         foreach (var edge in graph.Edges.OrderBy(edge => edge.Cost))
         {
             var (a, b) = (FindRoot(parent, edge.From), FindRoot(parent, edge.To));
+            step?.Invoke(a == b ? Steps.SkipEdge(edge) : Steps.TakeEdge(edge));
             if (a == b) continue;
             parent[a] = b;
             tree.AddEdge(edge.From, edge.To, edge.Cost);
@@ -177,7 +184,7 @@ public static class GraphAlgorithms
     }
 
     /// <summary>Grows the tree from node 0, always with the cheapest edge that leaves it.</summary>
-    public static Graph Prim(Graph graph)
+    public static Graph Prim(Graph graph, Action<string>? step)
     {
         RequireUndirected(graph, "prim");
         var tree = new Graph(graph.Size, isDirected: false);
@@ -189,6 +196,7 @@ public static class GraphAlgorithms
         while (queue.TryDequeue(out var edge, out _))
         {
             if (inTree[edge.To]) continue;
+            step?.Invoke(Steps.TakeEdge(edge));
             tree.AddEdge(edge.From, edge.To, edge.Cost);
             Include(edge.To);
         }
@@ -212,7 +220,7 @@ public static class GraphAlgorithms
     // ---------- Ordering ----------
 
     /// <summary>Kahn's algorithm: an order where every edge goes forward.</summary>
-    public static List<int> TopologicalSort(Graph graph)
+    public static List<int> TopologicalSort(Graph graph, Action<string>? step)
     {
         if (!graph.IsDirected) throw new RuntimeException(Messages.NeedsDirected("topologicalSort"));
         var incoming = new int[graph.Size];
@@ -225,6 +233,7 @@ public static class GraphAlgorithms
             {
                 if (--incoming[edge.To] == 0) order.Add(edge.To);
             }
+            step?.Invoke(Steps.TakeNode(order[i], order.Skip(i + 1)));
         }
         return order.Count == graph.Size ? order : throw new RuntimeException(Messages.HasCycle);
     }

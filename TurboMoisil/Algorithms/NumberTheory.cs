@@ -11,11 +11,32 @@ public static class NumberTheory
 
     private static readonly int[] SmallPrimes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41];
 
-    public static BigInteger Lcm(BigInteger a, BigInteger b) =>
-        a.IsZero || b.IsZero ? 0 : BigInteger.Abs(a / BigInteger.GreatestCommonDivisor(a, b) * b);
+    /// <summary>Euclid's algorithm.</summary>
+    public static BigInteger Gcd(BigInteger a, BigInteger b, Action<string>? step)
+    {
+        // .NET is faster for very large numbers, but it cannot show its steps
+        if (step is null) return BigInteger.GreatestCommonDivisor(a, b);
+
+        (a, b) = (BigInteger.Abs(a), BigInteger.Abs(b));
+        while (!b.IsZero)
+        {
+            step(Steps.Remainder(a, b));
+            (a, b) = (b, a % b);
+        }
+        return a;
+    }
+
+    public static BigInteger Lcm(BigInteger a, BigInteger b, Action<string>? step)
+    {
+        if (a.IsZero || b.IsZero) return 0;
+        var gcd = Gcd(a, b, step);
+        var lcm = BigInteger.Abs(a / gcd * b);
+        step?.Invoke(Steps.LcmFromGcd(a, b, gcd, lcm));
+        return lcm;
+    }
 
     /// <summary>The sieve of Eratosthenes: all primes up to n, including n.</summary>
-    public static List<int> Primes(BigInteger n)
+    public static List<int> Primes(BigInteger n, Action<string>? step)
     {
         if (n > MaxSieve) throw new RuntimeException(Messages.NumberTooLarge);
         var limit = (int)BigInteger.Max(n, 0);
@@ -25,8 +46,11 @@ public static class NumberTheory
         {
             if (composite[i]) continue;
             primes.Add(i);
+            if ((long)i * i > limit) continue;
+            step?.Invoke(Steps.CrossOut(i));
             for (var j = (long)i * i; j <= limit; j += i) composite[j] = true;
         }
+        if (limit >= 2) step?.Invoke(Steps.RestIsPrime(limit));
         return primes;
     }
 
@@ -34,12 +58,14 @@ public static class NumberTheory
     /// The Miller-Rabin test. With these bases it is exact below 3.3 * 10^24,
     /// and a wrong answer above that is extremely unlikely.
     /// </summary>
-    public static bool IsPrime(BigInteger n)
+    public static bool IsPrime(BigInteger n, Action<string>? step = null)
     {
         if (n < 2) return false;
         foreach (var prime in SmallPrimes)
         {
-            if (n % prime == 0) return n == prime;
+            if (n % prime != 0) continue;
+            if (n != prime) step?.Invoke(Steps.DivisibleBy(n, prime));
+            return n == prime;
         }
 
         // n - 1 = odd * 2^twos
@@ -50,7 +76,12 @@ public static class NumberTheory
             odd >>= 1;
             twos++;
         }
-        return SmallPrimes.All(witness => PassesMillerRabin(n, witness, odd, twos));
+        return SmallPrimes.All(witness =>
+        {
+            var passes = PassesMillerRabin(n, witness, odd, twos);
+            step?.Invoke(Steps.Witness(n, witness, passes));
+            return passes;
+        });
     }
 
     private static bool PassesMillerRabin(BigInteger n, int witness, BigInteger odd, int twos)
@@ -66,7 +97,7 @@ public static class NumberTheory
     }
 
     /// <summary>The prime factors in increasing order: 12 is 2, 2, 3.</summary>
-    public static List<BigInteger> Factorize(BigInteger n)
+    public static List<BigInteger> Factorize(BigInteger n, Action<string>? step)
     {
         if (n.Sign <= 0) throw new RuntimeException(Messages.MustBePositive("n"));
         var factors = new List<BigInteger>();
@@ -74,25 +105,28 @@ public static class NumberTheory
         {
             while (n % divisor == 0)
             {
+                step?.Invoke(Steps.Factor(n, divisor));
                 factors.Add(divisor);
                 n /= divisor;
             }
         }
-        if (n > 1) SplitLargeFactor(n, factors);
+        if (n > 1) SplitLargeFactor(n, factors, step);
         factors.Sort();
         return factors;
     }
 
-    private static void SplitLargeFactor(BigInteger n, List<BigInteger> factors)
+    private static void SplitLargeFactor(BigInteger n, List<BigInteger> factors, Action<string>? step)
     {
         if (IsPrime(n))
         {
+            step?.Invoke(Steps.LastFactor(n));
             factors.Add(n);
             return;
         }
         var divisor = FindDivisor(n);
-        SplitLargeFactor(divisor, factors);
-        SplitLargeFactor(n / divisor, factors);
+        step?.Invoke(Steps.Factor(n, divisor));
+        SplitLargeFactor(divisor, factors, step);
+        SplitLargeFactor(n / divisor, factors, step);
     }
 
     // Pollard's rho: x -> x * x + c falls into a cycle modulo a divisor long before modulo n.
@@ -113,16 +147,28 @@ public static class NumberTheory
         }
     }
 
-    public static BigInteger PowMod(BigInteger value, BigInteger exponent, BigInteger modulus)
+    public static BigInteger PowMod(BigInteger value, BigInteger exponent, BigInteger modulus, Action<string>? step)
     {
         if (exponent.Sign < 0) throw new RuntimeException(Messages.CannotBeNegative("exponent"));
         if (modulus.Sign <= 0) throw new RuntimeException(Messages.MustBePositive("modulus"));
-        var result = BigInteger.ModPow(value, exponent, modulus);
-        return result.Sign < 0 ? result + modulus : result;
+        value = Positive(value, modulus);
+        if (step is null) return BigInteger.ModPow(value, exponent, modulus);
+
+        // Square repeatedly, and multiply the squares that add up to the exponent
+        var result = BigInteger.One % modulus;
+        var square = value;
+        for (var power = BigInteger.One; power <= exponent; power <<= 1)
+        {
+            var used = !(exponent & power).IsZero;
+            if (used) result = result * square % modulus;
+            step(Steps.PowerBit(value, power, modulus, square, used, result));
+            square = square * square % modulus;
+        }
+        return result;
     }
 
     /// <summary>fibonacci(0) = 0, fibonacci(1) = 1. Doubles the index at each step.</summary>
-    public static BigInteger Fibonacci(BigInteger n)
+    public static BigInteger Fibonacci(BigInteger n, Action<string>? step)
     {
         if (n.Sign < 0) throw new RuntimeException(Messages.CannotBeNegative("n"));
         if (n > MaxSieve) throw new RuntimeException(Messages.NumberTooLarge);
@@ -133,7 +179,82 @@ public static class NumberTheory
         {
             (a, b) = (a * (2 * b - a), a * a + b * b); // k becomes 2k
             if (!((n >> bit) & 1).IsZero) (a, b) = (b, a + b); // k becomes k + 1
+            step?.Invoke(Steps.FibonacciAt(n >> bit, a));
         }
         return a;
+    }
+
+    /// <summary>The gcd of a and b, together with x and y so that a * x + b * y is the gcd.</summary>
+    public static (BigInteger Gcd, BigInteger X, BigInteger Y) ExtendedGcd(BigInteger a, BigInteger b, Action<string>? step)
+    {
+        // Always true: a * x + b * y = r, and a * nextX + b * nextY = nextR
+        var (r, nextR) = (a, b);
+        var (x, nextX) = (BigInteger.One, BigInteger.Zero);
+        var (y, nextY) = (BigInteger.Zero, BigInteger.One);
+        while (!nextR.IsZero)
+        {
+            var quotient = BigInteger.Divide(r, nextR);
+            (r, nextR) = (nextR, r - quotient * nextR);
+            (x, nextX) = (nextX, x - quotient * nextX);
+            (y, nextY) = (nextY, y - quotient * nextY);
+            step?.Invoke(Steps.Bezout(a, x, b, y, r));
+        }
+        return r.Sign < 0 ? (-r, -x, -y) : (r, x, y);
+    }
+
+    /// <summary>The number that multiplied by value gives 1 modulo modulus, or null if there is none.</summary>
+    public static BigInteger? ModInverse(BigInteger value, BigInteger modulus, Action<string>? step)
+    {
+        if (modulus.Sign <= 0) throw new RuntimeException(Messages.MustBePositive("modulus"));
+        var (gcd, x, _) = ExtendedGcd(value, modulus, step);
+        return gcd.IsOne ? Positive(x, modulus) : null;
+    }
+
+    // The remainder between 0 and modulus - 1, also for negative values
+    private static BigInteger Positive(BigInteger value, BigInteger modulus)
+    {
+        var remainder = value % modulus;
+        return remainder.Sign < 0 ? remainder + modulus : remainder;
+    }
+
+    /// <summary>Euler's totient: how many numbers from 1 to n have no common factor with n.</summary>
+    public static BigInteger Totient(BigInteger n, Action<string>? step)
+    {
+        var result = n;
+        foreach (var prime in Factorize(n, null).Distinct())
+        {
+            result = result / prime * (prime - 1);
+            step?.Invoke(Steps.TotientFactor(prime, result));
+        }
+        return result;
+    }
+
+    /// <summary>The smallest number with the given remainders, or null if there is none.</summary>
+    public static BigInteger? ChineseRemainder(List<BigInteger> remainders, List<BigInteger> moduli, Action<string>? step)
+    {
+        if (remainders.Count != moduli.Count)
+        {
+            throw new RuntimeException(Messages.RemainderSizes(remainders.Count, moduli.Count));
+        }
+
+        // Always true: the solutions so far are result, result + period, result + 2 * period, ...
+        BigInteger result = 0, period = 1;
+        for (var i = 0; i < moduli.Count; i++)
+        {
+            var modulus = moduli[i];
+            if (modulus.Sign <= 0) throw new RuntimeException(Messages.MustBePositive("modulus"));
+
+            var (gcd, x, _) = ExtendedGcd(period, modulus, null);
+            var difference = remainders[i] - result;
+            if (!(difference % gcd).IsZero)
+            {
+                step?.Invoke(Steps.RemainderConflict(remainders[i], modulus));
+                return null;
+            }
+            result += Positive(difference / gcd * x, modulus / gcd) * period;
+            period *= modulus / gcd;
+            step?.Invoke(Steps.RemainderAdded(remainders[i], modulus, result, period));
+        }
+        return result;
     }
 }

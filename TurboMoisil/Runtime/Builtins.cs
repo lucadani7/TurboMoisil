@@ -1,16 +1,18 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using TurboMoisil.Algorithms;
 using TurboMoisil.Language;
 
 namespace TurboMoisil.Runtime;
 
-/// <summary>The built-in functions, except print. The type checker has already checked the arguments.</summary>
+/// <summary>The built-in functions, except print, showSteps and hideSteps. The type checker has already checked the arguments.</summary>
 public static class Builtins
 {
     private const int MaxListSize = 100_000_000;
     private const int MaxGraphSize = 10_000_000;
 
-    public static object? Call(string function, object?[] args)
+    /// <param name="step">Receives a description of each step of an algorithm, or null when nobody listens.</param>
+    public static object? Call(string function, object?[] args, Action<string>? step)
     {
         switch (function)
         {
@@ -27,15 +29,18 @@ public static class Builtins
             case "copyOf": return args[0] is BitSet bits ? bits.Copy() : new List<object?>(List(args[0]));
             case "copyOfRange": return CopyOfRange(List(args[0]), Int(args[1]), Int(args[2]));
             case "sort": List(args[0]).Sort(Values.Compare); return null;
-            case "bubbleSort": Sorting.BubbleSort(List(args[0])); return null;
-            case "insertionSort": Sorting.InsertionSort(List(args[0])); return null;
-            case "selectionSort": Sorting.SelectionSort(List(args[0])); return null;
-            case "mergeSort": Sorting.MergeSort(List(args[0])); return null;
-            case "quickSort": Sorting.QuickSort(List(args[0])); return null;
-            case "heapSort": Sorting.HeapSort(List(args[0])); return null;
-            case "binarySearch": return Index(BinarySearch(List(args[0]), args[1]));
+            case "bubbleSort": Sorting.BubbleSort(List(args[0]), step); return null;
+            case "insertionSort": Sorting.InsertionSort(List(args[0]), step); return null;
+            case "selectionSort": Sorting.SelectionSort(List(args[0]), step); return null;
+            case "mergeSort": Sorting.MergeSort(List(args[0]), step); return null;
+            case "quickSort": Sorting.QuickSort(List(args[0]), step); return null;
+            case "heapSort": Sorting.HeapSort(List(args[0]), step); return null;
+            case "binarySearch": return Index(Searching.BinarySearch(List(args[0]), args[1], step));
 
-            case "longestIncreasingSubsequence": return DynamicProgramming.LongestIncreasingSubsequence(List(args[0]));
+            case "countingSort": Sorting.CountingSort(List(args[0]), step); return null;
+            case "radixSort": Sorting.RadixSort(List(args[0]), step); return null;
+            case "maxSubarray": return DynamicProgramming.MaxSubarray(List(args[0]), step);
+            case "longestIncreasingSubsequence": return DynamicProgramming.LongestIncreasingSubsequence(List(args[0]), step);
 
             // Bitsets
             case "bitset": return new BitSet(args.Length == 0 ? 0 : BitIndex(args[0]));
@@ -47,25 +52,54 @@ public static class Builtins
             // Numbers
             case "div": return Arithmetic.Divide(args[0]!, args[1]!);
             case "intdiv": return Arithmetic.DivideIntegers(Int(args[0]), Int(args[1]));
-            case "gcd": return BigInteger.GreatestCommonDivisor(Int(args[0]), Int(args[1]));
-            case "lcm": return NumberTheory.Lcm(Int(args[0]), Int(args[1]));
-            case "primes": return ToList(NumberTheory.Primes(Int(args[0])));
-            case "isPrime": return NumberTheory.IsPrime(Int(args[0]));
-            case "factorize": return ToList(NumberTheory.Factorize(Int(args[0])));
-            case "powMod": return NumberTheory.PowMod(Int(args[0]), Int(args[1]), Int(args[2]));
-            case "fibonacci": return NumberTheory.Fibonacci(Int(args[0]));
+            case "gcd": return NumberTheory.Gcd(Int(args[0]), Int(args[1]), step);
+            case "lcm": return NumberTheory.Lcm(Int(args[0]), Int(args[1]), step);
+            case "primes": return ToList(NumberTheory.Primes(Int(args[0]), step));
+            case "isPrime": return NumberTheory.IsPrime(Int(args[0]), step);
+            case "factorize": return ToList(NumberTheory.Factorize(Int(args[0]), step));
+            case "powMod": return NumberTheory.PowMod(Int(args[0]), Int(args[1]), Int(args[2]), step);
+            case "fibonacci": return NumberTheory.Fibonacci(Int(args[0]), step);
             case "sqrt": return Arithmetic.SquareRoot(args[0]!);
             case "complex" when args.Length == 2: return new Complex((double)args[0]!, (double)args[1]!);
             case "int" or "rational" or "double" or "complex": return Arithmetic.Convert(args[0]!, function);
             case "expr": throw new RuntimeException(Messages.SymbolicNotReady);
 
+            case "extendedGcd":
+                var (gcd, x, y) = NumberTheory.ExtendedGcd(Int(args[0]), Int(args[1]), step);
+                return ToList([gcd, x, y]);
+            case "modInverse": return NumberTheory.ModInverse(Int(args[0]), Int(args[1]), step);
+            case "totient": return NumberTheory.Totient(Int(args[0]), step);
+            case "chineseRemainder": return NumberTheory.ChineseRemainder(Ints(args[0]), Ints(args[1]), step);
+            case "gauss":
+                var system = List(args[0]).Select(Rationals).ToList();
+                return LinearAlgebra.Gauss(system, Rationals(args[1]), step)?.Select(value => (object?)value).ToList();
+
+            // Counting and backtracking
+            case "binomial": return Combinatorics.Binomial(Int(args[0]), Int(args[1]));
+            case "permutations": return ToRows(Combinatorics.Permutations(List(args[0])));
+            case "arrangements": return ToRows(Combinatorics.Arrangements(List(args[0]), Int(args[1])));
+            case "combinations": return ToRows(Combinatorics.Combinations(List(args[0]), Int(args[1])));
+            case "subsets": return ToRows(Combinatorics.Subsets(List(args[0])));
+            case "setPartitions": return ToRows(Combinatorics.SetPartitions(List(args[0])).Select(ToRows));
+            case "partitions": return ToRows(Combinatorics.Partitions(Int(args[0])).Select(parts => ToList(parts)));
+            case "countPartitions": return Combinatorics.CountPartitions(Int(args[0]));
+            case "hanoi": return ToRows(Puzzles.Hanoi(Int(args[0]), step).Select(move => ToList([move.From, move.To])));
+            case "queens": return ToRows(Puzzles.Queens(Int(args[0]), step).Select(columns => ToList(columns)));
+            case "knightTour": return ToRows(Puzzles.KnightTour(Int(args[0]), step));
+
             // Texts
-            case "kmp": return ToList(TextAlgorithms.Kmp(Text(args[0]), Text(args[1])));
-            case "levenshtein": return (BigInteger)TextAlgorithms.Levenshtein(Text(args[0]), Text(args[1]));
-            case "longestCommonSubsequence": return TextAlgorithms.LongestCommonSubsequence(Text(args[0]), Text(args[1]));
+            case "kmp": return ToList(TextAlgorithms.Kmp(Text(args[0]), Text(args[1]), step));
+            case "levenshtein": return (BigInteger)TextAlgorithms.Levenshtein(Text(args[0]), Text(args[1]), step);
+            case "longestCommonSubsequence": return TextAlgorithms.LongestCommonSubsequence(Text(args[0]), Text(args[1]), step);
 
             // Dynamic programming
-            case "knapsack": return ToList(DynamicProgramming.Knapsack(Ints(args[0]), Ints(args[1]), Int(args[2])));
+            case "knapsack": return ToList(DynamicProgramming.Knapsack(Ints(args[0]), Ints(args[1]), Int(args[2]), step));
+
+            case "subsetSum": return ToList(DynamicProgramming.SubsetSum(Ints(args[0]), Int(args[1]), step));
+            case "coinChange": return ToList(DynamicProgramming.CoinChange(Ints(args[0]), Int(args[1]), step));
+            case "matrixChain": return DynamicProgramming.MatrixChain(Ints(args[0]), step).Cost;
+            case "matrixChainOrder": return DynamicProgramming.MatrixChain(Ints(args[0]), step).Order;
+            case "activitySelection": return ToList(Greedy.ActivitySelection(Ints(args[0]), Ints(args[1]), step));
 
             // Graphs
             case "graph" or "digraph": return NewGraph(Int(args[0]), function == "digraph");
@@ -74,17 +108,16 @@ public static class Builtins
                 return null;
             case "totalCost":
                 return GraphOf(args[0]).Edges.Aggregate(BigInteger.Zero, (sum, edge) => sum + edge.Cost);
-            case "bfs": return ToList(GraphAlgorithms.BreadthFirst(GraphOf(args[0]), Node(args[0], args[1])));
-            case "dfs": return ToList(GraphAlgorithms.DepthFirst(GraphOf(args[0]), Node(args[0], args[1])));
-            case "dijkstra": return ToList(GraphAlgorithms.Dijkstra(GraphOf(args[0]), Node(args[0], args[1])));
-            case "bellmanFord": return ToList(GraphAlgorithms.BellmanFord(GraphOf(args[0]), Node(args[0], args[1])));
-            case "floydWarshall": return ToRows(GraphAlgorithms.FloydWarshall(GraphOf(args[0])));
+            case "bfs": return ToList(GraphAlgorithms.BreadthFirst(GraphOf(args[0]), Node(args[0], args[1]), step));
+            case "dfs": return ToList(GraphAlgorithms.DepthFirst(GraphOf(args[0]), Node(args[0], args[1]), step));
+            case "dijkstra": return ToList(GraphAlgorithms.Dijkstra(GraphOf(args[0]), Node(args[0], args[1]), step));
+            case "bellmanFord": return ToList(GraphAlgorithms.BellmanFord(GraphOf(args[0]), Node(args[0], args[1]), step));
+            case "floydWarshall": return ToRows(GraphAlgorithms.FloydWarshall(GraphOf(args[0]), step));
             case "shortestPath":
-                var path = GraphAlgorithms.ShortestPath(GraphOf(args[0]), Node(args[0], args[1]), Node(args[0], args[2]));
-                return path is null ? null : ToList(path);
-            case "kruskal": return GraphAlgorithms.Kruskal(GraphOf(args[0]));
-            case "prim": return GraphAlgorithms.Prim(GraphOf(args[0]));
-            case "topologicalSort": return ToList(GraphAlgorithms.TopologicalSort(GraphOf(args[0])));
+                return ToList(GraphAlgorithms.ShortestPath(GraphOf(args[0]), Node(args[0], args[1]), Node(args[0], args[2]), step));
+            case "kruskal": return GraphAlgorithms.Kruskal(GraphOf(args[0]), step);
+            case "prim": return GraphAlgorithms.Prim(GraphOf(args[0]), step);
+            case "topologicalSort": return ToList(GraphAlgorithms.TopologicalSort(GraphOf(args[0]), step));
 
             default: throw new ArgumentException($"Unknown function {function}");
         }
@@ -94,21 +127,30 @@ public static class Builtins
     private static string Text(object? value) => (string)value!;
     private static Graph GraphOf(object? value) => (Graph)value!;
     private static List<BigInteger> Ints(object? value) => [.. List(value).Select(Int)];
+    private static List<Rational> Rationals(object? value) => [.. List(value).Select(item => (Rational)item!)];
     private static BitSet Bits(object? value) => (BitSet)value!;
     private static BigInteger Int(object? value) => (BigInteger)value!;
     private static object? Index(int? value) => value is { } index ? (BigInteger)index : null;
 
-    private static List<object?> ToList(IEnumerable<int> items) => [.. items.Select(item => (object?)(BigInteger)item)];
-    private static List<object?> ToList(IEnumerable<BigInteger> items) => [.. items.Select(item => (object?)item)];
+    // The results of algorithms as values of the language. Null stays null.
+    [return: NotNullIfNotNull(nameof(items))]
+    private static List<object?>? ToList(IEnumerable<int>? items) => items?.Select(item => (object?)(BigInteger)item).ToList();
+
+    [return: NotNullIfNotNull(nameof(items))]
+    private static List<object?>? ToList(IEnumerable<BigInteger>? items) => items?.Select(item => (object?)item).ToList();
+
     private static List<object?> ToList(IEnumerable<BigInteger?> items) => [.. items.Select(item => (object?)item)];
 
-    private static List<object?> ToRows(BigInteger?[,] table)
+    private static List<object?> ToRows(IEnumerable<List<object?>> rows) => [.. rows];
+
+    private static List<object?>? ToRows<T>(T[,]? table)
     {
+        if (table is null) return null;
         var rows = new List<object?>();
         for (var i = 0; i < table.GetLength(0); i++)
         {
             var row = new List<object?>();
-            for (var j = 0; j < table.GetLength(1); j++) row.Add(table[i, j]);
+            for (var j = 0; j < table.GetLength(1); j++) row.Add(table[i, j] is int number ? (BigInteger)number : table[i, j]);
             rows.Add(row);
         }
         return rows;
@@ -161,19 +203,5 @@ public static class Builtins
             throw new RuntimeException(Messages.InvalidRange(from, to, list.Count));
         }
         return list.GetRange((int)from, (int)(to - from));
-    }
-
-    private static int? BinarySearch(List<object?> list, object? value)
-    {
-        var (low, high) = (0, list.Count - 1);
-        while (low <= high)
-        {
-            var middle = low + (high - low) / 2;
-            var order = Values.Compare(list[middle], value);
-            if (order == 0) return middle;
-            if (order < 0) low = middle + 1;
-            else high = middle - 1;
-        }
-        return null;
     }
 }

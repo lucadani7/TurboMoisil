@@ -13,22 +13,26 @@ public sealed class Interpreter
     private readonly CheckedProgram _program;
     private readonly Dictionary<string, FunctionNode> _functions;
     private readonly Action<string> _print;
+    private readonly Action<string, string> _onStep;
+    private bool _showSteps;
 
     // The checker makes sure that visible names are unique, so one table per call is enough
     private Dictionary<string, object?> _variables = [];
     private object? _result;
 
-    private Interpreter(CheckedProgram program, Action<string> print)
+    private Interpreter(CheckedProgram program, Action<string> print, Action<string, string> onStep)
     {
         _program = program;
         _functions = program.Program.Functions.ToDictionary(function => function.Name);
         _print = print;
+        _onStep = onStep;
     }
 
     /// <param name="print">Receives each line of output.</param>
-    public static void Run(CheckedProgram program, Action<string> print)
+    /// <param name="onStep">Receives the name of an algorithm and what it does, after showSteps().</param>
+    public static void Run(CheckedProgram program, Action<string> print, Action<string, string> onStep)
     {
-        var interpreter = new Interpreter(program, print);
+        var interpreter = new Interpreter(program, print, onStep);
         interpreter.CallFunction(interpreter._functions["main"], [], 0, 0);
     }
 
@@ -294,12 +298,17 @@ public sealed class Interpreter
         {
             return CallFunction(function, arguments, e.Line, e.Column);
         }
-        if (e.Function == "print")
+        switch (e.Function)
         {
-            _print(string.Join(" ", arguments.Select(Values.Format)));
-            return null;
+            case "print":
+                _print(string.Join(" ", arguments.Select(Values.Format)));
+                return null;
+            case "showSteps" or "hideSteps":
+                _showSteps = e.Function == "showSteps";
+                return null;
         }
-        return At(e, () => Builtins.Call(e.Function, arguments));
+        Action<string>? step = _showSteps ? description => _onStep(e.Function, description) : null;
+        return At(e, () => Builtins.Call(e.Function, arguments, step));
     }
 
     // Adds the place in the source to an error from an operation

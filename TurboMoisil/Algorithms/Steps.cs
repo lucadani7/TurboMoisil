@@ -1,0 +1,110 @@
+using System.Numerics;
+using TurboMoisil.Runtime;
+
+namespace TurboMoisil.Algorithms;
+
+/// <summary>
+/// The texts that explain what an algorithm does, kept together so they can be translated later.
+/// Algorithms call these only when someone listens, so they cost nothing otherwise.
+/// </summary>
+internal static class Steps
+{
+    private static string List<T>(IEnumerable<T> items) =>
+        $"[{string.Join(", ", items.Select(item => Values.Format(item)))}]";
+
+    // Sorting and searching
+    public static string Swap(List<object?> v, int i, int j) =>
+        $"swap {Values.Format(v[j])} and {Values.Format(v[i])}: {Values.Format(v)}";
+    public static string Insert(List<object?> v, int position) =>
+        $"insert {Values.Format(v[position])} at position {position}: {Values.Format(v)}";
+    public static string Select(List<object?> v, int position) =>
+        $"smallest of the rest is {Values.Format(v[position])}, put it at position {position}: {Values.Format(v)}";
+    public static string Merge(List<object?> left, List<object?> right, List<object?> result) =>
+        $"merge {Values.Format(left)} and {Values.Format(right)}: {Values.Format(result)}";
+    public static string Partition(List<object?> v, object? pivot, int low, int high) =>
+        $"split positions {low} to {high} around {Values.Format(pivot)}: {Values.Format(v)}";
+    public static string HeapBuilt(List<object?> v) => $"build a heap, largest first: {Values.Format(v)}";
+    public static string HeapRemove(List<object?> v, int position) =>
+        $"move the largest, {Values.Format(v[position])}, to position {position}: {Values.Format(v)}";
+    public static string Search(int low, int high, int middle, object? value) =>
+        $"look between positions {low} and {high}: the middle one, {middle}, holds {Values.Format(value)}";
+
+    public static string Count(BigInteger value, int count) => $"{value} appears {count} times";
+    public static string Radix(BigInteger unit, BigInteger smallest, IEnumerable<BigInteger> v) => smallest.IsZero
+        ? $"sort by the digit for {unit}: {List(v)}"
+        : $"after subtracting {smallest}, sort by the digit for {unit}: {List(v)}";
+
+    // Numbers
+    public static string Remainder(BigInteger a, BigInteger b) => $"{a} % {b} = {a % b}";
+    public static string LcmFromGcd(BigInteger a, BigInteger b, BigInteger gcd, BigInteger lcm) =>
+        $"the gcd is {gcd}, so the lcm is {BigInteger.Abs(a)} * {BigInteger.Abs(b)} / {gcd} = {lcm}";
+    public static string CrossOut(int prime) => $"{prime} is prime, cross out its multiples from {(long)prime * prime}";
+    public static string RestIsPrime(int limit) => $"everything left up to {limit} is prime";
+    public static string DivisibleBy(BigInteger n, int prime) => $"{n} is divisible by {prime}";
+    public static string Witness(BigInteger n, int witness, bool passes) =>
+        passes ? $"{n} passes the Miller-Rabin test for {witness}" : $"{n} fails the Miller-Rabin test for {witness}, so it is not prime";
+    public static string Factor(BigInteger n, BigInteger divisor) => $"{n} = {divisor} * {n / divisor}";
+    public static string LastFactor(BigInteger n) => $"{n} is prime";
+    public static string PowerBit(
+        BigInteger value, BigInteger power, BigInteger modulus, BigInteger square, bool used, BigInteger result) =>
+        $"{value} ** {power} % {modulus} = {square}, {(used ? "multiply by it" : "not needed")}: the result is {result}";
+    public static string FibonacciAt(BigInteger index, BigInteger value) => $"fibonacci({index}) = {value}";
+
+    public static string Bezout(BigInteger a, BigInteger x, BigInteger b, BigInteger y, BigInteger r) =>
+        $"{a} * {x} + {b} * {y} = {r}";
+    public static string TotientFactor(BigInteger prime, BigInteger result) =>
+        $"remove the multiples of {prime}, {result} numbers are left";
+    public static string RemainderAdded(BigInteger remainder, BigInteger modulus, BigInteger result, BigInteger period) =>
+        $"with x % {modulus} = {remainder}, the solutions are {result} and then every {period}";
+    public static string RemainderConflict(BigInteger remainder, BigInteger modulus) =>
+        $"x % {modulus} = {remainder} contradicts the others";
+    public static string NoPivot(int column) => $"nothing determines x{column + 1}, so there is no single solution";
+    public static string Contradiction => "an equation became 0 = something else, so there is no solution";
+    public static string Eliminated(int column, IEnumerable<IEnumerable<Rational>> rows) =>
+        $"x{column + 1} stays only in equation {column + 1}: [{string.Join(", ", rows.Select(List))}]";
+
+    // Texts and dynamic programming
+    public static string Borders(string pattern, int[] border) => $"border lengths of \"{pattern}\": {List(border)}";
+    public static string Found(int position) => $"found at position {position}";
+    public static string TextRow(int[,] table, int row, char letter) => $"row for '{letter}': {List(Row(table, row))}";
+    public static string KnapsackItem(int item, BigInteger weight, BigInteger value, BigInteger[] best) =>
+        $"item {item}, weight {weight}, value {value}: best values for each capacity {List(best)}";
+    public static string SubsequenceEnds(object? value, IEnumerable<object?> ends) =>
+        $"after {Values.Format(value)}, the smallest ends for each length are {List(ends)}";
+
+    public static string BestSum(int position, object sum, object best) =>
+        $"best sum ending at position {position} is {Values.Format(sum)}, best so far is {Values.Format(best)}";
+    public static string PossibleSums(int number, IEnumerable<int> sums) => $"with {number}, possible sums are {List(sums)}";
+    public static string FewestCoins(int sum, int count, int coin) =>
+        count < 0 ? $"{sum} is impossible" : $"{sum} needs {count} coins, the last one is {coin}";
+    public static string MatrixRange(string order, BigInteger cost) => $"{order} costs {cost} multiplications";
+
+    private static IEnumerable<int> Row(int[,] table, int row) =>
+        Enumerable.Range(0, table.GetLength(1)).Select(column => table[row, column]);
+
+    // Greedy, recursion and backtracking
+    public static string Activity(int index, BigInteger start, BigInteger end, bool fits) =>
+        $"activity {index}, from {start} to {end}: {(fits ? "take it" : "it overlaps, skip it")}";
+    public static string MoveDisk(int disk, int from, int to) => $"move disk {disk} from peg {from} to peg {to}";
+    public static string PlaceQueen(int row, int column) => $"place a queen on row {row}, column {column}";
+    public static string QueensBack(int row) => $"nothing else to try on row {row}, go back to row {row - 1}";
+    public static string QueensSolution(IEnumerable<int> columns) => $"solution: {List(columns)}";
+    public static string KnightMove(int move, int row, int column) => $"move {move}: row {row}, column {column}";
+    public static string KnightBack(int move, int row, int column) => $"no way out of row {row}, column {column}: undo move {move}";
+
+    // Graphs
+    public static string VisitQueue(int node, IEnumerable<int> waiting) => $"visit {node}, waiting in the queue: {List(waiting)}";
+    public static string VisitStack(int node, IEnumerable<int> waiting) => $"visit {node}, waiting on the stack: {List(waiting)}";
+    public static string Final(int node, BigInteger?[] distance) =>
+        $"node {node} is final at distance {distance[node]}: {List(distance)}";
+    public static string Round(int round, BigInteger?[] distance) => $"round {round}: {List(distance)}";
+    public static string Through(int node, BigInteger?[,] distance)
+    {
+        var size = distance.GetLength(0);
+        var rows = Enumerable.Range(0, size).Select(i => List(Enumerable.Range(0, size).Select(j => distance[i, j])));
+        return $"paths through node {node}: [{string.Join(", ", rows)}]";
+    }
+    public static string TakeEdge(Edge edge) => $"take edge {edge.From}-{edge.To}, cost {edge.Cost}";
+    public static string SkipEdge(Edge edge) => $"skip edge {edge.From}-{edge.To}, cost {edge.Cost}: it would close a cycle";
+    public static string TakeNode(int node, IEnumerable<int> ready) => $"take {node}, ready next: {List(ready)}";
+}

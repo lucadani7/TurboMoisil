@@ -5,11 +5,17 @@ public sealed partial class TypeChecker
     private sealed record FixedFunction(string Signature, MoiType[] Parameters, MoiType Result);
 
     private static readonly MoiType IntList = new ArrayType(MoiType.Int);
+    private static readonly MoiType IntRows = new ArrayType(IntList);
+    private static readonly MoiType RationalList = new ArrayType(MoiType.Rational);
     private static readonly MoiType Distances = new ArrayType(new OptionalType(MoiType.Int));
 
     // Functions that always take and return the same types
     private static readonly Dictionary<string, FixedFunction> FixedFunctions = new()
     {
+        // Explanations
+        ["showSteps"] = new("showSteps(): void", [], MoiType.Void),
+        ["hideSteps"] = new("hideSteps(): void", [], MoiType.Void),
+
         // Numbers
         ["gcd"] = new("gcd(int a, int b): int", [MoiType.Int, MoiType.Int], MoiType.Int),
         ["lcm"] = new("lcm(int a, int b): int", [MoiType.Int, MoiType.Int], MoiType.Int),
@@ -18,6 +24,24 @@ public sealed partial class TypeChecker
         ["factorize"] = new("factorize(int n): int[]", [MoiType.Int], IntList),
         ["powMod"] = new("powMod(int value, int exponent, int modulus): int", [MoiType.Int, MoiType.Int, MoiType.Int], MoiType.Int),
         ["fibonacci"] = new("fibonacci(int n): int", [MoiType.Int], MoiType.Int),
+        ["countingSort"] = new("countingSort(int[] v): void", [IntList], MoiType.Void),
+        ["radixSort"] = new("radixSort(int[] v): void", [IntList], MoiType.Void),
+        ["extendedGcd"] = new("extendedGcd(int a, int b): int[], with [gcd, x, y]", [MoiType.Int, MoiType.Int], IntList),
+        ["modInverse"] = new("modInverse(int value, int modulus): int?", [MoiType.Int, MoiType.Int], new OptionalType(MoiType.Int)),
+        ["totient"] = new("totient(int n): int", [MoiType.Int], MoiType.Int),
+        ["chineseRemainder"] =
+            new("chineseRemainder(int[] remainders, int[] moduli): int?", [IntList, IntList], new OptionalType(MoiType.Int)),
+        ["gauss"] =
+            new("gauss(rational[][] coefficients, rational[] constants): rational[]?",
+                [new ArrayType(RationalList), RationalList], new OptionalType(RationalList)),
+
+        // Counting and backtracking
+        ["binomial"] = new("binomial(int n, int k): int", [MoiType.Int, MoiType.Int], MoiType.Int),
+        ["partitions"] = new("partitions(int n): int[][]", [MoiType.Int], IntRows),
+        ["countPartitions"] = new("countPartitions(int n): int", [MoiType.Int], MoiType.Int),
+        ["hanoi"] = new("hanoi(int disks): int[][], with [from, to] pairs", [MoiType.Int], IntRows),
+        ["queens"] = new("queens(int n): int[][]", [MoiType.Int], IntRows),
+        ["knightTour"] = new("knightTour(int n): int[][]?", [MoiType.Int], new OptionalType(IntRows)),
 
         // Texts
         ["kmp"] = new("kmp(string text, string pattern): int[]", [MoiType.String, MoiType.String], IntList),
@@ -27,6 +51,11 @@ public sealed partial class TypeChecker
 
         // Dynamic programming
         ["knapsack"] = new("knapsack(int[] weights, int[] values, int capacity): int[]", [IntList, IntList, MoiType.Int], IntList),
+        ["subsetSum"] = new("subsetSum(int[] numbers, int sum): int[]?", [IntList, MoiType.Int], new OptionalType(IntList)),
+        ["coinChange"] = new("coinChange(int[] coins, int sum): int[]?", [IntList, MoiType.Int], new OptionalType(IntList)),
+        ["matrixChain"] = new("matrixChain(int[] sizes): int", [IntList], MoiType.Int),
+        ["matrixChainOrder"] = new("matrixChainOrder(int[] sizes): string", [IntList], MoiType.String),
+        ["activitySelection"] = new("activitySelection(int[] starts, int[] ends): int[]", [IntList, IntList], IntList),
 
         // Graphs
         ["graph"] = new("graph(int size): graph", [MoiType.Int], MoiType.Graph),
@@ -70,6 +99,12 @@ public sealed partial class TypeChecker
         ["heapSort"] = ("heapSort(T[] v): void", 1, 1),
         ["binarySearch"] = ("binarySearch(T[] v, T value): int?", 2, 2),
         ["longestIncreasingSubsequence"] = ("longestIncreasingSubsequence(T[] v): T[]", 1, 1),
+        ["maxSubarray"] = ("maxSubarray(T[] v): T[]", 1, 1),
+        ["permutations"] = ("permutations(T[] v): T[][]", 1, 1),
+        ["arrangements"] = ("arrangements(T[] v, int k): T[][]", 2, 2),
+        ["combinations"] = ("combinations(T[] v, int k): T[][]", 2, 2),
+        ["subsets"] = ("subsets(T[] v): T[][]", 1, 1),
+        ["setPartitions"] = ("setPartitions(T[] v): T[][][]", 1, 1),
 
         // Bitsets
         ["bitset"] = ("bitset(int size): bitset, where size is optional and only reserves space", 0, 1),
@@ -161,6 +196,17 @@ public sealed partial class TypeChecker
                 var sequence = CheckListArgument(args[0]);
                 RequireOrdered(sequence.Element, args[0]);
                 return sequence;
+
+            case "maxSubarray":
+                var summed = CheckListArgument(args[0]);
+                return summed.Element.IsRealNumber
+                    ? summed
+                    : throw Error(args[0], Messages.ExpectedNumber(call.Function, summed));
+
+            case "permutations" or "arrangements" or "combinations" or "subsets" or "setPartitions":
+                var chosen = new ArrayType(CheckListArgument(args[0]));
+                if (args.Count == 2) Expect(args[1], MoiType.Int);
+                return call.Function == "setPartitions" ? new ArrayType(chosen) : chosen;
 
             case "binarySearch":
                 var searched = CheckListArgument(args[0]).Element;

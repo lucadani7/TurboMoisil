@@ -12,7 +12,7 @@ class Program
     static int Main(string[] args)
     {
         // Without arguments, run the bundled example
-        var path = args.Length > 0 ? args[0] : Path.Combine(AppContext.BaseDirectory, "Examples", "algorithms.moi");
+        var path = args.Length > 0 ? args[0] : Path.Combine(AppContext.BaseDirectory, "Examples", "classics.moi");
         Console.OutputEncoding = Encoding.UTF8;
 
         var exitCode = 0;
@@ -22,12 +22,15 @@ class Program
         return exitCode;
     }
 
+    private static void ShowStep(string algorithm, string description) =>
+        Console.WriteLine($"  {algorithm}: {description}");
+
     private static int RunFile(string path)
     {
         try
         {
             var program = Parser.Parse(File.ReadAllText(path));
-            Interpreter.Run(TypeChecker.Check(program), Console.WriteLine);
+            Interpreter.Run(TypeChecker.Check(program), Console.WriteLine, ShowStep);
             return 0;
         }
         catch (LanguageException error)

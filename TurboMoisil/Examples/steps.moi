@@ -1,0 +1,17 @@
+// showSteps() makes the algorithms explain themselves, until hideSteps()
+function main(): void {
+    var v = [5, 2, 9, 1, 7];
+    showSteps();
+    quickSort(v);
+    print(v);
+    print(gcd(48, 18));
+
+    var g = graph(4);
+    addEdge(g, 0, 1, 4);
+    addEdge(g, 0, 2, 1);
+    addEdge(g, 2, 1, 2);
+    print(dijkstra(g, 0));
+
+    hideSteps();
+    print(primes(30));
+}
