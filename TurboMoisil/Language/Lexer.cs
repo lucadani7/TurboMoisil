@@ -1,0 +1,280 @@
+using System.Text;
+
+namespace TurboMoisil.Language;
+
+/// <summary>Turns source text into tokens. Stops at the first error.</summary>
+public sealed class Lexer
+{
+    private const char EndOfText = '\0';
+
+    private static readonly Dictionary<string, TokenType> Keywords = new()
+    {
+        ["var"] = TokenType.Var,
+        ["function"] = TokenType.Function,
+        ["int"] = TokenType.Int,
+        ["rational"] = TokenType.Rational,
+        ["double"] = TokenType.Double,
+        ["complex"] = TokenType.Complex,
+        ["expr"] = TokenType.Expr,
+        ["bool"] = TokenType.Bool,
+        ["string"] = TokenType.String,
+        ["symbol"] = TokenType.Symbol,
+        ["if"] = TokenType.If,
+        ["else"] = TokenType.Else,
+        ["while"] = TokenType.While,
+        ["for"] = TokenType.For,
+        ["in"] = TokenType.In,
+        ["return"] = TokenType.Return,
+        ["true"] = TokenType.True,
+        ["false"] = TokenType.False,
+    };
+
+    private readonly string _source;
+    private readonly List<Token> _tokens = [];
+
+    private int _position;
+    private int _line = 1;
+    private int _column = 1;
+
+    // Where the current token starts
+    private int _start;
+    private int _startLine;
+    private int _startColumn;
+
+    private Lexer(string source) => _source = source;
+
+    public static IReadOnlyList<Token> Tokenize(string source) => new Lexer(source).Run();
+
+    private List<Token> Run()
+    {
+        while (true)
+        {
+            SkipWhitespaceAndComments();
+            MarkStart();
+            if (IsAtEnd)
+            {
+                Add(TokenType.EndOfFile);
+                return _tokens;
+            }
+            ReadToken();
+        }
+    }
+
+    private void SkipWhitespaceAndComments()
+    {
+        while (!IsAtEnd)
+        {
+            if (char.IsWhiteSpace(Current))
+            {
+                Advance();
+            }
+            else if (Current == '/' && Next == '/')
+            {
+                while (!IsAtEnd && Current != '\n') Advance();
+            }
+            else
+            {
+                return;
+            }
+        }
+    }
+
+    private void ReadToken()
+    {
+        if (char.IsAsciiDigit(Current))
+        {
+            ReadNumber();
+        }
+        else if (IsIdentifierStart(Current))
+        {
+            ReadIdentifierOrKeyword();
+        }
+        else if (Current == '"')
+        {
+            ReadString();
+        }
+        else
+        {
+            ReadOperator();
+        }
+    }
+
+    private void ReadNumber()
+    {
+        var type = TokenType.IntegerLiteral;
+        SkipDigits();
+
+        if (Current == '.')
+        {
+            type = TokenType.DoubleLiteral;
+            Advance();
+            if (!char.IsAsciiDigit(Current)) throw ErrorHere(Messages.DigitExpectedAfterPoint);
+            SkipDigits();
+        }
+
+        if (Current is 'e' or 'E' && (char.IsAsciiDigit(Next) || Next is '+' or '-'))
+        {
+            type = TokenType.DoubleLiteral;
+            Advance();
+            if (Current is '+' or '-') Advance();
+            if (!char.IsAsciiDigit(Current)) throw ErrorHere(Messages.DigitExpectedInExponent);
+            SkipDigits();
+        }
+
+        if (IsIdentifierPart(Current))
+        {
+            while (IsIdentifierPart(Current)) Advance();
+            throw ErrorAtStart(Messages.InvalidNumber(CurrentText));
+        }
+
+        Add(type);
+    }
+
+    private void SkipDigits()
+    {
+        while (char.IsAsciiDigit(Current)) Advance();
+    }
+
+    private void ReadIdentifierOrKeyword()
+    {
+        while (IsIdentifierPart(Current)) Advance();
+        Add(Keywords.GetValueOrDefault(CurrentText, TokenType.Identifier));
+    }
+
+    private void ReadString()
+    {
+        var value = new StringBuilder();
+        Advance(); // opening quote
+
+        while (Current != '"')
+        {
+            if (IsAtEnd || Current is '\n' or '\r') throw ErrorAtStart(Messages.UnterminatedString);
+
+            if (Current == '\\')
+            {
+                value.Append(ReadEscape());
+            }
+            else
+            {
+                value.Append(Current);
+                Advance();
+            }
+        }
+
+        Advance(); // closing quote
+        Add(TokenType.StringLiteral, value.ToString());
+    }
+
+    private char ReadEscape()
+    {
+        if (_position + 1 >= _source.Length || Next is '\n' or '\r') throw ErrorAtStart(Messages.UnterminatedString);
+
+        var value = Next switch
+        {
+            'n' => '\n',
+            't' => '\t',
+            '"' => '"',
+            '\\' => '\\',
+            _ => throw ErrorHere(Messages.UnknownEscape(Next)),
+        };
+        Advance();
+        Advance();
+        return value;
+    }
+
+    private void ReadOperator()
+    {
+        // Two-character operators first, so that "**" is not read as two "*"
+        TokenType? longOperator = (Current, Next) switch
+        {
+            ('*', '*') => TokenType.StarStar,
+            ('=', '=') => TokenType.EqualEqual,
+            ('!', '=') => TokenType.BangEqual,
+            ('<', '=') => TokenType.LessEqual,
+            ('>', '=') => TokenType.GreaterEqual,
+            ('<', '<') => TokenType.LessLess,
+            ('>', '>') => TokenType.GreaterGreater,
+            ('&', '&') => TokenType.AmpersandAmpersand,
+            ('|', '|') => TokenType.PipePipe,
+            ('<', '>') => throw ErrorAtStart(Messages.UseBangEqual),
+            ('/', '*') => throw ErrorAtStart(Messages.UseLineComments),
+            _ => null,
+        };
+
+        if (longOperator is { } found)
+        {
+            Advance();
+            Advance();
+            Add(found);
+            return;
+        }
+
+        var type = Current switch
+        {
+            '+' => TokenType.Plus,
+            '-' => TokenType.Minus,
+            '*' => TokenType.Star,
+            '%' => TokenType.Percent,
+            '<' => TokenType.Less,
+            '>' => TokenType.Greater,
+            '!' => TokenType.Bang,
+            '&' => TokenType.Ampersand,
+            '|' => TokenType.Pipe,
+            '^' => TokenType.Caret,
+            '~' => TokenType.Tilde,
+            '=' => TokenType.Equal,
+            '(' => TokenType.LeftParen,
+            ')' => TokenType.RightParen,
+            '{' => TokenType.LeftBrace,
+            '}' => TokenType.RightBrace,
+            '[' => TokenType.LeftBracket,
+            ']' => TokenType.RightBracket,
+            ',' => TokenType.Comma,
+            ':' => TokenType.Colon,
+            ';' => TokenType.Semicolon,
+            '/' => throw ErrorAtStart(Messages.UseDivisionFunctions),
+            _ => throw ErrorAtStart(Messages.UnexpectedCharacter(CurrentSymbol())),
+        };
+        Advance();
+        Add(type);
+    }
+
+    // An emoji takes two chars, so show both
+    private string CurrentSymbol() =>
+        char.IsSurrogatePair(Current, Next) ? _source.Substring(_position, 2) : Current.ToString();
+
+    private static bool IsIdentifierStart(char c) => char.IsLetter(c) || c == '_';
+    private static bool IsIdentifierPart(char c) => IsIdentifierStart(c) || char.IsAsciiDigit(c);
+
+    private bool IsAtEnd => _position >= _source.Length;
+    private char Current => IsAtEnd ? EndOfText : _source[_position];
+    private char Next => _position + 1 < _source.Length ? _source[_position + 1] : EndOfText;
+    private string CurrentText => _source[_start.._position];
+
+    private void MarkStart()
+    {
+        _start = _position;
+        _startLine = _line;
+        _startColumn = _column;
+    }
+
+    private void Advance()
+    {
+        if (Current == '\n')
+        {
+            _line++;
+            _column = 1;
+        }
+        else
+        {
+            _column++;
+        }
+        _position++;
+    }
+
+    private void Add(TokenType type) => Add(type, CurrentText);
+    private void Add(TokenType type, string text) => _tokens.Add(new Token(type, text, _startLine, _startColumn));
+
+    private LanguageException ErrorAtStart(string message) => new(message, _startLine, _startColumn);
+    private LanguageException ErrorHere(string message) => new(message, _line, _column);
+}

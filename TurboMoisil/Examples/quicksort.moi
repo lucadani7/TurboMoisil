@@ -1,0 +1,22 @@
+// Sorts a list by splitting it around a pivot
+function quicksort(int[] v): int[] {
+    if (len(v) <= 1) {
+        return v;
+    }
+    var pivot = v[0];
+    int[] smaller = [];
+    int[] equal = [];
+    int[] larger = [];
+    for (x in v) {
+        if (x < pivot) {
+            append(smaller, x);
+        } else if (x == pivot) {
+            append(equal, x);
+        } else {
+            append(larger, x);
+        }
+    }
+    return quicksort(smaller) + equal + quicksort(larger);
+}
+
+print(quicksort([5, 2, 9, 1, 7]));
