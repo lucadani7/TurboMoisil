@@ -135,7 +135,19 @@ public static class Messages
     public const string NotRealPower = "This power is not a real number, use complex(...)";
     public const string NegativeSquareRoot = "The square root of a negative double is not real, use sqrt(complex(x, 0))";
     public const string TooManyCalls = "Too many nested calls, is there a recursion that never stops?";
-    public const string SymbolicNotReady = "Exact symbolic values (expr and symbol) are not implemented yet";
+
+    // Errors found in formulas
+    public const string TooManyTerms = "The result has too many terms";
+
+    public static string HasSymbols(string formula, string type) =>
+        $"{formula} contains symbols, so it cannot be converted to {type}: give them values with substitute()";
+    public static string NotFraction(string formula) => $"{formula} is not a fraction, use double(...) for an approximate value";
+    public static string NotReal(string formula) => $"{formula} is not a real number, use complex(...)";
+    public static string NoValueFound(string formula) => $"The value of {formula} cannot be worked out";
+    public static string CannotDecideZero(string formula) => $"It is not clear whether {formula} is 0";
+    public static string CannotDecideEqual(string a, string b) => $"It is not clear whether {a} and {b} are equal";
+    public static string ExcludedValue(string symbol, string value, string condition) =>
+        $"{symbol} cannot be {value}: the expression needs {condition}";
 
     // Errors found by algorithms
     public const string EmptyPattern = "The pattern cannot be empty";

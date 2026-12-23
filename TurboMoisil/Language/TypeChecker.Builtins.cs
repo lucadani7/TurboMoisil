@@ -38,6 +38,13 @@ public sealed partial class TypeChecker
             new("gauss(rational[][] coefficients, rational[] constants): rational[]?",
                 [new ArrayType(RationalList), RationalList], new OptionalType(RationalList)),
 
+        // Formulas
+        ["simplify"] = new("simplify(expr f): expr", [MoiType.Expr], MoiType.Expr),
+        ["expand"] = new("expand(expr f): expr", [MoiType.Expr], MoiType.Expr),
+        ["substitute"] =
+            new("substitute(expr f, symbol x, expr value): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Expr], MoiType.Expr),
+        ["conditions"] = new("conditions(expr f): string[]", [MoiType.Expr], new ArrayType(MoiType.String)),
+
         // Counting and backtracking
         ["binomial"] = new("binomial(int n, int k): int", [MoiType.Int, MoiType.Int], MoiType.Int),
         ["partitions"] = new("partitions(int n): int[][]", [MoiType.Int], IntRows),
@@ -101,6 +108,7 @@ public sealed partial class TypeChecker
         ["getX"] = new("getX(point p): rational", [MoiType.Point], MoiType.Rational),
         ["getY"] = new("getY(point p): rational", [MoiType.Point], MoiType.Rational),
         ["squaredDistance"] = new("squaredDistance(point a, point b): rational", TwoPoints, MoiType.Rational),
+        ["distance"] = new("distance(point a, point b): expr", TwoPoints, MoiType.Expr),
         ["orientation"] =
             new("orientation(point a, point b, point c): int, 1 for a left turn, -1 for a right turn", [.. TwoPoints, MoiType.Point], MoiType.Int),
         ["slope"] = new("slope(point a, point b): rational?", TwoPoints, new OptionalType(MoiType.Rational)),

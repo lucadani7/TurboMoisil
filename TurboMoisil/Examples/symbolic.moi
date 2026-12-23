@@ -1,0 +1,23 @@
+function main(): void {
+    // Exact numbers: nothing is rounded
+    print(sqrt(8), sqrt(2) * sqrt(3), sqrt(-4));
+    print(div(1, 1 + sqrt(2)), (2 + 3 * I) * (1 - I));
+    print(double(pi), double(sqrt(2)));
+    print(distance(point(0, 0), point(2, 4)));
+
+    // Symbols have no value, and like terms are put together
+    symbol x;
+    symbol y;
+    var f = x ** 2 + 3 * x - 10;
+    print(f, substitute(f, x, 2));
+    print(expand((x + y) ** 3));
+
+    // What a simplification needs is shown next to the result
+    print(div(x ** 2 - 1, x - 1));
+    print(conditions(div(1, x * (x - 2))));
+    print((x + 1) ** 2 == x ** 2 + 2 * x + 1);
+
+    showSteps();
+    print(sqrt(72));
+    print(simplify(div(1, x - 1) - div(1, x + 1)));
+}

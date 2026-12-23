@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using TurboMoisil.Language;
+using TurboMoisil.Symbolic;
 
 namespace TurboMoisil.Runtime;
 
@@ -71,6 +72,7 @@ public sealed class Interpreter
         {
             case VariableStmt s:
                 if (s.Value is not null) _variables[s.Name] = Evaluate(s.Value);
+                else if (s.Type is NamedType { Name: "symbol" }) _variables[s.Name] = Expression.SymbolNamed(s.Name);
                 return Signal.None;
             case AssignStmt s:
                 ExecuteAssign(s);
@@ -140,7 +142,8 @@ public sealed class Interpreter
         {
             foreach (var candidate in item.Values)
             {
-                if (Values.AreEqual(value, Evaluate(candidate))) return ExecuteBlock(item.Body);
+                var other = Evaluate(candidate);
+                if (At(candidate, () => Values.AreEqual(value, other))) return ExecuteBlock(item.Body);
             }
         }
         return s.Default is null ? Signal.None : ExecuteBlock(s.Default);
@@ -259,11 +262,9 @@ public sealed class Interpreter
             case CallExpr e: return EvaluateCall(e);
             case BinaryExpr e: return EvaluateBinary(e);
 
-            // Only symbols and constants like pi have no value here
+            // The checker knows all variables, so any other name is a constant like pi
             case NameExpr e:
-                return _variables.TryGetValue(e.Name, out var value)
-                    ? value
-                    : throw new LanguageException(Messages.SymbolicNotReady, e.Line, e.Column);
+                return _variables.TryGetValue(e.Name, out var value) ? value : Expression.ConstantNamed(e.Name);
 
             case IndexExpr e:
                 var container = Evaluate(e.Target)!;
@@ -288,13 +289,19 @@ public sealed class Interpreter
             case TokenType.AmpersandAmpersand: return IsTrue(e.Left) && IsTrue(e.Right);
             case TokenType.PipePipe: return IsTrue(e.Left) || IsTrue(e.Right);
             case TokenType.QuestionQuestion: return Evaluate(e.Left) ?? Evaluate(e.Right);
-            case TokenType.EqualEqual: return Values.AreEqual(Evaluate(e.Left), Evaluate(e.Right));
-            case TokenType.BangEqual: return !Values.AreEqual(Evaluate(e.Left), Evaluate(e.Right));
+            case TokenType.EqualEqual: return AreEqual(e);
+            case TokenType.BangEqual: return !AreEqual(e);
         }
 
         var left = Evaluate(e.Left)!;
         var right = Evaluate(e.Right)!;
         return At(e, () => Arithmetic.Binary(e.Operator.Type, left, right));
+    }
+
+    private bool AreEqual(BinaryExpr e)
+    {
+        var (left, right) = (Evaluate(e.Left), Evaluate(e.Right));
+        return At(e, () => Values.AreEqual(left, right));
     }
 
     private object? EvaluateCall(CallExpr e)

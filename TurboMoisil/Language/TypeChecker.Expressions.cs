@@ -17,7 +17,7 @@ public sealed partial class TypeChecker
     private void Widen(Expr expr, MoiType actual, MoiType expected)
     {
         var (from, to) = (actual.WithoutNull, expected.WithoutNull);
-        if (from != to && from.IsNumber && to.IsNumber) _conversions[expr] = to;
+        if (from != to && from.IsNumber && (to.IsNumber || to == MoiType.Expr)) _conversions[expr] = to;
     }
 
     private static void RequireConversion(MoiType actual, MoiType expected, Expr expr)

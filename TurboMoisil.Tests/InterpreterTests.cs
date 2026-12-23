@@ -80,7 +80,6 @@ public class InterpreterTests
     [InlineData("print(1 << -1);", "Bits cannot be shifted by a negative number")]
     [InlineData("var s = 0; range(0, 5, s);", "The step of a range cannot be 0")]
     [InlineData("var v = [1]; copyOfRange(v, 0, 5);", "The range from 0 to 5 does not fit in a list with 1 elements")]
-    [InlineData("print(pi);", "Exact symbolic values (expr and symbol) are not implemented yet")]
     [InlineData("var g = digraph(2); addEdge(g, 0, 1, -5); dijkstra(g, 0);", "Dijkstra needs costs that are not negative, use bellmanFord or floydWarshall")]
     [InlineData("var g = digraph(2); addEdge(g, 0, 1, -5); addEdge(g, 1, 0, 2); bellmanFord(g, 0);", "The graph has a cycle with negative cost, so there is no shortest path")]
     [InlineData("var g = digraph(2); addEdge(g, 0, 1, -5); addEdge(g, 1, 0, 2); floydWarshall(g);", "The graph has a cycle with negative cost, so there is no shortest path")]

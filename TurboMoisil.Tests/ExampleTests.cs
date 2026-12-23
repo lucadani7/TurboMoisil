@@ -85,6 +85,20 @@ public class ExampleTests
         [0, 3, 1, null]
         [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
         """)]
+    [InlineData("symbolic",
+        """
+        2*sqrt(2) sqrt(6) 2*I
+        -1 + sqrt(2) 5 + I
+        3.141592653589793 1.4142135623730951
+        2*sqrt(5)
+        x**2 + 3*x - 10 0
+        x**3 + 3*x**2*y + 3*x*y**2 + y**3
+        x + 1, for x ≠ 1
+        ["x ≠ 0", "x ≠ 2"]
+        true
+        6*sqrt(2)
+        2/(x**2 - 1)
+        """)]
     [InlineData("trees",
         """
         2

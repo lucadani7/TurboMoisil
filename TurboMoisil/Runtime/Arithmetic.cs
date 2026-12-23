@@ -1,9 +1,10 @@
 using System.Numerics;
 using TurboMoisil.Language;
+using TurboMoisil.Symbolic;
 
 namespace TurboMoisil.Runtime;
 
-/// <summary>Operators on numbers, strings, lists and bitsets. The type checker has already checked the operands.</summary>
+/// <summary>Operators on numbers, formulas, strings, lists and bitsets. The type checker has already checked the operands.</summary>
 public static class Arithmetic
 {
     // Keeps a mistake like 9 ** 999999999 from using all the memory
@@ -38,9 +39,11 @@ public static class Arithmetic
         return (ToRank(a, rank), ToRank(b, rank));
     }
 
-    /// <summary>Changes a number to int, rational, double or complex.</summary>
+    /// <summary>Changes a number or a formula to int, rational, double, complex or expr.</summary>
     public static object Convert(object number, string type) => type switch
     {
+        "expr" => Expression.From(number),
+        _ when number is Expression formula => formula.ToNumber(type),
         "int" => ToInt(number),
         "rational" => ToRational(number),
         "double" => ToDouble(number),
@@ -85,6 +88,7 @@ public static class Arithmetic
         (TokenType.Minus, Rational r) => -r,
         (TokenType.Minus, double d) => -d,
         (TokenType.Minus, Complex c) => -c,
+        (TokenType.Minus, Expression f) => -f,
         _ => throw new ArgumentException($"Unknown operator {op}")
     };
 
@@ -98,6 +102,9 @@ public static class Arithmetic
             case (TokenType.Pipe, BitSet x, BitSet y): return x | y;
             case (TokenType.Caret, BitSet x, BitSet y): return x ^ y;
             case (_, SortedSet<object?> x, SortedSet<object?> y): return Sets(op, x, y);
+            case (_, Expression, _) or (_, _, Expression): return Formulas(op, Expression.From(a), Expression.From(b));
+            case (TokenType.StarStar, BigInteger or Rational, Rational): // 2 ** div(1, 2) is sqrt(2)
+                return Formulas(op, Expression.From(a), Expression.From(b));
             case (TokenType.StarStar, _, BigInteger exponent): return Power(a, exponent);
             case (TokenType.Less, _, _): return Values.Compare(a, b) < 0;
             case (TokenType.LessEqual, _, _): return Values.Compare(a, b) <= 0;
@@ -112,7 +119,6 @@ public static class Arithmetic
                 TokenType.Plus => x + y,
                 TokenType.Minus => x - y,
                 TokenType.Star => x * y,
-                TokenType.StarStar => throw new RuntimeException(Messages.SymbolicNotReady), // 2 ** div(1, 2) is sqrt(2)
                 _ => throw new ArgumentException($"Unknown operator {op}")
             },
             (double x, double y) => op switch
@@ -134,6 +140,15 @@ public static class Arithmetic
             _ => throw new ArgumentException($"Unknown operator {op}")
         };
     }
+
+    private static Expression Formulas(TokenType op, Expression a, Expression b) => op switch
+    {
+        TokenType.Plus => a + b,
+        TokenType.Minus => a - b,
+        TokenType.Star => a * b,
+        TokenType.StarStar => Expression.Power(a, b),
+        _ => throw new ArgumentException($"Unknown operator {op}")
+    };
 
     private static SortedSet<object?> Sets(TokenType op, SortedSet<object?> a, SortedSet<object?> b)
     {
@@ -232,8 +247,9 @@ public static class Arithmetic
     // ---------- Division and square root ----------
 
     // Two ints give a rational. The rest keep the wider type.
-    public static object Divide(object a, object b)
+    public static object Divide(object a, object b, Action<string>? step = null)
     {
+        if (a is Expression || b is Expression) return Expression.Divide(Expression.From(a), Expression.From(b), step);
         var (left, right) = Widen(a, b);
         if (IsZero(right)) throw new RuntimeException(Messages.DivisionByZero);
         return (left, right) switch
@@ -257,11 +273,11 @@ public static class Arithmetic
         _ => (Complex)number == Complex.Zero
     };
 
-    public static object SquareRoot(object value) => value switch
+    public static object SquareRoot(object value, Action<string>? step = null) => value switch
     {
         double and < 0 => throw new RuntimeException(Messages.NegativeSquareRoot),
         double d => (object)Math.Sqrt(d), // without the cast, C# would turn it into a Complex
         Complex c => Complex.Sqrt(c),
-        _ => throw new RuntimeException(Messages.SymbolicNotReady)
+        _ => Expression.SquareRoot(Expression.From(value), step)
     };
 }

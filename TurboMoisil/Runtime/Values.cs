@@ -1,12 +1,13 @@
 using System.Globalization;
 using System.Numerics;
 using TurboMoisil.Algorithms;
+using TurboMoisil.Symbolic;
 
 namespace TurboMoisil.Runtime;
 
 /// <summary>
 /// Values are plain objects: BigInteger, Rational, double, Complex, bool, string,
-/// List&lt;object?&gt;, BitSet, Graph, Point, or null. Other collections are those of .NET,
+/// List&lt;object?&gt;, BitSet, Graph, Point, Expression, or null. Other collections are those of .NET,
 /// with the order given by Compare.
 /// </summary>
 public static class Values
@@ -79,6 +80,8 @@ public static class Values
                 return x.HasSameBits(y);
             case (bool or string or Point or Graph, _): // graphs are equal only to themselves
                 return a.Equals(b);
+            case (Expression, _) or (_, Expression):
+                return Expression.From(a).HasSameValue(Expression.From(b));
             default:
                 var (left, right) = Arithmetic.Widen(a, b);
                 return left.Equals(right);

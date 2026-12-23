@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using TurboMoisil.Algorithms;
 using TurboMoisil.Language;
+using TurboMoisil.Symbolic;
 
 namespace TurboMoisil.Runtime;
 
@@ -89,7 +90,7 @@ public static class Builtins
             case "flip": Bits(args[0]).Flip(BitIndex(args[1]), BitIndex(args[2])); return null;
 
             // Numbers
-            case "div": return Arithmetic.Divide(args[0]!, args[1]!);
+            case "div": return Arithmetic.Divide(args[0]!, args[1]!, step);
             case "intdiv": return Arithmetic.DivideIntegers(Int(args[0]), Int(args[1]));
             case "gcd": return NumberTheory.Gcd(Int(args[0]), Int(args[1]), step);
             case "lcm": return NumberTheory.Lcm(Int(args[0]), Int(args[1]), step);
@@ -98,10 +99,15 @@ public static class Builtins
             case "factorize": return ToList(NumberTheory.Factorize(Int(args[0]), step));
             case "powMod": return NumberTheory.PowMod(Int(args[0]), Int(args[1]), Int(args[2]), step);
             case "fibonacci": return NumberTheory.Fibonacci(Int(args[0]), step);
-            case "sqrt": return Arithmetic.SquareRoot(args[0]!);
+            case "sqrt": return Arithmetic.SquareRoot(args[0]!, step);
             case "complex" when args.Length == 2: return new Complex((double)args[0]!, (double)args[1]!);
-            case "int" or "rational" or "double" or "complex": return Arithmetic.Convert(args[0]!, function);
-            case "expr": throw new RuntimeException(Messages.SymbolicNotReady);
+            case "int" or "rational" or "double" or "complex" or "expr": return Arithmetic.Convert(args[0]!, function);
+
+            // Formulas
+            case "simplify": return FormulaOf(args[0]).Simplify(step);
+            case "expand": return FormulaOf(args[0]).Expand();
+            case "substitute": return FormulaOf(args[0]).Substitute(FormulaOf(args[1]), FormulaOf(args[2]));
+            case "conditions": return FormulaOf(args[0]).Conditions().ToList<object?>();
 
             case "extendedGcd":
                 var (gcd, x, y) = NumberTheory.ExtendedGcd(Int(args[0]), Int(args[1]), step);
@@ -190,6 +196,7 @@ public static class Builtins
             case "getX": return PointOf(args[0]).X;
             case "getY": return PointOf(args[0]).Y;
             case "squaredDistance": return Geometry.SquaredDistance(PointOf(args[0]), PointOf(args[1]));
+            case "distance": return Arithmetic.SquareRoot(Geometry.SquaredDistance(PointOf(args[0]), PointOf(args[1])), step);
             case "orientation":
                 return (BigInteger)Geometry.Orientation(PointOf(args[0]), PointOf(args[1]), PointOf(args[2]));
             case "slope": return Geometry.Slope(PointOf(args[0]), PointOf(args[1]));
@@ -217,6 +224,7 @@ public static class Builtins
     private static List<BigInteger> Ints(object? value) => [.. List(value).Select(Int)];
     private static List<Rational> Rationals(object? value) => [.. List(value).Select(item => (Rational)item!)];
     private static Point PointOf(object? value) => (Point)value!;
+    private static Expression FormulaOf(object? value) => (Expression)value!;
     private static List<Point> Points(object? value) => [.. List(value).Select(PointOf)];
     private static BitSet Bits(object? value) => (BitSet)value!;
     private static BigInteger Int(object? value) => (BigInteger)value!;

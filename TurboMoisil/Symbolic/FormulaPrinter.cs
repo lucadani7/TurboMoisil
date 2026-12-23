@@ -1,0 +1,103 @@
+using System.Numerics;
+using System.Text;
+using TurboMoisil.Runtime;
+
+namespace TurboMoisil.Symbolic;
+
+/// <summary>Writes formulas the way they are written on paper: (x + 1)/(2*x), sqrt(6), x**3/3.</summary>
+internal static class FormulaPrinter
+{
+    public static string Print(Formula formula) => formula switch
+    {
+        Number number => Values.Format(number.Value),
+        Symbol symbol => symbol.Name,
+        Constant constant => constant.Name,
+        Sum sum => PrintSum(sum),
+        _ => PrintProduct(formula)
+    };
+
+    private static string PrintSum(Sum sum)
+    {
+        var text = new StringBuilder();
+        foreach (var term in sum.Terms)
+        {
+            var printed = Print(term);
+            if (text.Length == 0) text.Append(printed);
+            else if (printed[0] == '-') text.Append(" - ").Append(printed.AsSpan(1));
+            else text.Append(" + ").Append(printed);
+        }
+        return text.ToString();
+    }
+
+    // Negative powers go below the line, and roots of numbers are put together
+    private static string PrintProduct(Formula formula)
+    {
+        var (coefficient, factors) = formula is Product product
+            ? (product.Coefficient, product.Factors)
+            : (Number.One, [formula]);
+        var above = new List<string>();
+        var below = new List<string>();
+
+        if (coefficient.Fraction is { } fraction)
+        {
+            var numerator = BigInteger.Abs(fraction.Numerator);
+            if (!numerator.IsOne) above.Add($"{numerator}");
+            if (!fraction.Denominator.IsOne) below.Add($"{fraction.Denominator}");
+        }
+        else
+        {
+            above.Add(Values.Format(Math.Abs((double)coefficient.Value)));
+        }
+
+        above.AddRange(PrintRoots(factors.Where(IsRootOfNumber).Cast<Power>()));
+        foreach (var factor in factors.Where(factor => !IsRootOfNumber(factor)))
+        {
+            var (@base, exponent) = Algebra.Split(factor);
+            if (exponent is Number { Sign: < 0 }) below.Add(PrintPower(@base, Algebra.Negate(exponent)));
+            else above.Add(PrintPower(@base, exponent));
+        }
+
+        var sign = coefficient.Sign < 0 ? "-" : "";
+        var top = above.Count == 0 ? "1" : string.Join('*', above);
+        return below.Count switch
+        {
+            0 => $"{sign}{top}",
+            1 => $"{sign}{top}/{below[0]}",
+            _ => $"{sign}{top}/({string.Join('*', below)})"
+        };
+    }
+
+    private static bool IsRootOfNumber(Formula factor) =>
+        factor is Power { Base: Number { Value: Rational }, Exponent: Number { Value: Rational, Sign: > 0 } };
+
+    // 2**(1/2) * 3**(1/2) is sqrt(6)
+    private static IEnumerable<string> PrintRoots(IEnumerable<Power> roots)
+    {
+        foreach (var group in roots.GroupBy(root => ((Number)root.Exponent).Fraction!.Value.Denominator).OrderBy(group => group.Key))
+        {
+            var same = group.ToList();
+            if (same.Count == 1)
+            {
+                yield return PrintPower(same[0].Base, same[0].Exponent);
+                continue;
+            }
+            var inside = same.Aggregate(BigInteger.One, (result, root) => result * BigInteger.Pow(
+                ((Number)root.Base).Integer!.Value, (int)((Number)root.Exponent).Fraction!.Value.Numerator));
+            yield return PrintPower(Number.Of(inside), new Number(new Rational(1, group.Key)));
+        }
+    }
+
+    private static string PrintPower(Formula @base, Formula exponent)
+    {
+        if (exponent is Number { IsOne: true }) return @base is Sum ? $"({Print(@base)})" : Print(@base);
+        if (exponent.Equals(Number.Half)) return $"sqrt({Print(@base)})";
+        return $"{InPower(@base)}**{InPower(exponent)}";
+    }
+
+    // Only names and positive numbers that are not fractions need no parentheses
+    private static string InPower(Formula formula)
+    {
+        var text = Print(formula);
+        return text.All(c => char.IsLetterOrDigit(c) || c == '.') || formula is Symbol ? text : $"({text})";
+    }
+}

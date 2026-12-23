@@ -1,5 +1,6 @@
 using System.Numerics;
 using TurboMoisil.Runtime;
+using TurboMoisil.Symbolic;
 
 namespace TurboMoisil.Algorithms;
 
@@ -163,4 +164,10 @@ internal static class Steps
     public static string TrieMissing(char letter, string prefix) => $"nothing continues \"{prefix}\" with '{letter}'";
     public static string Climb(int a, int depthA, int b, int depthB) =>
         $"{a} is at depth {depthA} and {b} at depth {depthB}: go up from {(depthA >= depthB ? a : b)}";
+
+    // Formulas
+    public static string TakeOutOfRoot(Formula value, Formula outside, Formula inside, Formula root) =>
+        $"{value} = {outside}**2 * {inside}, so the root is {root}";
+    public static string CommonDenominator(Formula fraction) => $"over a common denominator: {fraction}";
+    public static string CommonFactor(Formula factor) => $"divide both parts by {factor}";
 }
