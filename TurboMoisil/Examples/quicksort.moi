@@ -19,4 +19,6 @@ function quicksort(int[] v): int[] {
     return quicksort(smaller) + equal + quicksort(larger);
 }
 
-print(quicksort([5, 2, 9, 1, 7]));
+function main(): void {
+    print(quicksort([5, 2, 9, 1, 7]));
+}

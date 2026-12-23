@@ -19,14 +19,22 @@ public sealed class Lexer
         ["bool"] = TokenType.Bool,
         ["string"] = TokenType.String,
         ["symbol"] = TokenType.Symbol,
+        ["void"] = TokenType.Void,
         ["if"] = TokenType.If,
         ["else"] = TokenType.Else,
         ["while"] = TokenType.While,
         ["for"] = TokenType.For,
         ["in"] = TokenType.In,
+        ["break"] = TokenType.Break,
+        ["continue"] = TokenType.Continue,
+        ["switch"] = TokenType.Switch,
+        ["case"] = TokenType.Case,
+        ["default"] = TokenType.Default,
         ["return"] = TokenType.Return,
+        ["swap"] = TokenType.Swap,
         ["true"] = TokenType.True,
         ["false"] = TokenType.False,
+        ["null"] = TokenType.Null
     };
 
     private readonly string _source;
@@ -175,7 +183,7 @@ public sealed class Lexer
             't' => '\t',
             '"' => '"',
             '\\' => '\\',
-            _ => throw ErrorHere(Messages.UnknownEscape(Next)),
+            _ => throw ErrorHere(Messages.UnknownEscape(Next))
         };
         Advance();
         Advance();
@@ -196,9 +204,15 @@ public sealed class Lexer
             ('>', '>') => TokenType.GreaterGreater,
             ('&', '&') => TokenType.AmpersandAmpersand,
             ('|', '|') => TokenType.PipePipe,
+            ('?', '?') => TokenType.QuestionQuestion,
+            ('+', '=') => TokenType.PlusEqual,
+            ('-', '=') => TokenType.MinusEqual,
+            ('*', '=') => TokenType.StarEqual,
+            ('%', '=') => TokenType.PercentEqual,
+            ('-', '>') => TokenType.Arrow,
             ('<', '>') => throw ErrorAtStart(Messages.UseBangEqual),
             ('/', '*') => throw ErrorAtStart(Messages.UseLineComments),
-            _ => null,
+            _ => null
         };
 
         if (longOperator is { } found)
@@ -222,6 +236,7 @@ public sealed class Lexer
             '|' => TokenType.Pipe,
             '^' => TokenType.Caret,
             '~' => TokenType.Tilde,
+            '?' => TokenType.Question,
             '=' => TokenType.Equal,
             '(' => TokenType.LeftParen,
             ')' => TokenType.RightParen,
@@ -233,7 +248,7 @@ public sealed class Lexer
             ':' => TokenType.Colon,
             ';' => TokenType.Semicolon,
             '/' => throw ErrorAtStart(Messages.UseDivisionFunctions),
-            _ => throw ErrorAtStart(Messages.UnexpectedCharacter(CurrentSymbol())),
+            _ => throw ErrorAtStart(Messages.UnexpectedCharacter(CurrentSymbol()))
         };
         Advance();
         Add(type);

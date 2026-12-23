@@ -9,6 +9,7 @@ public enum TokenType
     StringLiteral,
     True,
     False,
+    Null,
 
     // Declarations
     Var,
@@ -23,6 +24,7 @@ public enum TokenType
     Bool,
     String,
     Symbol,
+    Void,
 
     // Control flow
     If,
@@ -30,6 +32,11 @@ public enum TokenType
     While,
     For,
     In,
+    Break,
+    Continue,
+    Switch,
+    Case,
+    Default,
     Return,
 
     // Arithmetic operators
@@ -60,8 +67,19 @@ public enum TokenType
     LessLess,
     GreaterGreater,
 
-    // Assignment and punctuation
+    // Choosing between values
+    Question,
+    QuestionQuestion,
+
+    // Changing variables
     Equal,
+    PlusEqual,
+    MinusEqual,
+    StarEqual,
+    PercentEqual,
+    Swap,
+
+    // Punctuation
     LeftParen,
     RightParen,
     LeftBrace,
@@ -71,6 +89,7 @@ public enum TokenType
     Comma,
     Colon,
     Semicolon,
+    Arrow,
 
     EndOfFile
 }

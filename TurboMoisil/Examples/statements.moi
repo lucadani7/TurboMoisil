@@ -1,0 +1,36 @@
+function bubble_sort(int[] v): void {
+    for (var i = 0; i < len(v) - 1; i += 1) {
+        for (var j = 0; j < len(v) - 1 - i; j += 1) {
+            if (v[j] > v[j + 1]) {
+                swap(v[j], v[j + 1]);
+            }
+        }
+    }
+}
+
+function day_kind(int day): string {
+    switch (day) {
+        case 6, 7 -> {
+            return "weekend";
+        }
+        default -> {
+            return "workday";
+        }
+    }
+}
+
+function main(): void {
+    var v = [5, 2, 9, 1, 7];
+    bubble_sort(v);
+
+    int total;
+    total = 0;
+    for (x in v) {
+        if (x % 2 == 0) {
+            continue;
+        }
+        total += x;
+    }
+    print(total);
+    print(day_kind(6));
+}

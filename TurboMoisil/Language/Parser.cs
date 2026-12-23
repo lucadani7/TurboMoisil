@@ -9,7 +9,8 @@ public sealed class Parser
     private const int LowestPrecedence = 1;
     private const int ComparisonPrecedence = 3;
 
-    // A higher number binds tighter. Unary operators and ** bind tighter than all of these.
+    // A higher number binds tighter. Unary operators and ** bind tighter than all of these,
+    // while ?? and ? : bind looser.
     private static readonly Dictionary<TokenType, int> BinaryPrecedence = new()
     {
         [TokenType.PipePipe] = LowestPrecedence,
@@ -28,29 +29,361 @@ public sealed class Parser
         [TokenType.Plus] = 8,
         [TokenType.Minus] = 8,
         [TokenType.Star] = 9,
-        [TokenType.Percent] = 9,
+        [TokenType.Percent] = 9
     };
 
     private readonly IReadOnlyList<Token> _tokens;
     private int _position;
+    private int _loopDepth;
 
     private Parser(IReadOnlyList<Token> tokens) => _tokens = tokens;
 
-    /// <summary>Temporary: a program is a list of expressions until statements exist.</summary>
-    public static IReadOnlyList<Expr> Parse(string source) => new Parser(Lexer.Tokenize(source)).ParseProgram();
+    public static ProgramNode Parse(string source) => new Parser(Lexer.Tokenize(source)).ParseProgram();
 
-    private List<Expr> ParseProgram()
+    // ---------- Functions ----------
+
+    private ProgramNode ParseProgram()
     {
-        var expressions = new List<Expr>();
+        var functions = new List<FunctionNode>();
         while (Current.Type != TokenType.EndOfFile)
         {
-            expressions.Add(ParseExpression());
-            Expect(TokenType.Semicolon, ";");
+            if (Current.Type != TokenType.Function) throw ErrorHere(Messages.OnlyFunctionsAllowed);
+            functions.Add(ParseFunction());
         }
-        return expressions;
+
+        var main = functions.Find(function => function.Name == "main") ?? throw ErrorHere(Messages.MissingMain);
+        if (main.Parameters.Count > 0 || main.ResultType is not NamedType { Name: "void" })
+        {
+            throw new LanguageException(Messages.InvalidMain, main.Line, main.Column);
+        }
+        return new ProgramNode(functions);
     }
 
-    private Expr ParseExpression() => ParseBinary(LowestPrecedence);
+    private FunctionNode ParseFunction()
+    {
+        var start = Advance();
+        var name = ExpectName();
+        Expect(TokenType.LeftParen, "(");
+        var parameters = ParseItemsUntil(TokenType.RightParen, ")", ParseParameter);
+
+        if (Current.Type == TokenType.LeftBrace) throw ErrorHere(Messages.MissingResultType(name.Text));
+        Expect(TokenType.Colon, ":");
+        var resultType = ParseResultType();
+
+        return new FunctionNode(name.Text, parameters, resultType, ParseBlock(), start.Line, start.Column);
+    }
+
+    private ParameterNode ParseParameter()
+    {
+        var type = ParseType();
+        return new ParameterNode(type, ExpectName().Text, type.Line, type.Column);
+    }
+
+    // ---------- Types ----------
+
+    private TypeNode ParseResultType()
+    {
+        if (Current.Type != TokenType.Void) return ParseType();
+        var token = Advance();
+        return new NamedType(token.Text, token.Line, token.Column);
+    }
+
+    // int, int[], int?, int[][]?
+    private TypeNode ParseType()
+    {
+        if (Current.Type == TokenType.Void) throw ErrorHere(Messages.VoidIsOnlyAResult);
+        if (!IsTypeName(Current.Type)) throw ErrorHere(Messages.ExpectedType(Describe(Current)));
+
+        var token = Advance();
+        TypeNode type = new NamedType(token.Text, token.Line, token.Column);
+        while (true)
+        {
+            if (Current.Type == TokenType.LeftBracket)
+            {
+                Advance();
+                Expect(TokenType.RightBracket, "]");
+                type = new ListType(type, token.Line, token.Column);
+            }
+            else if (Current.Type == TokenType.Question)
+            {
+                Advance();
+                type = new NullableType(type, token.Line, token.Column);
+            }
+            else
+            {
+                return type;
+            }
+        }
+    }
+
+    private static bool IsTypeName(TokenType type) => type is
+        TokenType.Int or TokenType.Rational or TokenType.Double or TokenType.Complex or
+        TokenType.Expr or TokenType.Bool or TokenType.String or TokenType.Symbol;
+
+    // ---------- Statements ----------
+
+    private BlockStmt ParseBlock()
+    {
+        var start = Current;
+        Expect(TokenType.LeftBrace, "{");
+        var statements = new List<Stmt>();
+        while (Current.Type is not (TokenType.RightBrace or TokenType.EndOfFile))
+        {
+            statements.Add(ParseStatement());
+        }
+        Expect(TokenType.RightBrace, "}");
+        return new BlockStmt(statements, start.Line, start.Column);
+    }
+
+    private BlockStmt ParseLoopBody()
+    {
+        _loopDepth++;
+        var body = ParseBlock();
+        _loopDepth--;
+        return body;
+    }
+
+    private Stmt ParseStatement()
+    {
+        switch (Current.Type)
+        {
+            case TokenType.If: return ParseIf();
+            case TokenType.While: return ParseWhile();
+            case TokenType.For: return ParseFor();
+            case TokenType.Switch: return ParseSwitch();
+            case TokenType.Function: throw ErrorHere(Messages.NestedFunction);
+        }
+
+        var statement = Current.Type switch
+        {
+            TokenType.Return => ParseReturn(),
+            TokenType.Break or TokenType.Continue => ParseBreakOrContinue(),
+            _ => ParseSimpleStatement()
+        };
+        Expect(TokenType.Semicolon, ";");
+        return statement;
+    }
+
+    private IfStmt ParseIf()
+    {
+        var start = Advance();
+        var condition = ParseCondition();
+        var then = ParseBlock();
+
+        Stmt? otherwise = null;
+        if (Current.Type == TokenType.Else)
+        {
+            Advance();
+            otherwise = Current.Type == TokenType.If ? ParseIf() : ParseBlock();
+        }
+        return new IfStmt(condition, then, otherwise, start.Line, start.Column);
+    }
+
+    private WhileStmt ParseWhile()
+    {
+        var start = Advance();
+        return new WhileStmt(ParseCondition(), ParseLoopBody(), start.Line, start.Column);
+    }
+
+    private Expr ParseCondition()
+    {
+        Expect(TokenType.LeftParen, "(");
+        var condition = ParseExpression();
+        Expect(TokenType.RightParen, ")");
+        return condition;
+    }
+
+    private Stmt ParseFor()
+    {
+        var start = Advance();
+        Expect(TokenType.LeftParen, "(");
+
+        // for (x in v)
+        if (Current.Type == TokenType.Identifier && Next.Type == TokenType.In)
+        {
+            var name = Advance().Text;
+            Advance(); // in
+            var source = ParseExpression();
+            Expect(TokenType.RightParen, ")");
+            return new ForEachStmt(name, source, ParseLoopBody(), start.Line, start.Column);
+        }
+
+        // for (var i = 0; i < n; i += 1)
+        if (Current.Type == TokenType.Semicolon) throw ErrorHere(Messages.ForNeedsAllParts);
+        var initializer = ParseSimpleStatement();
+        Expect(TokenType.Semicolon, ";");
+
+        if (Current.Type == TokenType.Semicolon) throw ErrorHere(Messages.ForNeedsAllParts);
+        var condition = ParseExpression();
+        Expect(TokenType.Semicolon, ";");
+
+        if (Current.Type == TokenType.RightParen) throw ErrorHere(Messages.ForNeedsAllParts);
+        var step = ParseSimpleStatement();
+        if (step is VariableStmt) throw new LanguageException(Messages.ForStepDeclaresVariable, step.Line, step.Column);
+        Expect(TokenType.RightParen, ")");
+
+        return new ForStmt(initializer, condition, step, ParseLoopBody(), start.Line, start.Column);
+    }
+
+    private SwitchStmt ParseSwitch()
+    {
+        var start = Advance();
+        var value = ParseCondition();
+        Expect(TokenType.LeftBrace, "{");
+
+        var cases = new List<CaseNode>();
+        while (Current.Type == TokenType.Case) cases.Add(ParseCase());
+        if (cases.Count == 0) throw ErrorHere(Messages.EmptySwitch);
+
+        BlockStmt? otherwise = null;
+        if (Current.Type == TokenType.Default)
+        {
+            Advance();
+            Expect(TokenType.Arrow, "->");
+            otherwise = ParseBlock();
+            if (Current.Type is TokenType.Case or TokenType.Default) throw ErrorHere(Messages.DefaultMustBeLast);
+        }
+
+        Expect(TokenType.RightBrace, "}");
+        return new SwitchStmt(value, cases, otherwise, start.Line, start.Column);
+    }
+
+    // case 6, 7 -> { ... }
+    private CaseNode ParseCase()
+    {
+        var start = Advance();
+        var values = ParseItemsUntil(TokenType.Arrow, "->", ParseExpression, allowEmpty: false);
+        return new CaseNode(values, ParseBlock(), start.Line, start.Column);
+    }
+
+    private ReturnStmt ParseReturn()
+    {
+        var start = Advance();
+        var value = Current.Type == TokenType.Semicolon ? null : ParseExpression();
+        return new ReturnStmt(value, start.Line, start.Column);
+    }
+
+    private Stmt ParseBreakOrContinue()
+    {
+        if (_loopDepth == 0) throw ErrorHere(Messages.OutsideLoop(Current.Text));
+        var token = Advance();
+        return token.Type == TokenType.Break
+            ? new BreakStmt(token.Line, token.Column)
+            : new ContinueStmt(token.Line, token.Column);
+    }
+
+    // The statements that can also appear in the parts of a for loop. They do not read the semicolon.
+    private Stmt ParseSimpleStatement()
+    {
+        if (Current.Type == TokenType.Var) return ParseVar();
+        if (Current.Type == TokenType.Swap) return ParseSwap();
+
+        // int x declares a variable, while int(x) is a conversion
+        var isDeclaration = IsTypeName(Current.Type) && Next.Type != TokenType.LeftParen;
+        if (isDeclaration || Current.Type == TokenType.Void) return ParseTypedVariable();
+
+        return ParseAssignmentOrCall();
+    }
+
+    private VariableStmt ParseVar()
+    {
+        var start = Advance();
+        var name = ExpectName().Text;
+        if (Current.Type == TokenType.Semicolon) throw ErrorHere(Messages.VarNeedsValue(name));
+        Expect(TokenType.Equal, "=");
+        return new VariableStmt(null, name, ParseExpression(), start.Line, start.Column);
+    }
+
+    private VariableStmt ParseTypedVariable()
+    {
+        var type = ParseType();
+        var name = ExpectName().Text;
+        Expr? value = null;
+        if (Current.Type == TokenType.Equal)
+        {
+            Advance();
+            value = ParseExpression();
+        }
+        return new VariableStmt(type, name, value, type.Line, type.Column);
+    }
+
+    private SwapStmt ParseSwap()
+    {
+        var start = Advance();
+        Expect(TokenType.LeftParen, "(");
+        var left = ParseTarget();
+        Expect(TokenType.Comma, ",");
+        var right = ParseTarget();
+        Expect(TokenType.RightParen, ")");
+        return new SwapStmt(left, right, start.Line, start.Column);
+    }
+
+    private Expr ParseTarget()
+    {
+        var start = Current;
+        return RequireTarget(ParseExpression(), start);
+    }
+
+    private static Expr RequireTarget(Expr target, Token start) =>
+        target is NameExpr or IndexExpr
+            ? target
+            : throw new LanguageException(Messages.InvalidTarget, start.Line, start.Column);
+
+    private Stmt ParseAssignmentOrCall()
+    {
+        var start = Current;
+        var target = ParseExpression();
+
+        if (Current.Type is TokenType.Equal or TokenType.PlusEqual or TokenType.MinusEqual
+            or TokenType.StarEqual or TokenType.PercentEqual)
+        {
+            RequireTarget(target, start);
+            var op = Advance();
+            return new AssignStmt(target, op, ParseExpression(), start.Line, start.Column);
+        }
+
+        if (target is CallExpr) return new ExpressionStmt(target, start.Line, start.Column);
+
+        // Not an ending we know: let the caller report the missing semicolon or parenthesis
+        if (Current.Type is not (TokenType.Semicolon or TokenType.RightParen))
+        {
+            Expect(TokenType.Semicolon, ";");
+        }
+        var isDecrement = target is UnaryExpr
+        {
+            Operator.Type: TokenType.Minus,
+            Operand: UnaryExpr { Operator.Type: TokenType.Minus }
+        };
+        throw new LanguageException(
+            isDecrement ? Messages.UseMinusEqual : Messages.ExpressionHasNoEffect, start.Line, start.Column);
+    }
+
+    // ---------- Expressions ----------
+
+    // a > b ? a : b
+    private Expr ParseExpression()
+    {
+        var condition = ParseCoalesce();
+        if (Current.Type != TokenType.Question) return condition;
+
+        var question = Advance();
+        var then = ParseCoalesce();
+        if (Current.Type == TokenType.Question) throw ErrorHere(Messages.NestedConditional);
+        Expect(TokenType.Colon, ":");
+        var otherwise = ParseCoalesce();
+        if (Current.Type == TokenType.Question) throw ErrorHere(Messages.NestedConditional);
+        return new ConditionalExpr(condition, then, otherwise, question.Line, question.Column);
+    }
+
+    // a ?? b ?? c is a ?? (b ?? c)
+    private Expr ParseCoalesce()
+    {
+        var left = ParseBinary(LowestPrecedence);
+        if (Current.Type != TokenType.QuestionQuestion) return left;
+
+        var op = Advance();
+        return new BinaryExpr(left, op, ParseCoalesce());
+    }
 
     // Reads operators at minPrecedence or higher. The right side only takes tighter ones,
     // so 1 + 2 * 3 groups as 1 + (2 * 3), and 10 - 3 - 2 as (10 - 3) - 2.
@@ -132,6 +465,10 @@ public sealed class Parser
                 Advance();
                 return new BoolExpr(token.Type == TokenType.True, token.Line, token.Column);
 
+            case TokenType.Null:
+                Advance();
+                return new NullExpr(token.Line, token.Column);
+
             case TokenType.Identifier:
                 Advance();
                 return Current.Type == TokenType.LeftParen
@@ -155,30 +492,51 @@ public sealed class Parser
 
             case TokenType.LeftBracket:
                 Advance();
-                return new ListExpr(ParseItemsUntil(TokenType.RightBracket, "]"), token.Line, token.Column);
+                return new ListExpr(ParseItemsUntil(TokenType.RightBracket, "]", ParseExpression), token.Line, token.Column);
 
             default:
-                throw ErrorHere(Messages.ExpectedExpression(Describe(token)));
+                throw ErrorHere(IncrementHint() ?? Messages.ExpectedExpression(Describe(token)));
         }
     }
 
     private CallExpr ParseCall(Token function)
     {
         Expect(TokenType.LeftParen, "(");
-        var arguments = ParseItemsUntil(TokenType.RightParen, ")");
+        var arguments = ParseItemsUntil(TokenType.RightParen, ")", ParseExpression);
         return new CallExpr(function.Text, arguments, function.Line, function.Column);
     }
 
-    private List<Expr> ParseItemsUntil(TokenType closing, string closingText)
+    // Recognizes i++, ++i and i-- from the place where they stop making sense
+    private string? IncrementHint()
     {
-        var items = new List<Expr>();
-        if (Current.Type != closing)
+        var previous = _tokens[Math.Max(0, _position - 1)].Type;
+        var beforePrevious = _tokens[Math.Max(0, _position - 2)].Type;
+
+        if (Current.Type == TokenType.Plus && (previous == TokenType.Plus || Next.Type == TokenType.Plus))
         {
-            items.Add(ParseExpression());
+            return Messages.UsePlusEqual;
+        }
+        if (Current.Type is TokenType.Semicolon or TokenType.RightParen or TokenType.RightBracket
+            && previous == TokenType.Minus && beforePrevious == TokenType.Minus)
+        {
+            return Messages.UseMinusEqual;
+        }
+        return null;
+    }
+
+    // ---------- Helpers ----------
+
+    // Reads items separated by commas, then the closing token
+    private List<T> ParseItemsUntil<T>(TokenType closing, string closingText, Func<T> parseItem, bool allowEmpty = true)
+    {
+        var items = new List<T>();
+        if (!allowEmpty || Current.Type != closing)
+        {
+            items.Add(parseItem());
             while (Current.Type == TokenType.Comma)
             {
                 Advance();
-                items.Add(ParseExpression());
+                items.Add(parseItem());
             }
         }
         Expect(closing, closingText);
@@ -186,6 +544,7 @@ public sealed class Parser
     }
 
     private Token Current => _tokens[_position];
+    private Token Next => _tokens[Math.Min(_position + 1, _tokens.Count - 1)];
 
     // Callers never move past EndOfFile, which is always the last token
     private Token Advance() => _tokens[_position++];
@@ -198,16 +557,22 @@ public sealed class Parser
             return;
         }
 
-        // Habits from other languages: 10 div 3, a and b
+        // Habits from other languages: if (a = b), 10 div 3, a and b
+        if (type == TokenType.RightParen && Current.Type == TokenType.Equal) throw ErrorHere(Messages.UseEqualEqual);
         var hint = Current is { Type: TokenType.Identifier, Text: var word } ? Messages.HintForWord(word) : null;
         throw ErrorHere(hint ?? Messages.Expected(text, Describe(Current)));
     }
+
+    private Token ExpectName() =>
+        Current.Type == TokenType.Identifier
+            ? Advance()
+            : throw ErrorHere(Messages.ExpectedName(Describe(Current)));
 
     private static string Describe(Token token) => token.Type switch
     {
         TokenType.EndOfFile => "the end of the file",
         TokenType.StringLiteral => $"\"{token.Text}\"",
-        _ => $"'{token.Text}'",
+        _ => $"'{token.Text}'"
     };
 
     private LanguageException ErrorHere(string message) => new(message, Current.Line, Current.Column);

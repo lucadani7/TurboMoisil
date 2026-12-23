@@ -1,12 +1,18 @@
-// Multiplication binds tighter than addition
-a + b * 2;
+function main(): void {
+    var x = 6;
 
-// Power binds tighter than minus, and groups to the right
--3 ** 2;
-2 ** 3 ** 2;
+    // Multiplication binds tighter than addition
+    print(x + 1 * 2);
 
-// Bitwise operators bind tighter than comparisons
-x & 1 == 0;
+    // Power binds tighter than minus, and groups to the right
+    print(-3 ** 2);
+    print(2 ** 3 ** 2);
 
-// Calls, lists and indexing
-quicksort([5, 2, 9])[0] + div(10, 3);
+    // Bitwise operators bind tighter than comparisons
+    print(x & 1 == 0);
+
+    // Conditional and null
+    int? position = binary_search([1, 4, 6], x);
+    print(position ?? -1);
+    print(position != null ? "found" : "not found");
+}
