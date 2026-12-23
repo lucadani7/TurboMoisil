@@ -20,6 +20,7 @@ public static class Values
         double d => FormatDouble(d),
         Complex c => FormatComplex(c),
         SortedSet<object?> set => $"{{{string.Join(", ", set.Select(FormatElement))}}}",
+        Trie trie => $"{{{string.Join(", ", trie.WordsWithPrefix("", null).Select(FormatElement))}}}",
         SortedDictionary<object, object?> map =>
             $"{{{string.Join(", ", map.Select(pair => $"{FormatElement(pair.Key)}: {FormatElement(pair.Value)}"))}}}",
         _ when Items(value) is { } items => $"[{string.Join(", ", items.Select(FormatElement))}]",
@@ -38,6 +39,8 @@ public static class Values
         Queue<object?> queue => [.. queue],
         PriorityQueue<object?, object?> queue => [.. queue.UnorderedItems.Select(item => item.Element).Order(Order)],
         SortedSet<object?> set => [.. set],
+        Trie trie => [.. trie.WordsWithPrefix("", null)],
+        RangeTree tree => [.. tree.Items],
         _ => null
     };
 
@@ -68,6 +71,8 @@ public static class Values
                 return a is null && b is null;
             case (SortedDictionary<object, object?> x, SortedDictionary<object, object?> y):
                 return AreEqual(x.Keys.ToList<object?>(), y.Keys.ToList<object?>()) && AreEqual(x.Values.ToList(), y.Values.ToList());
+            case (SegmentTree x, SegmentTree y) when x.Kind != y.Kind:
+                return false;
             case var _ when Items(a) is { } x && Items(b) is { } y:
                 return FirstDifference(x, y) is null;
             case (BitSet x, BitSet y):

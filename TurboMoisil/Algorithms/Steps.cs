@@ -148,4 +148,19 @@ internal static class Steps
     public static string AddPoint(Point point, IEnumerable<Point> kept) => $"add {point}: {List(kept)}";
     public static string DropPoint(Point dropped, Point next) => $"drop {dropped}, the way to {next} does not turn left there";
     public static string NextCorner(Point current, Point next) => $"from {current}, nothing is to the right of {next}";
+
+    // Trees
+    private static string Range((int From, int To, object? Answer) node) =>
+        $"positions {node.From} to {node.To} give {Values.Format(node.Answer)}";
+    public static string TreeQuery(IEnumerable<(int From, int To, object? Answer)> nodes, object answer) =>
+        $"{string.Join("; ", nodes.OrderBy(node => node.From).Select(Range))}. Together: {Values.Format(answer)}";
+    public static string TreeUpdate((int From, int To, object? Answer) node) => $"now {Range(node)}";
+    public static string FenwickSum(int count, IEnumerable<int> cells, object sum) =>
+        $"the first {count} elements are in cells {List(cells)}, their sum is {Values.Format(sum)}";
+    public static string FenwickChange(int cell, object value) => $"cell {cell} becomes {Values.Format(value)}";
+    public static string TrieFollow(char letter, string prefix) => $"follow '{letter}' to \"{prefix}\"";
+    public static string TrieCreate(char letter, string prefix) => $"create '{letter}' for \"{prefix}\"";
+    public static string TrieMissing(char letter, string prefix) => $"nothing continues \"{prefix}\" with '{letter}'";
+    public static string Climb(int a, int depthA, int b, int depthB) =>
+        $"{a} is at depth {depthA} and {b} at depth {depthB}: go up from {(depthA >= depthB ? a : b)}";
 }

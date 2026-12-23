@@ -73,6 +73,9 @@ public sealed partial class TypeChecker
         ["floydWarshall"] = new("floydWarshall(graph g): int?[][]", [MoiType.Graph], new ArrayType(Distances)),
         ["kruskal"] = new("kruskal(graph g): graph", [MoiType.Graph], MoiType.Graph),
         ["prim"] = new("prim(graph g): graph", [MoiType.Graph], MoiType.Graph),
+        ["lowestCommonAncestor"] =
+            new("lowestCommonAncestor(graph tree, int root, int a, int b): int",
+                [MoiType.Graph, MoiType.Int, MoiType.Int, MoiType.Int], MoiType.Int),
         ["topologicalSort"] = new("topologicalSort(graph g): int[]", [MoiType.Graph], IntList),
         ["components"] = new("components(graph g): int[][]", [MoiType.Graph], IntRows),
         ["strongComponents"] = new("strongComponents(graph g): int[][]", [MoiType.Graph], IntRows),
@@ -158,13 +161,25 @@ public sealed partial class TypeChecker
         ["dequeue"] = ("dequeue(q): T, for a queue or a priorityQueue", 1, 1),
         ["peek"] = ("peek(c): T, for a stack, a queue or a priorityQueue", 1, 1),
         ["isEmpty"] = ("isEmpty(c): bool", 1, 1),
-        ["add"] = ("add(set<T> s, T value): bool, true if it was not there", 2, 2),
-        ["remove"] = ("remove(c, value): bool, for a set or a key of a map, true if it was there", 2, 2),
-        ["contains"] = ("contains(c, T value): bool, for a list or a set", 2, 2),
+        ["add"] = ("add(c, T value): bool, for a set or a trie, true if it was not there", 2, 2),
+        ["remove"] = ("remove(c, value): bool, for a set, a trie or a key of a map, true if it was there", 2, 2),
+        ["contains"] = ("contains(c, T value): bool, for a list, a set or a trie", 2, 2),
         ["containsKey"] = ("containsKey(map<K, V> m, K key): bool", 2, 2),
         ["keys"] = ("keys(map<K, V> m): K[]", 1, 1),
         ["values"] = ("values(map<K, V> m): V[]", 1, 1),
-        ["toList"] = ("toList(c): T[], for a stack, a queue, a priorityQueue or a set", 1, 1),
+        ["toList"] = ("toList(c): T[], for any collection except bitset and map", 1, 1),
+
+        // Trees
+        ["sumTree"] = ("sumTree(T[] v): segmentTree<T>", 1, 1),
+        ["minTree"] = ("minTree(T[] v): segmentTree<T>", 1, 1),
+        ["maxTree"] = ("maxTree(T[] v): segmentTree<T>", 1, 1),
+        ["fenwickTree"] = ("fenwickTree(T[] v): fenwickTree<T>", 1, 1),
+        ["query"] = ("query(tree, int from, int to): T, for positions from..to-1", 3, 3),
+        ["update"] = ("update(tree, int position, T value): void", 3, 3),
+        ["increase"] = ("increase(tree, int position, T amount): void", 3, 3),
+        ["trie"] = ("trie(string[] words): trie, where words is optional", 0, 1),
+        ["countPrefix"] = ("countPrefix(trie t, string prefix): int", 2, 2),
+        ["wordsWithPrefix"] = ("wordsWithPrefix(trie t, string prefix): string[]", 2, 2),
 
         // Bitsets
         ["bitset"] = ("bitset(int size): bitset, where size is optional and only reserves space", 0, 1),
@@ -242,15 +257,15 @@ public sealed partial class TypeChecker
                 return CheckCollection(args[0], "stack", "queue", "priorityQueue");
 
             case "add":
-                ExpectElement(args[1], CheckCollection(args[0], "set"));
+                ExpectElement(args[1], CheckCollection(args[0], "set", "trie"));
                 return MoiType.Bool;
 
             case "remove":
-                ExpectElement(args[1], CheckNotNull(args[0]) is MapType removed ? removed.Key : CheckCollection(args[0], "set"));
+                ExpectElement(args[1], CheckNotNull(args[0]) is MapType removed ? removed.Key : CheckCollection(args[0], "set", "trie"));
                 return MoiType.Bool;
 
             case "contains":
-                ExpectElement(args[1], CheckNotNull(args[0]) is ArrayType list ? list.Element : CheckCollection(args[0], "set"));
+                ExpectElement(args[1], CheckNotNull(args[0]) is ArrayType list ? list.Element : CheckCollection(args[0], "set", "trie"));
                 return MoiType.Bool;
 
             case "containsKey":
@@ -264,7 +279,33 @@ public sealed partial class TypeChecker
                 return ListOf(CheckMap(args[0]).Value, call);
 
             case "toList":
-                return ListOf(CheckCollection(args[0], "stack", "queue", "priorityQueue", "set"), call);
+                return ListOf(
+                    CheckCollection(args[0], "stack", "queue", "priorityQueue", "set", "trie", "segmentTree", "fenwickTree"), call);
+
+            case "sumTree" or "minTree" or "maxTree":
+                return CheckNewTree("segmentTree", args[0], expected);
+
+            case "fenwickTree":
+                return CheckNewTree("fenwickTree", args[0], expected);
+
+            case "query":
+                Expect(args[1], MoiType.Int);
+                Expect(args[2], MoiType.Int);
+                return CheckCollection(args[0], "segmentTree", "fenwickTree");
+
+            case "update" or "increase":
+                Expect(args[1], MoiType.Int);
+                Expect(args[2], CheckCollection(args[0], "segmentTree", "fenwickTree"));
+                return MoiType.Void;
+
+            case "trie":
+                if (args.Count == 1) Expect(args[0], new ArrayType(MoiType.String));
+                return MoiType.Trie;
+
+            case "countPrefix" or "wordsWithPrefix":
+                CheckCollection(args[0], "trie");
+                Expect(args[1], MoiType.String);
+                return call.Function == "countPrefix" ? MoiType.Int : new ArrayType(MoiType.String);
 
             case "append" or "fill":
                 ExpectElement(args[1], CheckListArgument(args[0]).Element);
@@ -448,9 +489,23 @@ public sealed partial class TypeChecker
     private MoiType CheckCollection(Expr argument, params string[] kinds)
     {
         var type = CheckNotNull(argument);
+        if (type == MoiType.Trie && kinds.Contains("trie")) return MoiType.String;
         return type is CollectionType collection && kinds.Contains(collection.Kind)
             ? collection.Element
             : throw Error(argument, Messages.ExpectedKind(string.Join(" or ", kinds), type));
+    }
+
+    private CollectionType CheckNewTree(string kind, Expr source, MoiType? expected)
+    {
+        if (expected?.WithoutNull is CollectionType { HasUnknown: false } wanted && wanted.Kind == kind)
+        {
+            Expect(source, new ArrayType(wanted.Element));
+            return wanted;
+        }
+        var element = CheckListArgument(source).Element;
+        return element.IsRealNumber || element == MoiType.Unknown
+            ? new CollectionType(kind, element)
+            : throw Error(source, Messages.TreeNeedsNumbers(element));
     }
 
     private MapType CheckMap(Expr argument)

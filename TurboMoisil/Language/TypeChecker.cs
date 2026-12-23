@@ -81,6 +81,10 @@ public sealed partial class TypeChecker
                 {
                     throw Error(place.Line, place.Column, Messages.InvalidKey(types[0]));
                 }
+                if (generic.Name is "segmentTree" or "fenwickTree" && !types[0].IsRealNumber)
+                {
+                    throw Error(place.Line, place.Column, Messages.TreeNeedsNumbers(types[0]));
+                }
                 if (generic.Name == "priorityQueue" && !types[0].HasPriority)
                 {
                     throw Error(place.Line, place.Column, Messages.NoPriority(types[0]));
@@ -313,7 +317,7 @@ public sealed partial class TypeChecker
             ArrayType { HasUnknown: false } list => list.Element,
             CollectionType { Kind: "set", HasUnknown: false } set => set.Element,
             MapType { HasUnknown: false } map => map.Key,
-            var type when type == MoiType.String => MoiType.String,
+            var type when type == MoiType.String || type == MoiType.Trie => MoiType.String,
             var type => throw Error(s.Source, Messages.CannotLoopOver(type))
         };
 

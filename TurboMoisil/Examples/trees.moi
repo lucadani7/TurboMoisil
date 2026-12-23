@@ -1,0 +1,26 @@
+function main(): void {
+    // Ranges go up to the last position, without including it
+    var v = [5, 2, 9, 1, 7, 3];
+    var smallest = minTree(v);
+    print(query(smallest, 0, 3));
+    update(smallest, 1, 8);
+    print(query(smallest, 0, 3));
+
+    var sums = fenwickTree(v);
+    showSteps();
+    print(query(sums, 1, 5));
+    hideSteps();
+
+    var words = trie(["mare", "mar", "mere", "munte"]);
+    print(contains(words, "ma"), countPrefix(words, "ma"));
+    print(wordsWithPrefix(words, "m"));
+
+    // A family tree with the root 0
+    var g = graph(6);
+    addEdge(g, 0, 1);
+    addEdge(g, 0, 2);
+    addEdge(g, 1, 3);
+    addEdge(g, 1, 4);
+    addEdge(g, 4, 5);
+    print(lowestCommonAncestor(g, 0, 3, 5));
+}

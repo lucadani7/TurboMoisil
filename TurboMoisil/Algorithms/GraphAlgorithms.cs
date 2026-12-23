@@ -237,4 +237,37 @@ public static class GraphAlgorithms
         }
         return order.Count == graph.Size ? order : throw new RuntimeException(Messages.HasCycle);
     }
+
+    // ---------- Trees ----------
+
+    /// <summary>The deepest node that has both a and b below it, or is one of them.</summary>
+    public static int LowestCommonAncestor(Graph tree, int root, int a, int b, Action<string>? step)
+    {
+        RequireUndirected(tree, "lowestCommonAncestor");
+        var order = BreadthFirst(tree, root, null);
+        if (tree.Edges.Count != tree.Size - 1 || order.Count != tree.Size) throw new RuntimeException(Messages.NotATree);
+
+        // Parents come before their children in this order
+        var parent = new int[tree.Size];
+        var depth = new int[tree.Size];
+        parent[root] = -1;
+        foreach (var node in order)
+        {
+            foreach (var edge in tree.Leaving(node))
+            {
+                if (edge.To == parent[node]) continue;
+                parent[edge.To] = node;
+                depth[edge.To] = depth[node] + 1;
+            }
+        }
+
+        // Climb from the deeper one until they meet
+        while (a != b)
+        {
+            step?.Invoke(Steps.Climb(a, depth[a], b, depth[b]));
+            if (depth[a] >= depth[b]) a = parent[a];
+            else b = parent[b];
+        }
+        return a;
+    }
 }

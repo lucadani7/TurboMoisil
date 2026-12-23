@@ -255,7 +255,7 @@ public sealed partial class TypeChecker
         if (MoiType.Common(left, right) is null) throw Error(position, Messages.NotComparable(left, right));
     }
 
-    private static bool IsCollection(MoiType type) => type is ArrayType or CollectionType or MapType || type == MoiType.BitSet;
+    private static bool IsCollection(MoiType type) => type is ArrayType or CollectionType or MapType || type == MoiType.BitSet || type == MoiType.Trie;
 
     private static void RequireNotZero(Expr divisor)
     {

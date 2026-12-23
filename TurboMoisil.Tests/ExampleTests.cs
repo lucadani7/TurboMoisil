@@ -85,6 +85,15 @@ public class ExampleTests
         [0, 3, 1, null]
         [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]
         """)]
+    [InlineData("trees",
+        """
+        2
+        5
+        19
+        false 2
+        ["mar", "mare", "mere", "munte"]
+        1
+        """)]
     public void Prints_the_expected_output(string name, string expected) =>
         Assert.Equal(expected, Moi.RunProgram(File.ReadAllText(Path.Combine(Folder, $"{name}.moi"))), ignoreLineEndingDifferences: true);
 

@@ -103,12 +103,14 @@ public static class Messages
         $"swap needs two values of the same type, but they are {left} and {right}";
 
     public static string CannotIndex(MoiType type) => $"Only lists, strings, bitsets and maps have elements, but this is {type}";
-    public static string CannotLoopOver(MoiType type) => $"for (x in ...) needs a list, a string, a set or a map, but this is {type}";
+    public static string CannotLoopOver(MoiType type) => $"for (x in ...) needs a list, a string, a set, a map or a trie, but this is {type}";
     public static string MissingElementType(string kind) => kind == "map"
         ? "Write the types of the keys and values, for example map<string, int>"
         : $"Write the type of the elements, for example {kind}<int>";
     public static string InvalidKey(MoiType type) =>
         $"{type} cannot be in a set or be a key: only int, rational, double, string, bool and point can";
+    public static string TreeNeedsNumbers(MoiType type) =>
+        $"Trees work on int, rational and double, not on {type}";
     public static string NoPriority(MoiType type) =>
         $"A priority queue cannot order values of type {type}: use numbers, strings, or lists of them";
     public static string ExpectedKind(string kind, MoiType type) => $"Expected a {kind}, but this is {type}";
@@ -177,6 +179,10 @@ public static class Messages
     public static string NoSuchNode(BigInteger node, int size) =>
         $"Node {node} does not exist: the graph has {size} nodes, numbered from 0";
 
+    public const string NotATree = "The graph is not a tree: it must be connected and have no cycles";
+
+    public static string EmptyRange(BigInteger position) =>
+        $"The range from {position} to {position} is empty, because the end is not included";
     public static string IsEmpty(string kind) => $"The {kind} is empty";
 
     public static string NoSuchIndex(BigInteger index, int count) =>

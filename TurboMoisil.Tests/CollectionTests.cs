@@ -46,7 +46,7 @@ public class CollectionTests
     [InlineData("var a = set([1]); if (a == a) { }", "Use equals() to compare lists, bitsets and other collections")]
     [InlineData("var a = set([1]); var b = a | set([\"x\"]);", "| does not work between set<int> and set<string>")]
     [InlineData("map<string, bool> m = map(); values(m);", "This would give a bool[], which does not exist: loop over the collection instead")]
-    [InlineData("for (x in stack([1])) { }", "for (x in ...) needs a list, a string, a set or a map, but this is stack<int>")]
+    [InlineData("for (x in stack([1])) { }", "for (x in ...) needs a list, a string, a set, a map or a trie, but this is stack<int>")]
     [InlineData("len(5);", "Expected a collection, but this is int")]
     [InlineData("set<int> s = set([1.5]);", "Expected int, but this is double: write int(...) to convert it")]
     [InlineData("double x = pop(stack([\"a\"]));", "Expected double, but this is string")]

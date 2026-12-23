@@ -33,7 +33,7 @@ public sealed class Parser
     };
 
     // These names are not reserved, so a variable can still be called stack
-    private static readonly string[] GenericTypes = ["stack", "queue", "priorityQueue", "set", "map"];
+    private static readonly string[] GenericTypes = ["stack", "queue", "priorityQueue", "set", "map", "segmentTree", "fenwickTree"];
 
     private readonly List<Token> _tokens;
     private int _position;
@@ -95,10 +95,10 @@ public sealed class Parser
     private TypeNode ParseType()
     {
         if (Current.Type == TokenType.Void) throw ErrorHere(Messages.VoidIsOnlyAResult);
-        if (!IsTypeName(Current.Type) && !IsGenericName(Current)) throw ErrorHere(Messages.ExpectedType(Describe(Current)));
+        if (!IsTypeName(Current.Type) && !IsGenericName(Current) && !IsTrie(Current)) throw ErrorHere(Messages.ExpectedType(Describe(Current)));
 
         var token = Advance();
-        TypeNode type = token.Type == TokenType.Identifier
+        TypeNode type = IsGenericName(token)
             ? ParseGenericType(token)
             : new NamedType(token.Text, token.Line, token.Column);
         while (true)
@@ -152,6 +152,8 @@ public sealed class Parser
 
     private static bool IsGenericName(Token token) =>
         token.Type == TokenType.Identifier && GenericTypes.Contains(token.Text);
+
+    private static bool IsTrie(Token token) => token is { Type: TokenType.Identifier, Text: "trie" };
 
     private static bool IsTypeName(TokenType type) => type is
         TokenType.Int or TokenType.Rational or TokenType.Double or TokenType.Complex or
@@ -319,7 +321,11 @@ public sealed class Parser
         var isDeclaration = IsTypeName(Current.Type) && Next.Type != TokenType.LeftParen;
         // A statement cannot start with stack < ... or stack name in any other way
         var isGeneric = IsGenericName(Current) && Next.Type is TokenType.Less or TokenType.Identifier;
-        if (isDeclaration || isGeneric || Current.Type == TokenType.Void) return ParseTypedVariable();
+
+        // Nor with trie name, trie? or trie[], while trie[0] = 1 changes a variable
+        var isTrie = IsTrie(Current) && (Next.Type is TokenType.Identifier or TokenType.Question
+            || (Next.Type == TokenType.LeftBracket && _tokens[_position + 2].Type == TokenType.RightBracket));
+        if (isDeclaration || isGeneric || isTrie || Current.Type == TokenType.Void) return ParseTypedVariable();
 
         return ParseAssignmentOrCall();
     }

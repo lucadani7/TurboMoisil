@@ -51,16 +51,35 @@ public static class Builtins
             case "enqueue": Enqueue(args[0]!, args[1]); return null;
             case "pop" or "dequeue": return TakeNext(args[0]!);
             case "peek": return PeekNext(args[0]!);
-            case "add": return ((SortedSet<object?>)args[0]!).Add(args[1]);
-            case "remove": return args[0] is SortedSet<object?> set ? set.Remove(args[1]) : Map(args[0]).Remove(args[1]!);
+            case "add": return args[0] is Trie words ? words.Add(Text(args[1]), step) : ((SortedSet<object?>)args[0]!).Add(args[1]);
+            case "remove":
+                return args[0] switch
+                {
+                    SortedSet<object?> set => set.Remove(args[1]),
+                    Trie trie => trie.Remove(Text(args[1])),
+                    _ => Map(args[0]).Remove(args[1]!)
+                };
             case "contains":
-                return args[0] is SortedSet<object?> searched
-                    ? searched.Contains(args[1])
-                    : List(args[0]).Exists(item => Values.AreEqual(item, args[1]));
+                return args[0] switch
+                {
+                    SortedSet<object?> set => set.Contains(args[1]),
+                    Trie trie => trie.Contains(Text(args[1]), step),
+                    _ => List(args[0]).Exists(item => Values.AreEqual(item, args[1]))
+                };
             case "containsKey": return Map(args[0]).ContainsKey(args[1]!);
             case "keys": return Map(args[0]).Keys.ToList<object?>();
             case "values": return Map(args[0]).Values.ToList();
             case "toList": return Values.Items(args[0]);
+
+            // Trees
+            case "sumTree" or "minTree" or "maxTree": return new SegmentTree(function[..3], List(args[0])!);
+            case "fenwickTree": return new FenwickTree(List(args[0])!);
+            case "query": return Tree(args[0]).Query(Int(args[1]), Int(args[2]), step);
+            case "update": Tree(args[0]).Update(Int(args[1]), args[2]!, step); return null;
+            case "increase": Tree(args[0]).Increase(Int(args[1]), args[2]!, step); return null;
+            case "trie": return new Trie(args.Length == 0 ? [] : List(args[0]).Select(Text));
+            case "countPrefix": return (BigInteger)((Trie)args[0]!).CountPrefix(Text(args[1]), step);
+            case "wordsWithPrefix": return new List<object?>(((Trie)args[0]!).WordsWithPrefix(Text(args[1]), step));
 
             // Bitsets
             case "bitset": return new BitSet(args.Length == 0 ? 0 : BitIndex(args[0]));
@@ -139,6 +158,9 @@ public static class Builtins
             case "prim": return GraphAlgorithms.Prim(GraphOf(args[0]), step);
             case "topologicalSort": return ToList(GraphAlgorithms.TopologicalSort(GraphOf(args[0]), step));
 
+            case "lowestCommonAncestor":
+                return (BigInteger)GraphAlgorithms.LowestCommonAncestor(
+                    GraphOf(args[0]), Node(args[0], args[1]), Node(args[0], args[2]), Node(args[0], args[3]), step);
             case "components": return ToRows(Connectivity.Components(GraphOf(args[0]), step));
             case "strongComponents": return ToRows(Connectivity.StrongComponents(GraphOf(args[0]), step));
             case "criticalNodes": return ToList(Connectivity.CriticalNodes(GraphOf(args[0]), step));
@@ -189,6 +211,7 @@ public static class Builtins
 
     private static List<object?> List(object? value) => (List<object?>)value!;
     private static SortedDictionary<object, object?> Map(object? value) => (SortedDictionary<object, object?>)value!;
+    private static RangeTree Tree(object? value) => (RangeTree)value!;
     private static string Text(object? value) => (string)value!;
     private static Graph GraphOf(object? value) => (Graph)value!;
     private static List<BigInteger> Ints(object? value) => [.. List(value).Select(Int)];
@@ -250,6 +273,8 @@ public static class Builtins
         PriorityQueue<object?, object?> queue => queue.Count,
         SortedSet<object?> set => set.Count,
         BitSet bits => bits.Cardinality(),
+        Trie trie => trie.Count,
+        RangeTree tree => tree.Items.Count,
         _ => Map(value).Count
     };
 
@@ -264,6 +289,8 @@ public static class Builtins
     private static object? Copy(object? value) => value switch
     {
         BitSet bits => bits.Copy(),
+        Trie trie => new Trie(trie.WordsWithPrefix("", null)),
+        RangeTree tree => tree.Copy(),
         List<object?> list => new List<object?>(list),
         Stack<object?> => NewCollection("stack", Values.Items(value)!),
         Queue<object?> => NewCollection("queue", Values.Items(value)!),
