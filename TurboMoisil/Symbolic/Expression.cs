@@ -15,7 +15,7 @@ public sealed class Expression
     // Conditions that a rule has just added, so they are always shown: ln(x**2) = 2*ln(x) only for x > 0
     private readonly IReadOnlyList<Condition> _added;
 
-    private Expression(Formula formula, IEnumerable<Condition>? conditions = null, IReadOnlyList<Condition>? added = null)
+    internal Expression(Formula formula, IEnumerable<Condition>? conditions = null, IReadOnlyList<Condition>? added = null)
     {
         Formula = formula;
         var all = (conditions ?? []).Concat(Condition.Of(formula)).Distinct().ToList();
@@ -96,6 +96,24 @@ public sealed class Expression
         var result = Formula;
         for (var i = 0; i < times; i++) result = Differentiator.Differentiate(result, (Symbol)symbol.Formula, step);
         return new Expression(result, _conditions);
+    }
+
+    /// <summary>A function with this derivative. Any constant can be added to it.</summary>
+    public Expression Integrate(Expression symbol, Action<string>? step)
+    {
+        var result = Integrator.Integrate(Formula, (Symbol)symbol.Formula, step);
+        return result is not null
+            ? new Expression(result, _conditions)
+            : throw new RuntimeException(Messages.NoAntiderivative(Formula.ToString()));
+    }
+
+    /// <summary>The integral between two numbers.</summary>
+    public Expression Integrate(Expression symbol, Expression from, Expression to, Action<string>? step)
+    {
+        var unknown = (Symbol)symbol.Formula;
+        var result = DefiniteIntegral.Find(Formula, unknown, from.Formula, to.Formula, step);
+        return new Expression(result, from._conditions.Concat(to._conditions)
+            .Concat(_conditions.Where(condition => !Univariate.Depends(condition.Formula, unknown))));
     }
 
     public Expression Substitute(Expression symbol, Expression value)

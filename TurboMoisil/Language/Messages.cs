@@ -155,6 +155,19 @@ public static class Messages
     public static string CannotDecideInterval(string value) => $"It is not clear which values of {value} are in the interval";
     public static string EndNotReal(string value) => $"The ends of an interval must be real numbers, not {value}";
     public static string IntervalBackwards(string from, string to) => $"The interval starts at {from}, so it cannot end at {to}";
+    public static string NoAntiderivative(string formula) =>
+        $"I did not find a function whose derivative is {formula}. For an approximate integral, give the ends as doubles: 0.0 and 1.0";
+    public static string NoExactIntegral(string formula) =>
+        $"I did not find the exact integral of {formula}. For an approximate one, give the ends as doubles: 0.0 and 1.0";
+    public static string NotDefinedAt(string formula, string symbol, string value) =>
+        $"{formula} is not defined for {symbol} = {value}, which is between the ends of the integral";
+    public static string NotRealAt(string formula, string symbol, string value) =>
+        $"{formula} is not a real number for {symbol} = {value}, which is between the ends of the integral";
+    public static string EndNotDefined(string formula, string symbol) =>
+        $"{formula} is not defined at one of the ends, so this integral needs a limit in {symbol}";
+    public static string EndsNeedValues(string formula) =>
+        $"Give numbers as the ends of the integral, because {formula} is not defined everywhere";
+    public static string IntegralDiverges(string formula) => $"The integral of {formula} does not have a finite value here";
     public static string CannotSolve(string formula) => $"I do not know how to solve {formula} = 0";
     public static string ArcOutside(string name, string value) => $"{name} works only for numbers between -1 and 1, not for {value}";
     public static string NoExactSolution(string formula) =>

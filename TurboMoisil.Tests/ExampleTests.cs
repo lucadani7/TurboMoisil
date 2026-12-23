@@ -88,6 +88,20 @@ public class ExampleTests
         5
         [[0, 0], [1, 0], [1, 1], [1, 2], [2, 2]]
         """)]
+    [InlineData("integrals",
+        """
+        x**3 + x**2
+        x*e**x - e**x
+        arctan(x)
+        ln(x - 1)/2 - ln(x + 1)/2
+        x/2 - sin(2*x)/4
+        1/3
+        2
+        pi/2
+        true
+        -x**2*cos(x) + 2*x*sin(x) + 2*cos(x)
+        -1/2 + e/2
+        """)]
     [InlineData("quicksort",
         """
         [1, 2, 5, 7, 9]

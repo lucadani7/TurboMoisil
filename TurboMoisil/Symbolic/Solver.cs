@@ -299,7 +299,8 @@ internal sealed partial class Solver
 
     }
 
-    private static Formula Replace(Formula formula, Formula old, Formula value)
+    /// <summary>Puts a value in place of a part of a formula.</summary>
+    public static Formula Replace(Formula formula, Formula old, Formula value)
     {
         if (formula.Equals(old)) return value;
         return formula switch

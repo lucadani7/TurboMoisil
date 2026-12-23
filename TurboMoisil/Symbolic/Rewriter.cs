@@ -14,7 +14,23 @@ internal static class Rewriter
     public static bool HasTrigonometry(Formula formula) =>
         formula.Contains(part => part is FunctionCall { Name: "sin" or "cos" or "tan" });
 
-    public static Formula Unify(Formula formula) => Map(formula, UnifyTrigonometry);
+    public static Formula Unify(Formula formula)
+    {
+        // If both x and x/2 are angles, x/2 is the unit
+        var units = new Dictionary<Formula, BigInteger>();
+        Map(formula, call =>
+        {
+            if (call.Name is not ("sin" or "cos" or "tan")) return call;
+            foreach (var term in Algebra.TermsOf(Simplifier.Expand(Simplifier.ToOneFraction(call.Argument))))
+            {
+                if (Algebra.SplitCoefficient(term) is not ({ Fraction: { } fraction }, { HasSymbols: true } rest)) continue;
+                var known = units.GetValueOrDefault(rest, BigInteger.One);
+                units[rest] = known / BigInteger.GreatestCommonDivisor(known, fraction.Denominator) * fraction.Denominator;
+            }
+            return call;
+        });
+        return Map(formula, call => UnifyTrigonometry(call, units));
+    }
 
     /// <summary>Also splits logarithms. ln(x*y) has a value when x and y are negative too, so this is only for comparing.</summary>
     public static Formula UnifyForComparing(Formula formula)
@@ -29,12 +45,12 @@ internal static class Rewriter
         return Map(formula, call => call.Name == "ln" ? Simplifier.Expand(SplitLn(call.Argument, factors)) : call);
     }
 
-    private static Formula UnifyTrigonometry(FunctionCall call)
+    private static Formula UnifyTrigonometry(FunctionCall call, Dictionary<Formula, BigInteger> units)
     {
         // arccos(x) is pi/2 - arcsin(x)
         if (call.Name == "arccos") return Algebra.Subtract(Algebra.Multiply(Number.Half, Constant.Pi), Functions.Apply("arcsin", call.Argument));
         if (call.Name is not ("sin" or "cos" or "tan")) return call;
-        var (sin, cos) = SinAndCos(Simplifier.Expand(Simplifier.ToOneFraction(call.Argument)));
+        var (sin, cos) = SinAndCos(Simplifier.Expand(Simplifier.ToOneFraction(call.Argument)), units);
         return call.Name switch
         {
             "sin" => sin,
@@ -115,11 +131,11 @@ internal static class Rewriter
     }
 
     // sin(a + b) = sin(a)*cos(b) + cos(a)*sin(b), and cos(a + b) = cos(a)*cos(b) - sin(a)*sin(b)
-    private static (Formula Sin, Formula Cos) SinAndCos(Formula argument)
+    private static (Formula Sin, Formula Cos) SinAndCos(Formula argument, Dictionary<Formula, BigInteger> units)
     {
         // 3*x is x + x + x. The constants stay together, because their value can be found.
         var terms = Algebra.TermsOf(argument).ToLookup(term => term.HasSymbols);
-        var angles = terms[true].Select(term => (Term: term, Times: Multiple(term)))
+        var angles = terms[true].Select(term => (Term: term, Times: Multiple(term, units)))
             .Append((Term: Algebra.Add(terms[false]), Times: BigInteger.One)).ToList();
 
         // Each angle at least doubles the number of terms in the result
@@ -141,8 +157,10 @@ internal static class Rewriter
         return result;
     }
 
-    private static BigInteger Multiple(Formula term) =>
-        Algebra.SplitCoefficient(term).Coefficient.Fraction is { } fraction ? BigInteger.Abs(fraction.Numerator) : 1;
+    private static BigInteger Multiple(Formula term, Dictionary<Formula, BigInteger> units) =>
+        Algebra.SplitCoefficient(term) is ({ Fraction: { } fraction }, { } rest)
+            ? BigInteger.Abs(fraction.Numerator) * (units.GetValueOrDefault(rest, fraction.Denominator) / fraction.Denominator)
+            : 1;
 
     /// <summary>Uses sin(x)**2 + cos(x)**2 = 1 to remove the squares of one function from an expanded formula.</summary>
     public static Formula RemoveSquares(Formula formula, string function)

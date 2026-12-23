@@ -38,7 +38,7 @@ public sealed record Condition(Formula Formula, Relation Relation)
         Power { Exponent: Number } power => NotZero(power.Base),
         Power { Base.HasSymbols: false } => [], // 2**x is never 0
         FunctionCall { Name: "ln" } call => NotZero(Algebra.Subtract(call.Argument, Number.One)), // ln(1) is 0
-        Sum sum when IsAlwaysPositive(sum) => [],
+        Sum sum when IsAlwaysPositive(sum) || IsFarFromZero(sum) => [],
         Sum sum => FactorsOf(Algebra.TakeContent(sum).Primitive).Select(factor => new Condition(factor, Relation.NotZero)),
         _ => [new Condition(formula, Relation.NotZero)]
     };
@@ -118,6 +118,21 @@ public sealed record Condition(Formula Formula, Relation Relation)
         // x > 0 and x ≠ 0 follow from x > 1
         bool IsGreater(Formula formula) => others.Any(other => other.IsPositive && other != this
             && Algebra.Subtract(formula, other.Formula) is { HasSymbols: false } difference && Evaluator.Sign(difference) >= 0);
+    }
+
+    // cos(x) + 2 is never 0, because cos(x) is at least -1
+    private static bool IsFarFromZero(Sum sum)
+    {
+        var (constant, change) = (new Rational(0, 1), new Rational(0, 1));
+        foreach (var term in sum.Terms)
+        {
+            var (coefficient, rest) = Algebra.SplitCoefficient(term);
+            if (coefficient.Fraction is not { } size) return false;
+            if (rest is null) constant += size;
+            else if (Algebra.FactorsOf(rest).All(factor => Algebra.Split(factor) is (FunctionCall { Name: "sin" or "cos" }, Number { Integer.Sign: > 0 }) || factor is Number)) change += Abs(size);
+            else return false;
+        }
+        return Abs(constant).CompareTo(change) > 0;
     }
 
     // Symbols are real, so x**2 + 1 is always positive

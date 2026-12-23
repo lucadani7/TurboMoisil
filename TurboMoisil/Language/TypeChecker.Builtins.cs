@@ -226,6 +226,7 @@ public sealed partial class TypeChecker
         ["arcsin"] = ("arcsin(x): expr, or double for a double", 1, 1),
         ["arccos"] = ("arccos(x): expr, or double for a double", 1, 1),
         ["arctan"] = ("arctan(x): expr, or double for a double", 1, 1),
+        ["integral"] = ("integral(expr f, symbol x, expr from, expr to): expr, where from and to are optional together", 2, 4),
         ["diff"] = ("diff(expr f, symbol x, int times): expr, where times is optional", 2, 3),
 
         // Conversions
@@ -449,6 +450,12 @@ public sealed partial class TypeChecker
                     if (i != unknown) Expect(args[i], MoiType.Expr);
                 }
                 return new ArrayType(MoiType.Expr);
+
+            case "integral":
+                if (args.Count == 3) throw Error(call, Messages.Usage(builtin.Signature));
+                Expect(args[1], MoiType.Symbol);
+                foreach (var argument in args.Where((_, i) => i != 1)) Expect(argument, MoiType.Expr);
+                return MoiType.Expr;
 
             case "diff":
                 Expect(args[0], MoiType.Expr);

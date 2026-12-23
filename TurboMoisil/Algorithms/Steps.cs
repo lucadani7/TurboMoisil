@@ -173,6 +173,24 @@ internal static class Steps
     public static string Simplified(Formula formula) => $"simplify: {formula}";
     public static string Derivative(string rule, Formula formula, Formula derivative) =>
         $"{rule} rule: ({formula})' = {derivative}";
+    // Integrals
+    public const string SwapEnds = "the ends are in reverse order, so change them and the sign";
+
+    public static string Integral(string rule, Formula formula, Formula symbol, Formula result) =>
+        $"{rule}: the integral of {formula} d{symbol} is {result}";
+    public static string Substitution(Formula unknown, Formula inner, Formula derivative, Formula symbol, Formula changed) =>
+        $"let {unknown} = {inner}, so d{unknown} = ({derivative}) d{symbol}: the integral of {changed} d{unknown}";
+    public static string NewVariable(Formula unknown, Formula inner, Formula symbol, Formula value, Formula changed) =>
+        $"let {unknown} = {inner}, so {symbol} = {value}: the integral of {changed} d{unknown}";
+    public static string NewIntegral(Formula unknown, Formula inner, Formula changed) =>
+        $"let {unknown} = {inner}: the integral of {changed} d{unknown}";
+    public static string ByParts(Formula u, Formula v, Formula next, Formula symbol) =>
+        $"by parts, with u = {u} and v = {v}: u*v minus the integral of {next} d{symbol}";
+    public static string PartialFractions(Formula formula, Formula pieces) => $"partial fractions: {formula} = {pieces}";
+    public static string Jumps(Formula value) => $"arctan jumps between the ends, which adds {value}";
+    public static string Newton(Formula antiderivative, Formula symbol, Formula from, Formula to, Formula top, Formula bottom, Formula result) =>
+        $"{antiderivative} from {symbol} = {from} to {symbol} = {to}: {InProduct(top)} - {InProduct(bottom)} = {result}";
+
     // Equations
     public const string NegativeDiscriminant = "it is negative, so there are no real solutions";
 

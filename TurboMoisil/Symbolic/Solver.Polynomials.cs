@@ -95,6 +95,16 @@ internal sealed partial class Solver
             : Algebra.SquareRoot(value);
     }
 
+    /// <summary>The root of a square like 4*a**2, or null if the formula is not a square.</summary>
+    public static Formula? PerfectRoot(Formula value)
+    {
+        var factors = Algebra.FactorsOf(Univariate.Factor(value)).Select(Algebra.Split).ToList();
+        if (!factors.TrueForAll(factor => factor.Base is Number { Sign: > 0 } || factor.Exponent is Number { Integer.IsEven: true })) return null;
+        return Algebra.Multiply(factors.Select(factor => factor.Base is Number
+            ? Algebra.SquareRoot(factor.Base)
+            : Algebra.Raise(factor.Base, Algebra.Divide(factor.Exponent, Number.Of(2)))));
+    }
+
     // sqrt(a + b*I) = sqrt((r + a)/2) + sqrt((r - a)/2)*I, where r is the distance to 0 and b is positive
     private static Formula ComplexRoot(Formula value)
     {

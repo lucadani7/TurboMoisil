@@ -126,6 +126,10 @@ public static class Builtins
             case "quotient": return FormulaOf(args[0]).DivideAsPolynomials(FormulaOf(args[1]), FormulaOf(args[2]), step).Quotient;
             case "remainder": return FormulaOf(args[0]).DivideAsPolynomials(FormulaOf(args[1]), FormulaOf(args[2]), step).Remainder;
             case "commonFactor": return FormulaOf(args[0]).CommonFactor(FormulaOf(args[1]));
+            case "integral":
+                return args.Length == 2
+                    ? FormulaOf(args[0]).Integrate(FormulaOf(args[1]), step)
+                    : FormulaOf(args[0]).Integrate(FormulaOf(args[1]), FormulaOf(args[2]), FormulaOf(args[3]), step);
             case "expandLog": return FormulaOf(args[0]).ExpandLogarithms(step);
             case "combineLog": return FormulaOf(args[0]).CombineLogarithms(step);
             case "simplify": return FormulaOf(args[0]).Simplify(step);

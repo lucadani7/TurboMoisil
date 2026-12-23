@@ -29,6 +29,12 @@ public static class Simplifier
             case Power power:
                 var @base = Expand(power.Base);
                 if (@base is Sum terms && power.Exponent is Number { Integer: { Sign: > 0 } exponent }) return ExpandPower(terms, exponent);
+                if (@base is Sum inside && power.Exponent is Number { Fraction: { Denominator.IsOne: false } fraction } && fraction.Numerator > fraction.Denominator)
+                {
+                    // (x + 1)**(5/2) is (x + 1)**2 * sqrt(x + 1), and the first part can be worked out
+                    var whole = Radicals.Floor(fraction);
+                    return Algebra.Distribute([ExpandPower(inside, whole), Algebra.Raise(inside, new Number(fraction - new Rational(whole, 1)))]);
+                }
                 return Algebra.Raise(@base, Expand(power.Exponent));
             case FunctionCall call:
                 return Functions.Apply(call.Name, Expand(call.Argument));

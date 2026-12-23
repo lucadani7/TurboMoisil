@@ -1,0 +1,22 @@
+function main(): void {
+    symbol x;
+
+    // A function with the given derivative. Any constant can be added to it.
+    print(integral(3 * x ** 2 + 2 * x, x));
+    print(integral(x * exp(x), x));
+    print(integral(div(1, x ** 2 + 1), x));
+    print(integral(div(1, x ** 2 - 1), x));
+    print(integral(sin(x) ** 2, x));
+
+    // Between two numbers, the result is exact
+    print(integral(x ** 2, x, 0, 1));
+    print(integral(sin(x), x, 0, pi));
+    print(integral(sqrt(1 - x ** 2), x, -1, 1));
+
+    // Doubles ask for an approximate result, which also exists when there is no simple formula
+    print(double(integral(exp(-x ** 2), x, 0.0, 1.0)) < 0.747);
+
+    showSteps();
+    print(integral(x ** 2 * sin(x), x));
+    print(integral(x * exp(x ** 2), x, 0, 1));
+}

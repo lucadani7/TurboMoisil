@@ -12,7 +12,7 @@ class Program
     static int Main(string[] args)
     {
         // Without arguments, run the bundled example
-        var path = args.Length > 0 ? args[0] : Path.Combine(AppContext.BaseDirectory, "Examples", "trigonometry.moi");
+        var path = args.Length > 0 ? args[0] : Path.Combine(AppContext.BaseDirectory, "Examples", "integrals.moi");
         Console.OutputEncoding = Encoding.UTF8;
 
         var exitCode = 0;
