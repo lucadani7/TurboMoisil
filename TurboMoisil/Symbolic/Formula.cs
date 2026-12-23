@@ -69,6 +69,9 @@ public sealed class Constant : Formula
     public static readonly Constant E = new("e");
     public static readonly Constant I = new("I");
 
+    /// <summary>Only for limits and the ends of integrals. It is not a number, so it cannot be used in calculations.</summary>
+    public static readonly Constant Infinity = new("infinity");
+
     private Constant(string name) => Name = name;
 
     public string Name { get; }
@@ -78,6 +81,7 @@ public sealed class Constant : Formula
         "pi" => Pi,
         "e" => E,
         "I" => I,
+        "infinity" => Infinity,
         _ => throw new ArgumentException($"Unknown constant {name}")
     };
 

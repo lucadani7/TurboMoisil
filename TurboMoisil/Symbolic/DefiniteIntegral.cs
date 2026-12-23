@@ -5,8 +5,8 @@ using TurboMoisil.Runtime;
 namespace TurboMoisil.Symbolic;
 
 /// <summary>
-/// The integral between two numbers, as F(to) - F(from). The function must exist everywhere between them,
-/// and the exact result is compared with an approximate one.
+/// The integral between two numbers, as F(to) - F(from), or as a limit when an end is infinity or the function
+/// does not exist there. Between the ends the function must exist everywhere, and the exact result is compared with an approximate one.
 /// </summary>
 internal static class DefiniteIntegral
 {
@@ -20,23 +20,23 @@ internal static class DefiniteIntegral
             return FindWithSymbols(formula, symbol, from, to, step);
         }
 
-        var order = Evaluator.Sign(Algebra.Subtract(to, from));
+        if (from.Equals(to)) return Number.Zero;
+        var (low, high) = (ToDouble(from), ToDouble(to));
+        var order = double.IsInfinity(low) || double.IsInfinity(high) ? low.CompareTo(high) : Evaluator.Sign(Algebra.Subtract(from, to));
         if (order is null or 0) return Number.Zero;
-        if (order < 0)
+        if (order > 0)
         {
             step?.Invoke(Steps.SwapEnds);
             return Algebra.Negate(Find(formula, symbol, to, from, step));
         }
 
         RequireDefined(formula, symbol, from, to);
-        var (low, high) = (ToDouble(from), ToDouble(to));
         var function = Quadrature.Compile(formula, symbol);
-        for (var i = 1; i < PointsToLookAt; i++)
+        foreach (var x in PointsBetween(low, high))
         {
-            var x = low + (high - low) * i / PointsToLookAt;
-            if (double.IsNaN(function(x))) throw new RuntimeException(Messages.NotRealAt(formula.ToString(), symbol.Name, Values.Format(x)));
+            if (double.IsNaN(function(x)) && !IsAtLargeNumbers(x)) throw new RuntimeException(Messages.NotRealAt(formula.ToString(), symbol.Name, Values.Format(x)));
         }
-        var approximate = Quadrature.Integrate(function, low, high, out var isPrecise);
+        var approximate = Quadrature.IntegrateAnywhere(function, low, high, out var isPrecise);
 
         // A double anywhere asks for an approximate result
         if (formula.HasDecimals || from.HasDecimals || to.HasDecimals)
@@ -49,18 +49,19 @@ internal static class DefiniteIntegral
             throw new RuntimeException(Messages.NoAntiderivative(formula.ToString()));
         }
 
-        antiderivative = ForInterval(antiderivative, symbol, (low + high) / 2);
-        if (ValueAt(antiderivative, symbol, to, isFromLeft: true) is not { } top || ValueAt(antiderivative, symbol, from, isFromLeft: false) is not { } bottom)
-        {
-            throw new RuntimeException(Messages.EndNotDefined(antiderivative.ToString(), symbol.Name));
-        }
+        antiderivative = ForInterval(antiderivative, symbol, Middle(low, high));
+        var top = ValueAt(antiderivative, symbol, to, isFromLeft: true);
+        var bottom = ValueAt(antiderivative, symbol, from, isFromLeft: false);
+        if (top is null || bottom is null) throw new RuntimeException(Messages.EndNotDefined(antiderivative.ToString(), symbol.Name));
+        if (IsInfinite(top) || IsInfinite(bottom)) throw new RuntimeException(Messages.IntegralDiverges(formula.ToString()));
         var jumps = Jumps(antiderivative, symbol, from, to);
         var result = Simplifier.Simplify(Simplifier.Expand(Algebra.Subtract(Algebra.Add(top, jumps), bottom)));
 
         // Without an approximate value, the antiderivative must exist everywhere
         var isGood = approximate is { } expected
             ? Math.Abs(ToDouble(result) - expected) <= 1e-7 * (1 + Math.Abs(expected))
-            : !Condition.Of(antiderivative).Any(condition => condition.Relation != Relation.NotNegative && Univariate.Depends(condition.Formula, symbol));
+            : !Condition.Of(antiderivative).Any(condition => condition.Relation != Relation.NotNegative && Univariate.Depends(condition.Formula, symbol)
+                && !IsOnlyAtEnd(condition, symbol, from, to));
         if (!isGood) throw new RuntimeException(Messages.NoExactIntegral(formula.ToString()));
         step?.Invoke(Steps.Newton(antiderivative, symbol, from, to, top, bottom, result));
         if (jumps is not Number { IsZero: true }) step?.Invoke(Steps.Jumps(jumps));
@@ -71,42 +72,64 @@ internal static class DefiniteIntegral
     private static double Improve(Formula formula, Symbol symbol, Formula from, Formula to, double value)
     {
         if (Integrator.Integrate(formula, symbol, null) is not { } antiderivative) return value;
-        antiderivative = ForInterval(antiderivative, symbol, (ToDouble(from) + ToDouble(to)) / 2);
+        antiderivative = ForInterval(antiderivative, symbol, Middle(ToDouble(from), ToDouble(to)));
         if (ValueAt(antiderivative, symbol, to, isFromLeft: true) is not { } top
             || ValueAt(antiderivative, symbol, from, isFromLeft: false) is not { } bottom) return value;
         var better = ToDouble(Algebra.Subtract(top, bottom));
         return Math.Abs(better - value) < 1e-6 * (1 + Math.Abs(value)) ? better : value;
     }
 
-    // The value at an end. For arctan(tan(x/2)) at pi, where tan does not exist, this is the limit pi/2.
-    private static Formula? ValueAt(Formula formula, Symbol symbol, Formula end, bool isFromLeft)
+    // ln(x) from 0 to 1 needs x > 0, and this fails only at the end, where the limit is used
+    private static bool IsOnlyAtEnd(Condition condition, Symbol symbol, Formula from, Formula to)
     {
         try
         {
-            return Simplifier.Substitute(formula, symbol.Name, end);
+            RequireDefined(condition.IsPositive ? Functions.Ln(condition.Formula) : Algebra.Raise(condition.Formula, Number.MinusOne), symbol, from, to);
+            return true;
         }
         catch (RuntimeException)
         {
-            // Look at the parts
-        }
-        switch (formula)
-        {
-            case Sum sum:
-                var terms = sum.Terms.Select(term => ValueAt(term, symbol, end, isFromLeft)).ToList();
-                return terms.Contains(null) ? null : Algebra.Add(terms.Select(term => term!));
-            case Product product:
-                var (coefficient, rest) = SplitConstant(product, symbol);
-                return rest is FunctionCall && ValueAt(rest, symbol, end, isFromLeft) is { } value ? Algebra.Multiply(coefficient, value) : null;
-            case FunctionCall { Name: "arctan" } call:
-                var point = ToDouble(end);
-                var near = Quadrature.Compile(call.Argument, symbol)(point + (isFromLeft ? -1 : 1) * 1e-7 * (1 + Math.Abs(point)));
-                if (Math.Abs(near) < 1000) return null;
-                var half = Algebra.Multiply(Number.Half, Constant.Pi);
-                return near > 0 ? half : Algebra.Negate(half);
-            default:
-                return null;
+            return false;
         }
     }
+
+    private static bool IsInfinite(Formula formula) => formula.Contains(Constant.Infinity.Equals);
+
+    // The value at an end, or the limit if there is no value: arctan(tan(x/2)) at pi, or -e**(-x) at infinity
+    private static Formula? ValueAt(Formula formula, Symbol symbol, Formula end, bool isFromLeft)
+    {
+        if (!IsInfinite(end))
+        {
+            try
+            {
+                return Simplifier.Substitute(formula, symbol.Name, end);
+            }
+            catch (RuntimeException)
+            {
+                // Look at the limit
+            }
+        }
+        var limit = Limits.OneSided(formula, symbol, end, isFromLeft ? Side.Left : Side.Right, null);
+        return limit.IsKnown ? limit.ToFormula() : null;
+    }
+
+    // Points where the function must have a value, closer to 0 when an end is infinite
+    private static IEnumerable<double> PointsBetween(double low, double high) => Enumerable.Range(1, PointsToLookAt - 1).Select(i =>
+    {
+        var part = (double)i / PointsToLookAt;
+        return (double.IsInfinity(low), double.IsInfinity(high)) switch
+        {
+            (true, true) => Math.Tan(Math.PI * (part - 0.5)),
+            (false, true) => low + part / (1 - part),
+            (true, false) => high - part / (1 - part),
+            _ => low + (high - low) * part
+        };
+    });
+
+    // infinity*0 for doubles is not a problem of the function itself
+    private static bool IsAtLargeNumbers(double x) => Math.Abs(x) > 50;
+
+    private static double Middle(double low, double high) => PointsBetween(low, high).ElementAt(PointsToLookAt / 2 - 1);
 
     private static (Formula Constant, Formula Changing) SplitConstant(Formula formula, Symbol symbol)
     {
@@ -118,6 +141,7 @@ internal static class DefiniteIntegral
     private static Formula Jumps(Formula formula, Symbol symbol, Formula from, Formula to)
     {
         var jumps = new List<Formula>();
+        if (IsInfinite(from) || IsInfinite(to)) return Number.Zero; // checked with the approximate value
         foreach (var term in Algebra.TermsOf(formula))
         {
             var (coefficient, rest) = SplitConstant(term, symbol);
@@ -140,6 +164,7 @@ internal static class DefiniteIntegral
     // Without values, it is not possible to know what is between the ends. Works if the function always exists.
     private static Formula FindWithSymbols(Formula formula, Symbol symbol, Formula from, Formula to, Action<string>? step)
     {
+        if (IsInfinite(from) || IsInfinite(to)) throw new RuntimeException(Messages.EndsNeedValuesForLimit(formula.ToString()));
         if (Condition.Of(formula).Any(condition => Univariate.Depends(condition.Formula, symbol)) || formula.Contains(part =>
                 part is Power { Exponent: Number { Integer: null } } root && Univariate.Depends(root.Base, symbol)))
         {
@@ -159,7 +184,11 @@ internal static class DefiniteIntegral
         return result;
     }
 
-    private static double ToDouble(Formula formula) => (double)new Expression(formula).ToNumber("double");
+    private static double ToDouble(Formula formula)
+    {
+        if (formula.Equals(Constant.Infinity)) return double.PositiveInfinity;
+        return IsInfinite(formula) ? double.NegativeInfinity : (double)new Expression(formula).ToNumber("double");
+    }
 
     // ln(x) and ln(-x) have the same derivative, so choose the one that exists in the interval
     private static Formula ForInterval(Formula formula, Symbol symbol, double middle) => formula switch
@@ -180,14 +209,15 @@ internal static class DefiniteIntegral
             List<Formula> zeros;
             try
             {
-                zeros = Solver.Solve(condition.Formula, [], symbol, NumberSet.Real, (from, to), null).Solutions;
+                var interval = IsInfinite(from) || IsInfinite(to) ? ((Formula, Formula)?)null : (from, to);
+                zeros = Solver.Solve(condition.Formula, [], symbol, NumberSet.Real, interval, null).Solutions;
             }
             catch (RuntimeException)
             {
                 RequireSameSign(formula, condition.Formula, symbol, ToDouble(from), ToDouble(to));
                 continue;
             }
-            var inside = zeros.Find(zero => Evaluator.Sign(Algebra.Subtract(zero, from)) > 0 && Evaluator.Sign(Algebra.Subtract(to, zero)) > 0);
+            var inside = zeros.Find(zero => zero.HasSymbols || IsLess(from, zero) && IsLess(zero, to));
             if (inside is not null && condition.Relation != Relation.NotNegative)
             {
                 throw new RuntimeException(Messages.NotDefinedAt(formula.ToString(), symbol.Name, inside.ToString()));
@@ -195,14 +225,19 @@ internal static class DefiniteIntegral
         }
     }
 
+    private static bool IsLess(Formula a, Formula b)
+    {
+        if (IsInfinite(a) || IsInfinite(b)) return ToDouble(a) < ToDouble(b);
+        return Evaluator.Sign(Algebra.Subtract(b, a)) > 0;
+    }
+
     // The place where the condition fails cannot be found exactly
     private static void RequireSameSign(Formula formula, Formula condition, Symbol symbol, double from, double to)
     {
         var function = Quadrature.Compile(condition, symbol);
         var last = 0;
-        for (var i = 1; i < PointsToLookAt; i++)
+        foreach (var x in PointsBetween(from, to))
         {
-            var x = from + (to - from) * i / PointsToLookAt;
             var sign = double.IsNaN(function(x)) ? 0 : Math.Sign(function(x));
             if (sign == 0 || last != 0 && sign != last)
             {

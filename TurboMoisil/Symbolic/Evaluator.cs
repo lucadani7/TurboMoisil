@@ -92,6 +92,7 @@ public static class Evaluator
                     var exact = number.Value as Rational? ?? Rational.FromDouble((double)number.Value);
                     return (exact.Numerator << bits) / exact.Denominator;
                 case Constant constant:
+                    if (constant.Name == "infinity") throw new RuntimeException(Messages.InfinityNotNumber);
                     return constant.Name == "pi" ? Pi() : Exp(_one);
                 case Sum sum:
                     var total = sum.Terms.Aggregate<Formula, BigInteger?>(BigInteger.Zero, (current, term) => current + Find(term));

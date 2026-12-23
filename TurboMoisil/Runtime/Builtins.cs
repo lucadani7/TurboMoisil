@@ -126,6 +126,13 @@ public static class Builtins
             case "quotient": return FormulaOf(args[0]).DivideAsPolynomials(FormulaOf(args[1]), FormulaOf(args[2]), step).Quotient;
             case "remainder": return FormulaOf(args[0]).DivideAsPolynomials(FormulaOf(args[1]), FormulaOf(args[2]), step).Remainder;
             case "commonFactor": return FormulaOf(args[0]).CommonFactor(FormulaOf(args[1]));
+            case "limit" or "limitLeft" or "limitRight":
+                var side = function switch { "limit" => Side.Both, "limitLeft" => Side.Left, _ => Side.Right };
+                return FormulaOf(args[0]).Limit(FormulaOf(args[1]), FormulaOf(args[2]), side, step);
+            case "taylor":
+                var degree = Int(args[3]);
+                if (degree.Sign < 0 || degree > MaxDerivatives) throw new RuntimeException(Messages.MustBeBetween("degree", 0, MaxDerivatives));
+                return FormulaOf(args[0]).Taylor(FormulaOf(args[1]), FormulaOf(args[2]), (int)degree, step);
             case "integral":
                 return args.Length == 2
                     ? FormulaOf(args[0]).Integrate(FormulaOf(args[1]), step)

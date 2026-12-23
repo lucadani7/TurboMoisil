@@ -74,6 +74,31 @@ internal static class Quadrature
         return checkedPoints >= 5;
     }
 
+    /// <summary>The same as Integrate, but the ends can be infinite.</summary>
+    public static double? IntegrateAnywhere(Func<double, double> function, double from, double to, out bool isPrecise)
+    {
+        isPrecise = true;
+        if (!double.IsInfinity(from) && !double.IsInfinity(to)) return Integrate(function, from, to, out isPrecise);
+        if (double.IsInfinity(from))
+        {
+            if (!double.IsInfinity(to)) return IntegrateAnywhere(x => function(-x), -to, double.PositiveInfinity, out isPrecise);
+            var left = IntegrateAnywhere(x => function(-x), 0, double.PositiveInfinity, out var isLeftPrecise);
+            var right = IntegrateAnywhere(function, 0, double.PositiveInfinity, out var isRightPrecise);
+            isPrecise = isLeftPrecise && isRightPrecise;
+            return left + right;
+        }
+
+        // First up to from + 1, and then x = from + 1/t, so that infinity becomes 0
+        var near = Integrate(function, from, from + 1, out var isNearPrecise);
+        var far = Integrate(t =>
+        {
+            var value = function(from + 1 / t);
+            return value == 0 || double.IsNaN(value) && t < 0.01 ? 0 : value / t / t;
+        }, 0, 1, out var isFarPrecise);
+        isPrecise = isNearPrecise && isFarPrecise;
+        return near + far;
+    }
+
     /// <summary>
     /// The approximate integral, or null if the values do not settle. The method tanh-sinh puts more and more points
     /// near the ends, so it works even when the function is infinite there.

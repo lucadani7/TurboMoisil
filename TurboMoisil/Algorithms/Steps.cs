@@ -173,6 +173,33 @@ internal static class Steps
     public static string Simplified(Formula formula) => $"simplify: {formula}";
     public static string Derivative(string rule, Formula formula, Formula derivative) =>
         $"{rule} rule: ({formula})' = {derivative}";
+    // Limits
+    public const string NeverSettles = "L'Hopital does not work with functions that go up and down forever";
+
+    public static string Indeterminate(string form, Formula changed) => $"{form} says nothing yet, so write it as {changed}";
+    public static string LHopital(string form, Formula top, Formula bottom, Formula ratio) =>
+        $"{form}, so use L'Hopital: ({top})' / ({bottom})' = {ratio}";
+    public static string AsFraction(Formula top, Formula bottom) => $"0*infinity says nothing yet, so write it as ({top}) / ({bottom})";
+    public static string AsExponential(string form, Formula power, Formula logarithm) =>
+        $"{form} says nothing yet, so write {power} as e**({logarithm})";
+    public static string OneToInfinity(Formula power, Formula product) =>
+        $"1**infinity says nothing yet, so the limit of {power} is e to the limit of {product}";
+    public static string Conjugate(Formula conjugate, Formula product) =>
+        $"infinity - infinity says nothing yet, so multiply and divide by {conjugate}: ({product}) / ({conjugate})";
+    public static string LargestTerm(Formula term, Formula rest, Formula limit) =>
+        $"infinity - infinity says nothing yet, so take out {term}: what remains, {rest}, goes to {limit}";
+    public static string DivideBothBy(Formula term, Formula top, Formula bottom) => $"divide both parts by {term}: ({top}) / ({bottom})";
+    public static string DivideBySmall(string value, bool isPositive, string limit) =>
+        $"{value} divided by very small {(isPositive ? "positive" : "negative")} numbers goes to {limit}";
+    public static string Continuous(Formula symbol, Formula point) => $"nothing special happens here, so put {symbol} = {point} in the formula";
+    public static string Growth(Formula formula, string limit) => $"comparing how fast the parts of {formula} grow gives {limit}";
+    public static string TaylorTerm(int order, Formula point, Formula derivative, Formula coefficient) => order switch
+    {
+        0 => $"f({point}) = {derivative}",
+        1 => $"f'({point}) = {derivative}",
+        _ => $"derivative {order} at {point} is {derivative}, and divided by {order}! it is {coefficient}"
+    };
+
     // Integrals
     public const string SwapEnds = "the ends are in reverse order, so change them and the sign";
 

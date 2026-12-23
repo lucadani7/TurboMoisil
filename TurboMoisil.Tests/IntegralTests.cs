@@ -75,17 +75,34 @@ public class IntegralTests
     [InlineData("ln(x), x, 0.0, 1.0", -1)]
     [InlineData("div(1, sqrt(1 - x ** 2)), x, 0.0, 1.0", Math.PI / 2)]
     [InlineData("sin(100 * x) ** 2, x, 0.0, 1.0", 0.502183243243035)]
+    [InlineData("exp(-x ** 2), x, 0.0, infinity", 0.886226925452758)]
     public void Approximate_integrals(string arguments, double expected) =>
         Assert.True(Math.Abs(double.Parse(Eval($"integral({arguments})"), CultureInfo.InvariantCulture) - expected) < 1e-12);
 
     [Theory]
+    [InlineData("exp(-x), x, 0, infinity", "1")]
+    [InlineData("div(1, x ** 2 + 1), x, -infinity, infinity", "pi")]
+    [InlineData("div(1, x ** 2), x, 1, infinity", "1")]
+    [InlineData("div(1, x ** 2), x, infinity, 1", "-1")]
+    [InlineData("exp(-x) * sin(x), x, 0, infinity", "1/2")]
+    [InlineData("ln(x), x, 0, 1", "-1")]
+    [InlineData("div(1, sqrt(x)), x, 0, 1", "2")]
+    [InlineData("div(1, x * ln(x) ** 2), x, 2, infinity", "1/ln(2)")]
+    [InlineData("div(1, sqrt(x) * (x + 1)), x, 0, infinity", "pi")]
+    public void Improper_integrals(string arguments, string expected) => Assert.Equal(expected, Eval($"integral({arguments})"));
+
+    [Theory]
+    [InlineData("integral(div(1, x), x, 1, infinity)", "The integral of 1/x does not have a finite value here")]
+    [InlineData("integral(sin(x), x, 0, infinity)", "-cos(x) has no limit at one of the ends in x, so this integral does not have a value")]
+    [InlineData("integral(div(1, x ** 2 - 1), x, 0, infinity)", "1/(x**2 - 1) is not defined for x = 1, which is between the ends of the integral")]
+    [InlineData("integral(exp(-a * x), x, 0, infinity)", "The integral of e**(-a*x) up to infinity can be found only without other symbols")]
     [InlineData("integral(div(1, x), x, -1, 1)", "1/x is not defined for x = 0, which is between the ends of the integral")]
     [InlineData("integral(tan(x), x, 0, pi)", "tan(x) is not defined for x = pi/2, which is between the ends of the integral")]
-    [InlineData("integral(div(1, x), x, 0, 1)", "ln(x) is not defined at one of the ends, so this integral needs a limit in x")]
+    [InlineData("integral(div(1, x), x, 0, 1)", "The integral of 1/x does not have a finite value here")]
     [InlineData("integral(div(1, x), x, 0.0, 1.0)", "The integral of 1/x does not have a finite value here")]
     [InlineData("integral(div(1, x), x, 1, a)", "Give numbers as the ends of the integral, because 1/x is not defined everywhere")]
     [InlineData("integral(exp(-x ** 2), x)",
-        "I did not find a function whose derivative is e**(-x**2). For an approximate integral, give the ends as doubles: 0.0 and 1.0")]
+        "I did not find a function whose derivative is e**(-x**2). For an approximate integral, write a number as a double, like 1.0")]
     [InlineData("integral(x, x, 1)", "Usage: integral(expr f, symbol x, expr from, expr to): expr, where from and to are optional together")]
     public void Reports_errors(string expression, string message) =>
         Assert.Equal(message, Assert.Throws<LanguageException>(() => Eval(expression)).Message);

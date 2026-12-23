@@ -53,6 +53,11 @@ public sealed partial class TypeChecker
         ["quotient"] = new("quotient(expr f, expr g, symbol x): expr", [MoiType.Expr, MoiType.Expr, MoiType.Symbol], MoiType.Expr),
         ["remainder"] = new("remainder(expr f, expr g, symbol x): expr", [MoiType.Expr, MoiType.Expr, MoiType.Symbol], MoiType.Expr),
         ["commonFactor"] = new("commonFactor(expr f, expr g): expr", [MoiType.Expr, MoiType.Expr], MoiType.Expr),
+        ["limit"] = new("limit(expr f, symbol x, expr point): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Expr], MoiType.Expr),
+        ["limitLeft"] = new("limitLeft(expr f, symbol x, expr point): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Expr], MoiType.Expr),
+        ["limitRight"] = new("limitRight(expr f, symbol x, expr point): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Expr], MoiType.Expr),
+        ["taylor"] =
+            new("taylor(expr f, symbol x, expr point, int degree): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Expr, MoiType.Int], MoiType.Expr),
         ["expandLog"] = new("expandLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["combineLog"] = new("combineLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["conditions"] = new("conditions(expr f): string[]", [MoiType.Expr], new ArrayType(MoiType.String)),

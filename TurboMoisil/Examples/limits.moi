@@ -1,0 +1,24 @@
+function main(): void {
+    symbol x;
+
+    // Here x can also go to infinity
+    print(limit(div(sin(x), x), x, 0));
+    print(limit((1 + div(1, x)) ** x, x, infinity));
+    print(limitLeft(div(1, x), x, 0), limitRight(div(1, x), x, 0));
+
+    // The steps show how each undetermined form is changed
+    showSteps();
+    print(limit(div(1 - cos(x), x ** 2), x, 0));
+    print(limitRight(x * ln(x), x, 0));
+    print(limit(sqrt(x ** 2 + x) - x, x, infinity));
+    print(limit(div(x + sin(x), x), x, infinity));
+    hideSteps();
+
+    // Integrals can go up to infinity, or up to a point where the function does not exist
+    print(integral(exp(-x), x, 0, infinity));
+    print(integral(ln(x), x, 0, 1));
+
+    // Polynomials that are almost equal to the function near a point
+    print(taylor(exp(x), x, 0, 4));
+    print(taylor(ln(x), x, 1, 3));
+}

@@ -96,7 +96,7 @@ public sealed partial class TypeChecker
             // N, Z, Q, R and C are the sets of numbers.
             return name.Name switch
             {
-                "pi" or "e" or "I" => MoiType.Expr,
+                "pi" or "e" or "I" or "infinity" => MoiType.Expr,
                 "N" or "Z" or "Q" or "R" or "C" => MoiType.NumberSet,
                 _ => throw Error(name, Messages.UnknownName(name.Name))
             };

@@ -37,6 +37,14 @@ public sealed class Expression
         _ => new Expression(new Number(value))
     };
 
+    // Without this, infinity - infinity would be 0
+    private static void RequireFinite(params Expression[] values)
+    {
+        if (values.Any(value => value.IsInfinite)) throw new RuntimeException(Messages.InfinityNotNumber);
+    }
+
+    private bool IsInfinite => Formula.Contains(Constant.Infinity.Equals);
+
     // ---------- Operations ----------
 
     public static Expression operator -(Expression a) => new(Algebra.Negate(a.Formula), a._conditions);
@@ -46,6 +54,7 @@ public sealed class Expression
 
     public static Expression Divide(Expression a, Expression b, Action<string>? step)
     {
+        RequireFinite(a, b);
         b.RequireNotZero();
         var (quotient, nonZero) = Simplifier.Divide(a.Formula, b.Formula, step);
         return a.With(b, quotient, nonZero.SelectMany(Condition.NotZero));
@@ -53,6 +62,7 @@ public sealed class Expression
 
     public static Expression Power(Expression a, Expression b)
     {
+        RequireFinite(a, b);
         if (b.Formula is not Number { Sign: < 0 }) return a.With(b, Algebra.Raise(a.Formula, b.Formula));
         a.RequireNotZero();
         return a.With(b, Algebra.Raise(a.Formula, b.Formula), Condition.NotZero(a.Formula));
@@ -60,6 +70,7 @@ public sealed class Expression
 
     public static Expression SquareRoot(Expression value, Action<string>? step)
     {
+        RequireFinite(value);
         var root = Algebra.SquareRoot(value.Formula);
         if (step is null || value.Formula is not Number { Fraction: not null })
             return new Expression(root, value._conditions);
@@ -71,11 +82,16 @@ public sealed class Expression
     }
 
     /// <summary>Works out ln, sin, cos, tan or exp.</summary>
-    public static Expression Function(string name, Expression value) => new(
-        name == "exp" ? Algebra.Raise(Constant.E, value.Formula) : Functions.Apply(name, value.Formula), value._conditions);
+    public static Expression Function(string name, Expression value)
+    {
+        RequireFinite(value);
+        return new Expression(
+            name == "exp" ? Algebra.Raise(Constant.E, value.Formula) : Functions.Apply(name, value.Formula), value._conditions);
+    }
 
     public static Expression Logarithm(Expression value, Expression @base)
     {
+        RequireFinite(value, @base);
         var divisor = Functions.Ln(@base.Formula);
         if (divisor is Number { IsZero: true }) throw new RuntimeException(Messages.LogBaseOne);
         return Divide(Function("ln", value), new Expression(divisor, @base._conditions), null);
@@ -116,8 +132,25 @@ public sealed class Expression
             .Concat(_conditions.Where(condition => !Univariate.Depends(condition.Formula, unknown))));
     }
 
+    public Expression Limit(Expression symbol, Expression point, Side side, Action<string>? step)
+    {
+        var unknown = (Symbol)symbol.Formula;
+        return new Expression(Limits.Find(Formula, unknown, point.Formula, side, step),
+            point._conditions.Concat(_conditions.Where(condition => !Univariate.Depends(condition.Formula, unknown))));
+    }
+
+    /// <summary>The polynomial closest to the function near a point.</summary>
+    public Expression Taylor(Expression symbol, Expression point, int degree, Action<string>? step)
+    {
+        RequireFinite(point);
+        var unknown = (Symbol)symbol.Formula;
+        return new Expression(Symbolic.Taylor.Find(Formula, unknown, point.Formula, degree, step),
+            point._conditions.Concat(_conditions.Where(condition => !Univariate.Depends(condition.Formula, unknown))));
+    }
+
     public Expression Substitute(Expression symbol, Expression value)
     {
+        if (value.IsInfinite) throw new RuntimeException(Messages.UseLimit(Formula.ToString(), symbol.ToString(), value.ToString()));
         var name = ((Symbol)symbol.Formula).Name;
         var conditions = _conditions.SelectMany(condition => condition.Substitute(name, value.Formula)).ToList();
         return new Expression(Simplifier.Substitute(Formula, name, value.Formula), conditions.Concat(value._conditions));
@@ -142,7 +175,7 @@ public sealed class Expression
         if (interval is not var (from, to)) return null;
         foreach (var end in new[] { from.Formula, to.Formula })
         {
-            if (end.HasSymbols || end.HasImaginaryUnit) throw new RuntimeException(Messages.EndNotReal(end.ToString()));
+            if (end.HasSymbols || end.HasImaginaryUnit || end.Contains(Constant.Infinity.Equals)) throw new RuntimeException(Messages.EndNotReal(end.ToString()));
         }
         if (Evaluator.Sign(Algebra.Subtract(to.Formula, from.Formula)) < 0)
         {
@@ -176,8 +209,11 @@ public sealed class Expression
         return With(other, common is Sum sum ? Algebra.TakeContent(sum).Primitive : common);
     }
 
-    private Expression With(Expression other, Formula formula, IEnumerable<Condition>? conditions = null) =>
-        new(formula, _conditions.Concat(other._conditions).Concat(conditions ?? []));
+    private Expression With(Expression other, Formula formula, IEnumerable<Condition>? conditions = null)
+    {
+        RequireFinite(this, other);
+        return new Expression(formula, _conditions.Concat(other._conditions).Concat(conditions ?? []));
+    }
 
     private void RequireNotZero()
     {
@@ -190,6 +226,7 @@ public sealed class Expression
     public bool HasSameValue(Expression other)
     {
         if (Formula.Equals(other.Formula)) return true;
+        if (IsInfinite || other.IsInfinite) return false;
         return Simplifier.IsZero(Algebra.Subtract(Formula, other.Formula))
             ?? throw new RuntimeException(Messages.CannotDecideEqual(Formula.ToString(), other.Formula.ToString()));
     }
@@ -198,6 +235,7 @@ public sealed class Expression
 
     public object ToNumber(string type)
     {
+        RequireFinite(this);
         if (Formula.HasSymbols) throw new RuntimeException(Messages.HasSymbols(Formula.ToString(), type));
         if (Formula is Number number) return Arithmetic.Convert(number.Value, type);
         switch (type)

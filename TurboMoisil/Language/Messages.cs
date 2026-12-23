@@ -155,18 +155,34 @@ public static class Messages
     public static string CannotDecideInterval(string value) => $"It is not clear which values of {value} are in the interval";
     public static string EndNotReal(string value) => $"The ends of an interval must be real numbers, not {value}";
     public static string IntervalBackwards(string from, string to) => $"The interval starts at {from}, so it cannot end at {to}";
+    public const string InfinityNotNumber = "infinity is not a number, so it cannot be used in calculations: use limit(f, x, infinity)";
+    public const string NoSeries = "This function has no power series here";
+
+    public static string UseLimit(string formula, string symbol, string value) =>
+        $"{symbol} cannot be {value}, because infinity is not a number: use limit({formula}, {symbol}, {value})";
+    public static string PointNotReal(string point) => $"The point must be a real number or infinity, not {point}";
+    public static string SignNotKnown(string formula) => $"It is not clear whether {formula} is positive or negative";
+    public static string NotDefinedNear(string formula, string symbol, string point) => $"{formula} is not defined near {symbol} = {point}";
+    public static string SidesDiffer(string symbol, string point, string left, string right) =>
+        $"The limit does not exist: from the left of {symbol} = {point} it is {left}, and from the right it is {right}";
+    public static string NoLimit(string formula) => $"The limit does not exist: {formula} does not get close to any value";
+    public static string LimitNotFound(string formula) => $"I did not find the limit of {formula}";
+    public static string NoTaylorSeries(string formula, string symbol, string point) =>
+        $"{formula} has no Taylor series at {symbol} = {point}, because it does not have all derivatives there";
     public static string NoAntiderivative(string formula) =>
-        $"I did not find a function whose derivative is {formula}. For an approximate integral, give the ends as doubles: 0.0 and 1.0";
+        $"I did not find a function whose derivative is {formula}. For an approximate integral, write a number as a double, like 1.0";
     public static string NoExactIntegral(string formula) =>
-        $"I did not find the exact integral of {formula}. For an approximate one, give the ends as doubles: 0.0 and 1.0";
+        $"I did not find the exact integral of {formula}. For an approximate one, write a number as a double, like 1.0";
     public static string NotDefinedAt(string formula, string symbol, string value) =>
         $"{formula} is not defined for {symbol} = {value}, which is between the ends of the integral";
     public static string NotRealAt(string formula, string symbol, string value) =>
         $"{formula} is not a real number for {symbol} = {value}, which is between the ends of the integral";
     public static string EndNotDefined(string formula, string symbol) =>
-        $"{formula} is not defined at one of the ends, so this integral needs a limit in {symbol}";
+        $"{formula} has no limit at one of the ends in {symbol}, so this integral does not have a value";
     public static string EndsNeedValues(string formula) =>
         $"Give numbers as the ends of the integral, because {formula} is not defined everywhere";
+    public static string EndsNeedValuesForLimit(string formula) =>
+        $"The integral of {formula} up to infinity can be found only without other symbols";
     public static string IntegralDiverges(string formula) => $"The integral of {formula} does not have a finite value here";
     public static string CannotSolve(string formula) => $"I do not know how to solve {formula} = 0";
     public static string ArcOutside(string name, string value) => $"{name} works only for numbers between -1 and 1, not for {value}";

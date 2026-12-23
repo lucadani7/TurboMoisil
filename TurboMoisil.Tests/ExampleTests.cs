@@ -102,6 +102,20 @@ public class ExampleTests
         -x**2*cos(x) + 2*x*sin(x) + 2*cos(x)
         -1/2 + e/2
         """)]
+    [InlineData("limits",
+        """
+        1
+        e
+        -infinity infinity
+        1/2
+        0
+        1/2
+        1
+        1
+        -1
+        x**4/24 + x**3/6 + x**2/2 + x + 1
+        (x - 1)**3/3 - (x - 1)**2/2 + x - 1
+        """)]
     [InlineData("quicksort",
         """
         [1, 2, 5, 7, 9]
