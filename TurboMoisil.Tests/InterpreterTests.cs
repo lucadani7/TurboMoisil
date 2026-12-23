@@ -122,6 +122,8 @@ public class InterpreterTests
     [InlineData("lee([[0], [0, 0]], 0, 0, 0, 0);", "All rows of the maze must have the same length")]
     [InlineData("lee([[0]], 0, 0, 0, 1);", "Row 0, column 1 is outside the maze")]
     [InlineData("lee([[0, 1]], 0, 0, 0, 1);", "Row 0, column 1 is a wall")]
+    [InlineData("slope(point(1, 1), point(1, 1));", "A line needs two different points, but both are (1, 1)")]
+    [InlineData("lineIntersection(point(0, 0), point(1, 1), point(2, 2), point(2, 2));", "A line needs two different points, but both are (2, 2)")]
     public void Explains_errors_at_run_time(string statements, string expected)
     {
         Moi.Check(Moi.InMain(statements)); // the type checker has nothing against these

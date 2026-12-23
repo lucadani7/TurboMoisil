@@ -12,6 +12,7 @@ public abstract record MoiType
     public static readonly MoiType Bool = new SimpleType("bool");
     public static readonly MoiType BitSet = new SimpleType("bitset");
     public static readonly MoiType Graph = new SimpleType("graph");
+    public static readonly MoiType Point = new SimpleType("point");
     public static readonly MoiType String = new SimpleType("string");
     public static readonly MoiType Void = new SimpleType("void");
 

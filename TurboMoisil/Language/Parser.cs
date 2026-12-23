@@ -122,7 +122,7 @@ public sealed class Parser
 
     private static bool IsTypeName(TokenType type) => type is
         TokenType.Int or TokenType.Rational or TokenType.Double or TokenType.Complex or
-        TokenType.Expr or TokenType.Bool or TokenType.BitSet or TokenType.Graph or TokenType.String or TokenType.Symbol;
+        TokenType.Expr or TokenType.Bool or TokenType.BitSet or TokenType.Graph or TokenType.Point or TokenType.String or TokenType.Symbol;
 
     // ---------- Statements ----------
 
@@ -487,6 +487,7 @@ public sealed class Parser
             case TokenType.Expr:
             case TokenType.BitSet:
             case TokenType.Graph:
+            case TokenType.Point:
                 Advance();
                 return ParseCall(token);
 

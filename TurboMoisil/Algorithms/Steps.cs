@@ -129,4 +129,23 @@ internal static class Steps
     public static string Augment(IEnumerable<int> path) => $"switch the edges along {Path(path)}";
     public static string Wave(int distance, IEnumerable<(int Row, int Column)> squares) =>
         $"at distance {distance}: {string.Join(", ", squares)}";
+
+    // Geometry
+    public static string Line(Point a, Point b, List<BigInteger> equation) =>
+        $"the line through {a} and {b} is {equation[0]} * x + {equation[1]} * y + {equation[2]} = 0";
+    public static string SameDirection => "the lines have the same direction, so they do not meet in one point";
+    public static string Sides(Point a, Point b, Point c, Point d, int sideOfC, int sideOfD) =>
+        $"from {a} to {b}, {c} is {Side(sideOfC)} and {d} is {Side(sideOfD)}";
+    private static string Side(int orientation) => orientation switch
+    {
+        > 0 => "on the left",
+        < 0 => "on the right",
+        _ => "on the line"
+    };
+    public static string Shoelace(Point a, Point b, Rational doubled) =>
+        $"side {a} to {b}: twice the area so far is {doubled}";
+    public static string ByAngle(Point start, IEnumerable<Point> others) => $"seen from {start}, by angle: {List(others)}";
+    public static string AddPoint(Point point, IEnumerable<Point> kept) => $"add {point}: {List(kept)}";
+    public static string DropPoint(Point dropped, Point next) => $"drop {dropped}, the way to {next} does not turn left there";
+    public static string NextCorner(Point current, Point next) => $"from {current}, nothing is to the right of {next}";
 }

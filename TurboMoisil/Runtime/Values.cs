@@ -6,7 +6,7 @@ namespace TurboMoisil.Runtime;
 
 /// <summary>
 /// Values are plain objects: BigInteger, Rational, double, Complex, bool, string,
-/// List&lt;object?&gt;, BitSet, Graph, or null.
+/// List&lt;object?&gt;, BitSet, Graph, Point, or null.
 /// </summary>
 public static class Values
 {
@@ -50,7 +50,7 @@ public static class Values
                 return x.Count == y.Count && FirstDifference(x, y) is null;
             case (BitSet x, BitSet y):
                 return x.HasSameBits(y);
-            case (bool or string or Graph, _): // graphs are equal only to themselves
+            case (bool or string or Point or Graph, _): // graphs are equal only to themselves
                 return a.Equals(b);
             default:
                 var (left, right) = Arithmetic.Widen(a, b);

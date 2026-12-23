@@ -150,6 +150,11 @@ public class TypeCheckerTests
     [InlineData("addEdge(graph(2), 0);", "Usage: addEdge(graph g, int from, int to, int cost): void, where cost is optional")]
     [InlineData("int x = coinChange([2], 3)[0];", "This value may be null: check it with != null, or use ??")]
     [InlineData("maxSubarray([\"a\"]);", "maxSubarray needs a number, but this is string[]")]
+    [InlineData("point(0.5, 1);", "Expected rational, but this is double: write rational(...) to convert it")]
+    [InlineData("sort([point(0, 0)]);", "Values of type point have no order")]
+    [InlineData("if (point(0, 0) == 1) { }", "point and int can never be equal")]
+    [InlineData("print(point(0, 0) + point(1, 1));", "+ does not work between point and point")]
+    [InlineData("convexHull([1]);", "Expected point, but this is int")]
     public void Explains_errors_in_statements(string statements, string expected) =>
         Assert.Equal(expected, Assert.Throws<LanguageException>(() => Moi.Check(Moi.InMain(statements))).Message);
 

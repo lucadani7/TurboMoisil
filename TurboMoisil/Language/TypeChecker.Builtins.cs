@@ -7,6 +7,9 @@ public sealed partial class TypeChecker
     private static readonly MoiType IntList = new ArrayType(MoiType.Int);
     private static readonly MoiType IntRows = new ArrayType(IntList);
     private static readonly MoiType RationalList = new ArrayType(MoiType.Rational);
+    private static readonly MoiType PointList = new ArrayType(MoiType.Point);
+    private static readonly MoiType[] TwoPoints = [MoiType.Point, MoiType.Point];
+    private static readonly MoiType[] FourPoints = [.. TwoPoints, .. TwoPoints];
     private static readonly MoiType Distances = new ArrayType(new OptionalType(MoiType.Int));
 
     // Functions that always take and return the same types
@@ -88,7 +91,26 @@ public sealed partial class TypeChecker
         ["maxMatching"] = new("maxMatching(graph g): int[][], with pairs of nodes", [MoiType.Graph], IntRows),
         ["lee"] =
             new("lee(int[][] maze, int startRow, int startColumn, int endRow, int endColumn): int[][]?, with [row, column] pairs",
-                [IntRows, MoiType.Int, MoiType.Int, MoiType.Int, MoiType.Int], new OptionalType(IntRows))
+                [IntRows, MoiType.Int, MoiType.Int, MoiType.Int, MoiType.Int], new OptionalType(IntRows)),
+
+        // Geometry
+        ["point"] = new("point(rational x, rational y): point", [MoiType.Rational, MoiType.Rational], MoiType.Point),
+        ["getX"] = new("getX(point p): rational", [MoiType.Point], MoiType.Rational),
+        ["getY"] = new("getY(point p): rational", [MoiType.Point], MoiType.Rational),
+        ["squaredDistance"] = new("squaredDistance(point a, point b): rational", TwoPoints, MoiType.Rational),
+        ["orientation"] =
+            new("orientation(point a, point b, point c): int, 1 for a left turn, -1 for a right turn", [.. TwoPoints, MoiType.Point], MoiType.Int),
+        ["slope"] = new("slope(point a, point b): rational?", TwoPoints, new OptionalType(MoiType.Rational)),
+        ["lineEquation"] = new("lineEquation(point a, point b): int[], with [a, b, c] from ax + by + c = 0", TwoPoints, IntList),
+        ["lineIntersection"] =
+            new("lineIntersection(point a, point b, point c, point d): point?", FourPoints, new OptionalType(MoiType.Point)),
+        ["segmentsIntersect"] = new("segmentsIntersect(point a, point b, point c, point d): bool", FourPoints, MoiType.Bool),
+        ["segmentIntersection"] =
+            new("segmentIntersection(point a, point b, point c, point d): point?", FourPoints, new OptionalType(MoiType.Point)),
+        ["polygonArea"] = new("polygonArea(point[] corners): rational", [PointList], MoiType.Rational),
+        ["convexHull"] = new("convexHull(point[] points): point[]", [PointList], PointList),
+        ["graham"] = new("graham(point[] points): point[]", [PointList], PointList),
+        ["jarvis"] = new("jarvis(point[] points): point[]", [PointList], PointList)
     };
 
     // Shown when a call has the wrong number of arguments. T stands for any type.

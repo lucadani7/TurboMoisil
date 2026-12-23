@@ -24,6 +24,7 @@ public enum TokenType
     Bool,
     BitSet,
     Graph,
+    Point,
     String,
     Symbol,
     Void,

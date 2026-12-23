@@ -38,6 +38,15 @@ public class ExampleTests
         2
         found
         """)]
+    [InlineData("geometry",
+        """
+        (20/11, 35/11)
+        [7, -4, 0]
+        0
+        false
+        6
+        [(0, 0), (4, 0), (4, 4), (0, 4)]
+        """)]
     [InlineData("graphs",
         """
         [2, 3]

@@ -19,6 +19,7 @@ public sealed class Lexer
         ["bool"] = TokenType.Bool,
         ["bitset"] = TokenType.BitSet,
         ["graph"] = TokenType.Graph,
+        ["point"] = TokenType.Point,
         ["string"] = TokenType.String,
         ["symbol"] = TokenType.Symbol,
         ["void"] = TokenType.Void,

@@ -150,6 +150,7 @@ public static class Messages
     public const string NotBipartite = "maxMatching needs a bipartite graph";
     public const string MazeRowsDiffer = "All rows of the maze must have the same length";
 
+    public static string SamePoints(string point) => $"A line needs two different points, but both are {point}";
     public static string TooManyNodes(int max) => $"This is only possible for graphs with at most {max} nodes";
     public static string CapacitySizes(int edges, int capacities) =>
         $"Each edge needs a capacity, but there are {edges} edges and {capacities} capacities";

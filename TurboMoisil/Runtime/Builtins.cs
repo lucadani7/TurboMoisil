@@ -143,6 +143,26 @@ public static class Builtins
                 var way = Mazes.Lee(maze, (Int(args[1]), Int(args[2])), (Int(args[3]), Int(args[4])), step);
                 return way is null ? null : ToRows(way.Select(square => new List<int> { square.Row, square.Column }));
 
+            // Geometry
+            case "point": return new Point((Rational)args[0]!, (Rational)args[1]!);
+            case "getX": return PointOf(args[0]).X;
+            case "getY": return PointOf(args[0]).Y;
+            case "squaredDistance": return Geometry.SquaredDistance(PointOf(args[0]), PointOf(args[1]));
+            case "orientation":
+                return (BigInteger)Geometry.Orientation(PointOf(args[0]), PointOf(args[1]), PointOf(args[2]));
+            case "slope": return Geometry.Slope(PointOf(args[0]), PointOf(args[1]));
+            case "lineEquation": return ToList(Geometry.LineEquation(PointOf(args[0]), PointOf(args[1])));
+            case "lineIntersection":
+                return Geometry.LineIntersection(PointOf(args[0]), PointOf(args[1]), PointOf(args[2]), PointOf(args[3]), step);
+            case "segmentsIntersect":
+                return Geometry.SegmentsIntersect(PointOf(args[0]), PointOf(args[1]), PointOf(args[2]), PointOf(args[3]), step);
+            case "segmentIntersection":
+                return Geometry.SegmentIntersection(PointOf(args[0]), PointOf(args[1]), PointOf(args[2]), PointOf(args[3]), step);
+            case "polygonArea": return Geometry.PolygonArea(Points(args[0]), step);
+            case "convexHull": return new List<object?>(Geometry.ConvexHull(Points(args[0]), step));
+            case "graham": return new List<object?>(Geometry.Graham(Points(args[0]), step));
+            case "jarvis": return new List<object?>(Geometry.Jarvis(Points(args[0]), step));
+
             default: throw new ArgumentException($"Unknown function {function}");
         }
     }
@@ -152,6 +172,8 @@ public static class Builtins
     private static Graph GraphOf(object? value) => (Graph)value!;
     private static List<BigInteger> Ints(object? value) => [.. List(value).Select(Int)];
     private static List<Rational> Rationals(object? value) => [.. List(value).Select(item => (Rational)item!)];
+    private static Point PointOf(object? value) => (Point)value!;
+    private static List<Point> Points(object? value) => [.. List(value).Select(PointOf)];
     private static BitSet Bits(object? value) => (BitSet)value!;
     private static BigInteger Int(object? value) => (BigInteger)value!;
     private static object? Index(int? value) => value is { } index ? (BigInteger)index : null;
