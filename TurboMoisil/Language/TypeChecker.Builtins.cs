@@ -70,7 +70,25 @@ public sealed partial class TypeChecker
         ["floydWarshall"] = new("floydWarshall(graph g): int?[][]", [MoiType.Graph], new ArrayType(Distances)),
         ["kruskal"] = new("kruskal(graph g): graph", [MoiType.Graph], MoiType.Graph),
         ["prim"] = new("prim(graph g): graph", [MoiType.Graph], MoiType.Graph),
-        ["topologicalSort"] = new("topologicalSort(graph g): int[]", [MoiType.Graph], IntList)
+        ["topologicalSort"] = new("topologicalSort(graph g): int[]", [MoiType.Graph], IntList),
+        ["components"] = new("components(graph g): int[][]", [MoiType.Graph], IntRows),
+        ["strongComponents"] = new("strongComponents(graph g): int[][]", [MoiType.Graph], IntRows),
+        ["criticalNodes"] = new("criticalNodes(graph g): int[]", [MoiType.Graph], IntList),
+        ["criticalEdges"] = new("criticalEdges(graph g): int[][], with [from, to] pairs", [MoiType.Graph], IntRows),
+        ["isBipartite"] = new("isBipartite(graph g): bool", [MoiType.Graph], MoiType.Bool),
+        ["bipartition"] = new("bipartition(graph g): int[][]?", [MoiType.Graph], new OptionalType(IntRows)),
+        ["eulerianCycle"] = new("eulerianCycle(graph g): int[]?", [MoiType.Graph], new OptionalType(IntList)),
+        ["eulerianPath"] = new("eulerianPath(graph g): int[]?", [MoiType.Graph], new OptionalType(IntList)),
+        ["hamiltonianCycle"] = new("hamiltonianCycle(graph g): int[]?", [MoiType.Graph], new OptionalType(IntList)),
+        ["hamiltonianPath"] = new("hamiltonianPath(graph g): int[]?", [MoiType.Graph], new OptionalType(IntList)),
+        ["maxFlow"] = new("maxFlow(graph g, int source, int sink): int", [MoiType.Graph, MoiType.Int, MoiType.Int], MoiType.Int),
+        ["minCostMaxFlow"] =
+            new("minCostMaxFlow(graph g, int[] capacities, int source, int sink): int[], with [flow, cost]",
+                [MoiType.Graph, IntList, MoiType.Int, MoiType.Int], IntList),
+        ["maxMatching"] = new("maxMatching(graph g): int[][], with pairs of nodes", [MoiType.Graph], IntRows),
+        ["lee"] =
+            new("lee(int[][] maze, int startRow, int startColumn, int endRow, int endColumn): int[][]?, with [row, column] pairs",
+                [IntRows, MoiType.Int, MoiType.Int, MoiType.Int, MoiType.Int], new OptionalType(IntRows))
     };
 
     // Shown when a call has the wrong number of arguments. T stands for any type.

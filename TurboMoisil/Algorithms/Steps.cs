@@ -107,4 +107,26 @@ internal static class Steps
     public static string TakeEdge(Edge edge) => $"take edge {edge.From}-{edge.To}, cost {edge.Cost}";
     public static string SkipEdge(Edge edge) => $"skip edge {edge.From}-{edge.To}, cost {edge.Cost}: it would close a cycle";
     public static string TakeNode(int node, IEnumerable<int> ready) => $"take {node}, ready next: {List(ready)}";
+
+    private static string Path(IEnumerable<int> nodes) => string.Join(" -> ", nodes);
+
+    public static string Component(int start, IEnumerable<int> nodes) => $"starting from {start}: {List(nodes)}";
+    public static string FinishedLast(IEnumerable<int> order) => $"nodes by when a traversal leaves them, last first: {List(order)}";
+    public static string Lowest(int node, int number, int lowest) =>
+        $"node {node} was visited as number {number}, the lowest number reached from below is {lowest}";
+    public static string Group(int node, int group) => $"node {node} goes to group {group}";
+    public static string SameGroup(int a, int b, int group) => $"edge {a}-{b} is inside group {group}, so it is impossible";
+    public static string WrongDegrees => "the degrees of the nodes make it impossible";
+    public static string WalkFromTheEnd(int node, IEnumerable<int> walk) =>
+        $"no edges left at {node}, the walk from its end: {List(walk)}";
+    public static string NoTour => "no path goes through all nodes as needed";
+    public static string Tour(IEnumerable<int> path, BigInteger cost) => $"the cheapest is {Path(path)}, cost {cost}";
+    public static string SendFlow(BigInteger amount, IEnumerable<int> path, BigInteger flow) =>
+        $"send {amount} along {Path(path)}, the flow is {flow}";
+    public static string SendFlowAtCost(
+        BigInteger amount, IEnumerable<int> path, BigInteger pathCost, BigInteger flow, BigInteger cost) =>
+        $"send {amount} along {Path(path)} at cost {pathCost} each, the flow is {flow} and costs {cost}";
+    public static string Augment(IEnumerable<int> path) => $"switch the edges along {Path(path)}";
+    public static string Wave(int distance, IEnumerable<(int Row, int Column)> squares) =>
+        $"at distance {distance}: {string.Join(", ", squares)}";
 }

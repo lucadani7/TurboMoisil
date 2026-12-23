@@ -61,9 +61,7 @@ public static class TextAlgorithms
         {
             for (var j = b.Length - 1; j >= 0; j--)
             {
-                length[i, j] = a[i] == b[j]
-                    ? length[i + 1, j + 1] + 1
-                    : Math.Max(length[i + 1, j], length[i, j + 1]);
+                length[i, j] = a[i] == b[j] ? length[i + 1, j + 1] + 1 : Math.Max(length[i + 1, j], length[i, j + 1]);
             }
             step?.Invoke(Steps.TextRow(length, i, a[i]));
         }

@@ -145,6 +145,16 @@ public static class Messages
     public static string TableTooLarge(long rows, long columns) => $"This needs a table of {rows} x {columns}, which is too large";
     public static string KnapsackSizes(int weights, int values) =>
         $"Each item needs a weight and a value, but there are {weights} weights and {values} values";
+    public const string UseStrongComponents = "components needs an undirected graph, use strongComponents for a directed one";
+    public const string SameSourceAndSink = "The source and the sink must be different nodes";
+    public const string NotBipartite = "maxMatching needs a bipartite graph";
+    public const string MazeRowsDiffer = "All rows of the maze must have the same length";
+
+    public static string TooManyNodes(int max) => $"This is only possible for graphs with at most {max} nodes";
+    public static string CapacitySizes(int edges, int capacities) =>
+        $"Each edge needs a capacity, but there are {edges} edges and {capacities} capacities";
+    public static string OutsideMaze(BigInteger row, BigInteger column) => $"Row {row}, column {column} is outside the maze";
+    public static string InsideWall(BigInteger row, BigInteger column) => $"Row {row}, column {column} is a wall";
     public static string NeedsUndirected(string function) => $"{function} needs an undirected graph: graph(n)";
     public static string NeedsDirected(string function) => $"{function} needs a directed graph: digraph(n)";
     public static string NoSuchNode(BigInteger node, int size) =>

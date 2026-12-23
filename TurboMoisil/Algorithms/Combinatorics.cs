@@ -106,7 +106,8 @@ public static class Combinatorics
         var results = new List<List<object?>>();
         for (var bits = 0; bits < 1 << items.Count; bits++)
         {
-            results.Add([.. items.Where((_, i) => (bits >> i & 1) == 1)]);
+            var bits1 = bits;
+            results.Add([.. items.Where((_, i) => (bits1 >> i & 1) == 1)]);
         }
         return results;
     }
@@ -173,11 +174,12 @@ public static class Combinatorics
             }
 
             // Into each existing group, then alone in a new one
-            for (var i = 0; i < groups.Count; i++)
+            // ToList, because the recursive calls add groups and remove them again
+            foreach (var group in groups.ToList())
             {
-                groups[i].Add(items[index]);
+                group.Add(items[index]);
                 Place(index + 1);
-                groups[i].RemoveAt(groups[i].Count - 1);
+                group.RemoveAt(group.Count - 1);
             }
             groups.Add([items[index]]);
             Place(index + 1);

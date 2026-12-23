@@ -201,7 +201,7 @@ public static class Arithmetic
         return double.IsNaN(result) ? throw new RuntimeException(Messages.NotRealPower) : RequireFinite(result);
     }
 
-    // Repeated multiplication, so that i ** 2 is exactly -1
+    // Repeated multiplication, so that the square of the imaginary unit is exactly -1
     private static Complex Power(Complex value, BigInteger exponent)
     {
         if (value == Complex.Zero && exponent.Sign < 0) throw new RuntimeException(Messages.DivisionByZero);

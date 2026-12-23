@@ -92,8 +92,8 @@ public sealed partial class TypeChecker
     {
         if (FindVariable(name.Name) is not { } variable)
         {
-            // Constants give way to variables, so i can still be a loop counter
-            return name.Name is "pi" or "e" or "i" ? MoiType.Expr : throw Error(name, Messages.UnknownName(name.Name));
+            // Constants give way to variables. The imaginary unit is I, because i is usually a loop counter.
+            return name.Name is "pi" or "e" or "I" ? MoiType.Expr : throw Error(name, Messages.UnknownName(name.Name));
         }
         if (!_state.HasValue(variable)) throw Error(name, Messages.UsedBeforeValue(name.Name));
         return _state.IsNotNull(variable) ? variable.Type.WithoutNull : variable.Type;

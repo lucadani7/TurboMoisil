@@ -119,6 +119,30 @@ public static class Builtins
             case "prim": return GraphAlgorithms.Prim(GraphOf(args[0]), step);
             case "topologicalSort": return ToList(GraphAlgorithms.TopologicalSort(GraphOf(args[0]), step));
 
+            case "components": return ToRows(Connectivity.Components(GraphOf(args[0]), step));
+            case "strongComponents": return ToRows(Connectivity.StrongComponents(GraphOf(args[0]), step));
+            case "criticalNodes": return ToList(Connectivity.CriticalNodes(GraphOf(args[0]), step));
+            case "criticalEdges":
+                return ToRows(Connectivity.CriticalEdges(GraphOf(args[0]), step).Select(edge => new List<int> { edge.From, edge.To }));
+            case "isBipartite": return Connectivity.Bipartition(GraphOf(args[0]), step) is not null;
+            case "bipartition":
+                return Connectivity.Bipartition(GraphOf(args[0]), step) is var (first, second) ? ToRows([first, second]) : null;
+            case "eulerianCycle": return ToList(Tours.EulerianCycle(GraphOf(args[0]), step));
+            case "eulerianPath": return ToList(Tours.EulerianPath(GraphOf(args[0]), step));
+            case "hamiltonianCycle": return ToList(Tours.HamiltonianCycle(GraphOf(args[0]), step));
+            case "hamiltonianPath": return ToList(Tours.HamiltonianPath(GraphOf(args[0]), step));
+            case "maxFlow": return Flows.MaxFlow(GraphOf(args[0]), Node(args[0], args[1]), Node(args[0], args[2]), step);
+            case "minCostMaxFlow":
+                var (flow, cost) = Flows.MinCostMaxFlow(
+                    GraphOf(args[0]), Ints(args[1]), Node(args[0], args[2]), Node(args[0], args[3]), step);
+                return ToList([flow, cost]);
+            case "maxMatching":
+                return ToRows(Flows.MaxMatching(GraphOf(args[0]), step).Select(pair => new List<int> { pair.Left, pair.Right }));
+            case "lee":
+                var maze = List(args[0]).Select(Ints).ToList();
+                var way = Mazes.Lee(maze, (Int(args[1]), Int(args[2])), (Int(args[3]), Int(args[4])), step);
+                return way is null ? null : ToRows(way.Select(square => new List<int> { square.Row, square.Column }));
+
             default: throw new ArgumentException($"Unknown function {function}");
         }
     }
@@ -142,6 +166,8 @@ public static class Builtins
     private static List<object?> ToList(IEnumerable<BigInteger?> items) => [.. items.Select(item => (object?)item)];
 
     private static List<object?> ToRows(IEnumerable<List<object?>> rows) => [.. rows];
+
+    private static List<object?> ToRows(IEnumerable<List<int>> rows) => [.. rows.Select(row => ToList(row))];
 
     private static List<object?>? ToRows<T>(T[,]? table)
     {
