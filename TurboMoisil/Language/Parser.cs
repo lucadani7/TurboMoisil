@@ -32,11 +32,14 @@ public sealed class Parser
         [TokenType.Percent] = 9
     };
 
-    private readonly IReadOnlyList<Token> _tokens;
+    // These names are not reserved, so a variable can still be called stack
+    private static readonly string[] GenericTypes = ["stack", "queue", "priorityQueue", "set", "map"];
+
+    private readonly List<Token> _tokens;
     private int _position;
     private int _loopDepth;
 
-    private Parser(IReadOnlyList<Token> tokens) => _tokens = tokens;
+    private Parser(IEnumerable<Token> tokens) => _tokens = [.. tokens];
 
     public static ProgramNode Parse(string source) => new Parser(Lexer.Tokenize(source)).ParseProgram();
 
@@ -88,14 +91,16 @@ public sealed class Parser
         return new NamedType(token.Text, token.Line, token.Column);
     }
 
-    // int, int[], int?, int[][]?
+    // int, int[], int?, int[][]?, stack<int>, map<string, int[]>
     private TypeNode ParseType()
     {
         if (Current.Type == TokenType.Void) throw ErrorHere(Messages.VoidIsOnlyAResult);
-        if (!IsTypeName(Current.Type)) throw ErrorHere(Messages.ExpectedType(Describe(Current)));
+        if (!IsTypeName(Current.Type) && !IsGenericName(Current)) throw ErrorHere(Messages.ExpectedType(Describe(Current)));
 
         var token = Advance();
-        TypeNode type = new NamedType(token.Text, token.Line, token.Column);
+        TypeNode type = token.Type == TokenType.Identifier
+            ? ParseGenericType(token)
+            : new NamedType(token.Text, token.Line, token.Column);
         while (true)
         {
             if (Current.Type == TokenType.LeftBracket)
@@ -119,6 +124,34 @@ public sealed class Parser
             }
         }
     }
+
+    private GenericType ParseGenericType(Token name)
+    {
+        if (Current.Type != TokenType.Less) throw ErrorHere(Messages.MissingElementType(name.Text));
+        Advance();
+        var arguments = new List<TypeNode> { ParseType() };
+        if (name.Text == "map")
+        {
+            Expect(TokenType.Comma, ",");
+            arguments.Add(ParseType());
+        }
+        ExpectClosingAngle();
+        return new GenericType(name.Text, arguments, name.Line, name.Column);
+    }
+
+    // The lexer reads the end of map<string, stack<int>> as one >>, so use only half of it
+    private void ExpectClosingAngle()
+    {
+        if (Current.Type == TokenType.GreaterGreater)
+        {
+            _tokens[_position] = Current with { Type = TokenType.Greater, Text = ">", Column = Current.Column + 1 };
+            return;
+        }
+        Expect(TokenType.Greater, ">");
+    }
+
+    private static bool IsGenericName(Token token) =>
+        token.Type == TokenType.Identifier && GenericTypes.Contains(token.Text);
 
     private static bool IsTypeName(TokenType type) => type is
         TokenType.Int or TokenType.Rational or TokenType.Double or TokenType.Complex or
@@ -284,7 +317,9 @@ public sealed class Parser
 
         // int x declares a variable, while int(x) is a conversion
         var isDeclaration = IsTypeName(Current.Type) && Next.Type != TokenType.LeftParen;
-        if (isDeclaration || Current.Type == TokenType.Void) return ParseTypedVariable();
+        // A statement cannot start with stack < ... or stack name in any other way
+        var isGeneric = IsGenericName(Current) && Next.Type is TokenType.Less or TokenType.Identifier;
+        if (isDeclaration || isGeneric || Current.Type == TokenType.Void) return ParseTypedVariable();
 
         return ParseAssignmentOrCall();
     }

@@ -121,14 +121,14 @@ public sealed partial class TypeChecker
         ["concat"] = ("concat(values...): string", 0, int.MaxValue),
 
         // Lists
-        ["len"] = ("len(T[] v): int", 1, 1),
+        ["len"] = ("len(c): int, for a list, a string or another collection", 1, 1),
         ["append"] = ("append(T[] v, T value): void", 2, 2),
         ["range"] = ("range(int from, int to, int step): int[], where step is optional", 2, 3),
-        ["equals"] = ("equals(a, b): bool, for two lists or two bitsets", 2, 2),
+        ["equals"] = ("equals(a, b): bool, for two collections of the same type", 2, 2),
         ["compare"] = ("compare(T[] a, T[] b): int", 2, 2),
         ["mismatch"] = ("mismatch(T[] a, T[] b): int?", 2, 2),
         ["fill"] = ("fill(T[] v, T value): void", 2, 2),
-        ["copyOf"] = ("copyOf(v), for a list or a bitset", 1, 1),
+        ["copyOf"] = ("copyOf(c), for any collection", 1, 1),
         ["copyOfRange"] = ("copyOfRange(T[] v, int from, int to): T[]", 3, 3),
         ["sort"] = ("sort(T[] v): void", 1, 1),
         ["bubbleSort"] = ("bubbleSort(T[] v): void", 1, 1),
@@ -145,6 +145,26 @@ public sealed partial class TypeChecker
         ["combinations"] = ("combinations(T[] v, int k): T[][]", 2, 2),
         ["subsets"] = ("subsets(T[] v): T[][]", 1, 1),
         ["setPartitions"] = ("setPartitions(T[] v): T[][][]", 1, 1),
+
+        // Collections
+        ["stack"] = ("stack(T[] v): stack<T>, where v is optional", 0, 1),
+        ["queue"] = ("queue(T[] v): queue<T>, where v is optional", 0, 1),
+        ["priorityQueue"] = ("priorityQueue(T[] v): priorityQueue<T>, where v is optional", 0, 1),
+        ["set"] = ("set(T[] v): set<T>, where v is optional", 0, 1),
+        ["map"] = ("map(): map<K, V>", 0, 0),
+        ["push"] = ("push(stack<T> s, T value): void", 2, 2),
+        ["pop"] = ("pop(stack<T> s): T", 1, 1),
+        ["enqueue"] = ("enqueue(q, T value): void, for a queue or a priorityQueue", 2, 2),
+        ["dequeue"] = ("dequeue(q): T, for a queue or a priorityQueue", 1, 1),
+        ["peek"] = ("peek(c): T, for a stack, a queue or a priorityQueue", 1, 1),
+        ["isEmpty"] = ("isEmpty(c): bool", 1, 1),
+        ["add"] = ("add(set<T> s, T value): bool, true if it was not there", 2, 2),
+        ["remove"] = ("remove(c, value): bool, for a set or a key of a map, true if it was there", 2, 2),
+        ["contains"] = ("contains(c, T value): bool, for a list or a set", 2, 2),
+        ["containsKey"] = ("containsKey(map<K, V> m, K key): bool", 2, 2),
+        ["keys"] = ("keys(map<K, V> m): K[]", 1, 1),
+        ["values"] = ("values(map<K, V> m): V[]", 1, 1),
+        ["toList"] = ("toList(c): T[], for a stack, a queue, a priorityQueue or a set", 1, 1),
 
         // Bitsets
         ["bitset"] = ("bitset(int size): bitset, where size is optional and only reserves space", 0, 1),
@@ -169,7 +189,7 @@ public sealed partial class TypeChecker
         ["expr"] = ("expr(x): expr", 1, 1)
     };
 
-    private MoiType CheckBuiltin(CallExpr call)
+    private MoiType CheckBuiltin(CallExpr call, MoiType? expected)
     {
         if (FixedFunctions.TryGetValue(call.Function, out var function)) return CheckFixedFunction(call, function);
         if (!Builtins.TryGetValue(call.Function, out var builtin))
@@ -189,16 +209,65 @@ public sealed partial class TypeChecker
                 foreach (var argument in args) CheckValue(argument);
                 return MoiType.String;
 
-            case "len":
+            case "len" or "isEmpty":
                 var measured = CheckNotNull(args[0]);
-                return measured is ArrayType || measured == MoiType.String
-                    ? MoiType.Int
-                    : throw Error(args[0], Messages.ExpectedList(measured));
+                if (measured == MoiType.BitSet && call.Function == "len") throw Error(args[0], Messages.UseCardinality);
+                if (!IsCollection(measured) && measured != MoiType.String)
+                {
+                    throw Error(args[0], Messages.ExpectedCollection(measured));
+                }
+                return call.Function == "len" ? MoiType.Int : MoiType.Bool;
+
+            case "stack" or "queue" or "priorityQueue" or "set":
+                return CheckNewCollection(call, expected);
+
+            case "map":
+                return new MapType(MoiType.Unknown, MoiType.Unknown);
+
+            case "push":
+                ExpectElement(args[1], CheckCollection(args[0], "stack"));
+                return MoiType.Void;
+
+            case "pop":
+                return CheckCollection(args[0], "stack");
+
+            case "enqueue":
+                ExpectElement(args[1], CheckCollection(args[0], "queue", "priorityQueue"));
+                return MoiType.Void;
+
+            case "dequeue":
+                return CheckCollection(args[0], "queue", "priorityQueue");
+
+            case "peek":
+                return CheckCollection(args[0], "stack", "queue", "priorityQueue");
+
+            case "add":
+                ExpectElement(args[1], CheckCollection(args[0], "set"));
+                return MoiType.Bool;
+
+            case "remove":
+                ExpectElement(args[1], CheckNotNull(args[0]) is MapType removed ? removed.Key : CheckCollection(args[0], "set"));
+                return MoiType.Bool;
+
+            case "contains":
+                ExpectElement(args[1], CheckNotNull(args[0]) is ArrayType list ? list.Element : CheckCollection(args[0], "set"));
+                return MoiType.Bool;
+
+            case "containsKey":
+                ExpectElement(args[1], CheckMap(args[0]).Key);
+                return MoiType.Bool;
+
+            case "keys":
+                return ListOf(CheckMap(args[0]).Key, call);
+
+            case "values":
+                return ListOf(CheckMap(args[0]).Value, call);
+
+            case "toList":
+                return ListOf(CheckCollection(args[0], "stack", "queue", "priorityQueue", "set"), call);
 
             case "append" or "fill":
-                var list = CheckListArgument(args[0]);
-                if (list.HasUnknown) CheckValue(args[1]);
-                else Expect(args[1], list.Element);
+                ExpectElement(args[1], CheckListArgument(args[0]).Element);
                 return MoiType.Void;
 
             case "range":
@@ -207,8 +276,9 @@ public sealed partial class TypeChecker
                 return new ArrayType(MoiType.Int);
 
             case "equals":
-                if (CheckListOrBitSet(args[0]) == MoiType.BitSet) Expect(args[1], MoiType.BitSet);
-                else CheckSameLists(args);
+                var compared = CheckAnyCollection(args[0]);
+                if (compared is ArrayType) CheckSameLists(args);
+                else Expect(args[1], compared);
                 return MoiType.Bool;
 
             case "compare":
@@ -220,7 +290,7 @@ public sealed partial class TypeChecker
                 return new OptionalType(MoiType.Int);
 
             case "copyOf":
-                return CheckListOrBitSet(args[0]);
+                return CheckAnyCollection(args[0]);
 
             case "copyOfRange":
                 Expect(args[1], MoiType.Int);
@@ -349,12 +419,53 @@ public sealed partial class TypeChecker
         return type as ArrayType ?? throw Error(argument, Messages.ExpectedList(type));
     }
 
-    private MoiType CheckListOrBitSet(Expr argument)
+    // Anything can go into a new collection like [] or stack(), whose type is not known yet
+    private void ExpectElement(Expr argument, MoiType element)
+    {
+        if (element.HasUnknown) CheckValue(argument);
+        else Expect(argument, element);
+    }
+
+    // stack() is empty, and set([1, 2]) contains the elements of a list
+    private CollectionType CheckNewCollection(CallExpr call, MoiType? expected)
+    {
+        var kind = call.Function;
+        if (call.Arguments.Count == 0) return new CollectionType(kind, MoiType.Unknown);
+
+        var source = call.Arguments[0];
+        if (expected?.WithoutNull is CollectionType { HasUnknown: false } wanted && wanted.Kind == kind)
+        {
+            Expect(source, new ArrayType(wanted.Element));
+            return wanted;
+        }
+        var element = CheckListArgument(source).Element;
+        if (kind == "set" && !element.IsKey) throw Error(source, Messages.InvalidKey(element));
+        if (kind == "priorityQueue" && !element.HasPriority) throw Error(source, Messages.NoPriority(element));
+        return new CollectionType(kind, element);
+    }
+
+    // Returns the type of the elements
+    private MoiType CheckCollection(Expr argument, params string[] kinds)
     {
         var type = CheckNotNull(argument);
-        return type is ArrayType || type == MoiType.BitSet
-            ? type
-            : throw Error(argument, Messages.ExpectedListOrBitSet(type));
+        return type is CollectionType collection && kinds.Contains(collection.Kind)
+            ? collection.Element
+            : throw Error(argument, Messages.ExpectedKind(string.Join(" or ", kinds), type));
+    }
+
+    private MapType CheckMap(Expr argument)
+    {
+        var type = CheckNotNull(argument);
+        return type as MapType ?? throw Error(argument, Messages.ExpectedKind("map", type));
+    }
+
+    private static ArrayType ListOf(MoiType element, CallExpr call) =>
+        element.WithoutNull == MoiType.Bool ? throw Error(call, Messages.NoBoolList) : new ArrayType(element);
+
+    private MoiType CheckAnyCollection(Expr argument)
+    {
+        var type = CheckNotNull(argument);
+        return IsCollection(type) ? type : throw Error(argument, Messages.ExpectedCollection(type));
     }
 
     // Returns the type of the elements

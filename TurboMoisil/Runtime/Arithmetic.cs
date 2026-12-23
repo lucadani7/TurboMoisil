@@ -97,6 +97,7 @@ public static class Arithmetic
             case (TokenType.Ampersand, BitSet x, BitSet y): return x & y;
             case (TokenType.Pipe, BitSet x, BitSet y): return x | y;
             case (TokenType.Caret, BitSet x, BitSet y): return x ^ y;
+            case (_, SortedSet<object?> x, SortedSet<object?> y): return Sets(op, x, y);
             case (TokenType.StarStar, _, BigInteger exponent): return Power(a, exponent);
             case (TokenType.Less, _, _): return Values.Compare(a, b) < 0;
             case (TokenType.LessEqual, _, _): return Values.Compare(a, b) <= 0;
@@ -132,6 +133,20 @@ public static class Arithmetic
             },
             _ => throw new ArgumentException($"Unknown operator {op}")
         };
+    }
+
+    private static SortedSet<object?> Sets(TokenType op, SortedSet<object?> a, SortedSet<object?> b)
+    {
+        var result = new SortedSet<object?>(a, Values.Order);
+        switch (op)
+        {
+            case TokenType.Ampersand: result.IntersectWith(b); break;
+            case TokenType.Pipe: result.UnionWith(b); break;
+            case TokenType.Caret: result.SymmetricExceptWith(b); break;
+            case TokenType.Minus: result.ExceptWith(b); break;
+            default: throw new ArgumentException($"Unknown operator {op}");
+        }
+        return result;
     }
 
     private static BigInteger Integers(TokenType op, BigInteger a, BigInteger b) => op switch

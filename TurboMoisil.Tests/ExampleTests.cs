@@ -29,6 +29,15 @@ public class ExampleTests
         ((A1 * A2) * A3)
         23
         """)]
+    [InlineData("collections",
+        """
+        true false
+        {"ana": 2, "are": 1, "mere": 1}
+        [1, 200]
+        [2, 300]
+        [3, 100]
+        {1, 2, 3} {1, 2, 3, 4} {3} {1, 2}
+        """)]
     [InlineData("expressions",
         """
         8

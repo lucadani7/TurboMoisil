@@ -19,14 +19,15 @@ public static class Builtins
             case "concat": return string.Concat(args.Select(Values.Format));
 
             // Lists
-            case "len": return (BigInteger)(args[0] is string s ? s.Length : List(args[0]).Count);
+            case "len": return (BigInteger)Count(args[0]);
+            case "isEmpty": return Count(args[0]) == 0;
             case "append": List(args[0]).Add(args[1]); return null;
             case "range": return Range(Int(args[0]), Int(args[1]), args.Length == 3 ? Int(args[2]) : 1);
             case "equals": return Values.AreEqual(args[0], args[1]);
             case "compare": return (BigInteger)Values.Compare(args[0], args[1]);
             case "mismatch": return Index(Values.FirstDifference(List(args[0]), List(args[1])));
             case "fill": Fill(List(args[0]), args[1]); return null;
-            case "copyOf": return args[0] is BitSet bits ? bits.Copy() : new List<object?>(List(args[0]));
+            case "copyOf": return Copy(args[0]);
             case "copyOfRange": return CopyOfRange(List(args[0]), Int(args[1]), Int(args[2]));
             case "sort": List(args[0]).Sort(Values.Compare); return null;
             case "bubbleSort": Sorting.BubbleSort(List(args[0]), step); return null;
@@ -41,6 +42,25 @@ public static class Builtins
             case "radixSort": Sorting.RadixSort(List(args[0]), step); return null;
             case "maxSubarray": return DynamicProgramming.MaxSubarray(List(args[0]), step);
             case "longestIncreasingSubsequence": return DynamicProgramming.LongestIncreasingSubsequence(List(args[0]), step);
+
+            // Collections
+            case "stack" or "queue" or "priorityQueue" or "set":
+                return NewCollection(function, args.Length == 0 ? [] : List(args[0]));
+            case "map": return new SortedDictionary<object, object?>(Values.Order);
+            case "push": ((Stack<object?>)args[0]!).Push(args[1]); return null;
+            case "enqueue": Enqueue(args[0]!, args[1]); return null;
+            case "pop" or "dequeue": return TakeNext(args[0]!);
+            case "peek": return PeekNext(args[0]!);
+            case "add": return ((SortedSet<object?>)args[0]!).Add(args[1]);
+            case "remove": return args[0] is SortedSet<object?> set ? set.Remove(args[1]) : Map(args[0]).Remove(args[1]!);
+            case "contains":
+                return args[0] is SortedSet<object?> searched
+                    ? searched.Contains(args[1])
+                    : List(args[0]).Exists(item => Values.AreEqual(item, args[1]));
+            case "containsKey": return Map(args[0]).ContainsKey(args[1]!);
+            case "keys": return Map(args[0]).Keys.ToList<object?>();
+            case "values": return Map(args[0]).Values.ToList();
+            case "toList": return Values.Items(args[0]);
 
             // Bitsets
             case "bitset": return new BitSet(args.Length == 0 ? 0 : BitIndex(args[0]));
@@ -168,6 +188,7 @@ public static class Builtins
     }
 
     private static List<object?> List(object? value) => (List<object?>)value!;
+    private static SortedDictionary<object, object?> Map(object? value) => (SortedDictionary<object, object?>)value!;
     private static string Text(object? value) => (string)value!;
     private static Graph GraphOf(object? value) => (Graph)value!;
     private static List<BigInteger> Ints(object? value) => [.. List(value).Select(Int)];
@@ -216,6 +237,72 @@ public static class Builtins
         var node = Int(value);
         var size = GraphOf(graph).Size;
         return node.Sign >= 0 && node < size ? (int)node : throw new RuntimeException(Messages.NoSuchNode(node, size));
+    }
+
+    // ---------- Collections ----------
+
+    private static int Count(object? value) => value switch
+    {
+        string text => text.Length,
+        List<object?> list => list.Count,
+        Stack<object?> stack => stack.Count,
+        Queue<object?> queue => queue.Count,
+        PriorityQueue<object?, object?> queue => queue.Count,
+        SortedSet<object?> set => set.Count,
+        BitSet bits => bits.Cardinality(),
+        _ => Map(value).Count
+    };
+
+    private static object NewCollection(string kind, List<object?> items) => kind switch
+    {
+        "stack" => new Stack<object?>(items),
+        "queue" => new Queue<object?>(items),
+        "set" => new SortedSet<object?>(items, Values.Order),
+        _ => new PriorityQueue<object?, object?>(items.Select(item => (item, item)), Values.Order)
+    };
+
+    private static object? Copy(object? value) => value switch
+    {
+        BitSet bits => bits.Copy(),
+        List<object?> list => new List<object?>(list),
+        Stack<object?> => NewCollection("stack", Values.Items(value)!),
+        Queue<object?> => NewCollection("queue", Values.Items(value)!),
+        SortedSet<object?> => NewCollection("set", Values.Items(value)!),
+        PriorityQueue<object?, object?> => NewCollection("priorityQueue", Values.Items(value)!),
+        _ => new SortedDictionary<object, object?>(Map(value), Values.Order)
+    };
+
+    private static void Enqueue(object queue, object? value)
+    {
+        if (queue is Queue<object?> simple) simple.Enqueue(value);
+        else ((PriorityQueue<object?, object?>)queue).Enqueue(value, value);
+    }
+
+    private static object? TakeNext(object collection)
+    {
+        RequireNotEmpty(collection);
+        return collection switch
+        {
+            Stack<object?> stack => stack.Pop(),
+            Queue<object?> queue => queue.Dequeue(),
+            _ => ((PriorityQueue<object?, object?>)collection).Dequeue()
+        };
+    }
+
+    private static object? PeekNext(object collection)
+    {
+        RequireNotEmpty(collection);
+        return collection switch
+        {
+            Stack<object?> stack => stack.Peek(),
+            Queue<object?> queue => queue.Peek(),
+            _ => ((PriorityQueue<object?, object?>)collection).Peek()
+        };
+    }
+
+    private static void RequireNotEmpty(object collection)
+    {
+        if (Count(collection) == 0) throw new RuntimeException(Messages.IsEmpty(collection is Stack<object?> ? "stack" : "queue"));
     }
 
     public static int BitIndex(object? value)

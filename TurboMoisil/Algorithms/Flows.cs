@@ -104,8 +104,7 @@ public static class Flows
     /// The largest flow, and the smallest cost for it. Capacities are in the order the edges were added.
     /// The cost of an edge is paid for each unit that passes through.
     /// </summary>
-    public static (BigInteger Flow, BigInteger Cost) MinCostMaxFlow(
-        Graph graph, List<BigInteger> capacities, int source, int sink, Action<string>? step)
+    public static (BigInteger Flow, BigInteger Cost) MinCostMaxFlow(Graph graph, List<BigInteger> capacities, int source, int sink, Action<string>? step)
     {
         RequireDifferentEnds(source, sink);
         if (!graph.IsDirected) throw new RuntimeException(Messages.NeedsDirected("minCostMaxFlow"));
@@ -203,9 +202,8 @@ public static class Flows
             var queue = new Queue<int>([start]);
             while (queue.TryDequeue(out var node))
             {
-                foreach (var right in neighbours[node])
+                foreach (var right in neighbours[node].Where(right => cameFrom[right] < 0))
                 {
-                    if (cameFrom[right] >= 0) continue;
                     cameFrom[right] = node;
                     if (partner[right] < 0) return right;
                     queue.Enqueue(partner[right]);

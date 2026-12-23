@@ -58,7 +58,11 @@ public static class Messages
 
     // Type errors
     public const string UseConcat = "Use concat() to join text with other values";
-    public const string UseEquals = "Use equals() to compare lists or bitsets";
+    public const string UseEquals = "Use equals() to compare lists, bitsets and other collections";
+    public const string UseCardinality = "A bitset has no length, use cardinality() to count the bits that are set";
+    public const string CannotSwapInMap = "swap does not work on the values of a map, because a key may be missing";
+    public const string NoBoolList =
+        "This would give a bool[], which does not exist: loop over the collection instead";
     public const string GraphsNotComparable = "Graphs cannot be compared";
     public const string UseBitSet = "Use bitset instead of bool[]";
     public const string DivisionByZero = "Division by zero";
@@ -74,7 +78,11 @@ public static class Messages
     public static string CannotInferType(string name, MoiType type) =>
         type is ArrayType
             ? $"The type of this list is not clear, write it: int[] {name} = ..."
-            : $"The type of null is not clear, write it: int? {name} = null";
+            : type is CollectionType collection
+                ? $"The type of this {collection.Kind} is not clear, write it: {collection.Kind}<int> {name} = ..."
+                : type is MapType
+                    ? $"The type of this map is not clear, write it: map<string, int> {name} = map()"
+                    : $"The type of null is not clear, write it: int? {name} = null";
     public static string SymbolHasNoValue(string name) => $"{name} is a symbol, so it cannot have a value";
 
     public static string UnknownName(string name) => $"Unknown variable {name}";
@@ -94,10 +102,18 @@ public static class Messages
     public static string SwapNeedsSameType(MoiType left, MoiType right) =>
         $"swap needs two values of the same type, but they are {left} and {right}";
 
-    public static string CannotIndex(MoiType type) => $"Only lists, strings and bitsets have elements, but this is {type}";
-    public static string CannotLoopOver(MoiType type) => $"for (x in ...) needs a list or a string, but this is {type}";
+    public static string CannotIndex(MoiType type) => $"Only lists, strings, bitsets and maps have elements, but this is {type}";
+    public static string CannotLoopOver(MoiType type) => $"for (x in ...) needs a list, a string, a set or a map, but this is {type}";
+    public static string MissingElementType(string kind) => kind == "map"
+        ? "Write the types of the keys and values, for example map<string, int>"
+        : $"Write the type of the elements, for example {kind}<int>";
+    public static string InvalidKey(MoiType type) =>
+        $"{type} cannot be in a set or be a key: only int, rational, double, string, bool and point can";
+    public static string NoPriority(MoiType type) =>
+        $"A priority queue cannot order values of type {type}: use numbers, strings, or lists of them";
+    public static string ExpectedKind(string kind, MoiType type) => $"Expected a {kind}, but this is {type}";
+    public static string ExpectedCollection(MoiType type) => $"Expected a collection, but this is {type}";
     public static string ExpectedList(MoiType type) => $"Expected a list, but this is {type}";
-    public static string ExpectedListOrBitSet(MoiType type) => $"Expected a list or a bitset, but this is {type}";
     public static string ExpectedNumber(string function, MoiType type) => $"{function} needs a number, but this is {type}";
     public static string CannotConvert(MoiType from, string to) => $"{from} cannot be converted to {to}";
 
@@ -160,6 +176,8 @@ public static class Messages
     public static string NeedsDirected(string function) => $"{function} needs a directed graph: digraph(n)";
     public static string NoSuchNode(BigInteger node, int size) =>
         $"Node {node} does not exist: the graph has {size} nodes, numbered from 0";
+
+    public static string IsEmpty(string kind) => $"The {kind} is empty";
 
     public static string NoSuchIndex(BigInteger index, int count) =>
         $"Index {index} does not exist: there are {count} elements, numbered from 0";

@@ -1,0 +1,44 @@
+// A stack remembers which brackets are still open
+function isBalanced(string text): bool {
+    stack<string> open = stack();
+    for (c in text) {
+        switch (c) {
+            case "(", "[" -> {
+                push(open, c);
+            }
+            case ")", "]" -> {
+                if (isEmpty(open)) {
+                    return false;
+                }
+                if (concat(pop(open), c) != (c == ")" ? "()" : "[]")) {
+                    return false;
+                }
+            }
+        }
+    }
+    return isEmpty(open);
+}
+
+function main(): void {
+    print(isBalanced("([])[]"), isBalanced("([)]"));
+
+    // Reading a missing key gives null, so ?? gives the first value
+    map<string, int> count = map();
+    for (word in ["ana", "are", "mere", "ana"]) {
+        count[word] = (count[word] ?? 0) + 1;
+    }
+    print(count);
+
+    // The smallest comes out first. Lists are compared from their first element.
+    priorityQueue<int[]> tasks = priorityQueue();
+    enqueue(tasks, [3, 100]);
+    enqueue(tasks, [1, 200]);
+    enqueue(tasks, [2, 300]);
+    while (!isEmpty(tasks)) {
+        print(dequeue(tasks));
+    }
+
+    var a = set([3, 1, 2, 3]);
+    var b = set([3, 4]);
+    print(a, a | b, a & b, a - b);
+}

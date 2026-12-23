@@ -28,6 +28,8 @@ public abstract record MoiType
         NamedType type => new SimpleType(type.Name),
         ListType type => new ArrayType(From(type.Element)),
         NullableType type => new OptionalType(From(type.Inner)),
+        GenericType { Name: "map" } type => new MapType(From(type.Arguments[0]), From(type.Arguments[1])),
+        GenericType type => new CollectionType(type.Name, From(type.Arguments[0])),
         _ => throw new ArgumentException($"Unknown type {node.GetType().Name}")
     };
 
@@ -37,10 +39,18 @@ public abstract record MoiType
     /// <summary>True for numbers that can be compared with &lt; and &gt;.</summary>
     public bool IsRealNumber => IsNumber && this != Complex;
 
+    /// <summary>True for values that can be in a set or be the key of a map: they have an order and never change.</summary>
+    public bool IsKey => IsRealNumber || this == String || this == Bool || this == Point || this == Unknown;
+
+    /// <summary>True for values that a priority queue can order. Lists are compared like words in a dictionary.</summary>
+    public bool HasPriority => IsRealNumber || this == String || this == Unknown || this is ArrayType { Element.HasPriority: true };
+
     public bool HasUnknown => this switch
     {
         ArrayType type => type.Element.HasUnknown,
         OptionalType type => type.Inner.HasUnknown,
+        CollectionType type => type.Element.HasUnknown,
+        MapType type => type.Key.HasUnknown || type.Value.HasUnknown,
         _ => this == Unknown
     };
 
@@ -56,8 +66,9 @@ public abstract record MoiType
         if (target == Expr) return IsNumber || this == Symbol;
         if (IsNumber && target.IsNumber) return Array.IndexOf(Numbers, this) <= Array.IndexOf(Numbers, target);
 
-        // Lists are shared, so an int[] is not a double[]: someone could store 2.5 in it
-        return this is ArrayType && Completes(target);
+        // Lists are shared, so an int[] is not a double[]: someone could store 2.5 in it.
+        // The same goes for the other collections.
+        return this is ArrayType or CollectionType or MapType && Completes(target);
     }
 
     // [] fits any list, and [[], []] fits any list of lists
@@ -65,6 +76,8 @@ public abstract record MoiType
     {
         (ArrayType own, ArrayType other) => own.Element.Completes(other.Element),
         (OptionalType own, OptionalType other) => own.Inner.Completes(other.Inner),
+        (CollectionType own, CollectionType other) => own.Kind == other.Kind && own.Element.Completes(other.Element),
+        (MapType own, MapType other) => own.Key.Completes(other.Key) && own.Value.Completes(other.Value),
         _ => this == target || this == Unknown
     };
 
@@ -80,6 +93,7 @@ public abstract record MoiType
         return (a.IsNumber || a.IsSymbolic) && (b.IsNumber || b.IsSymbolic) ? Expr : null;
     }
 
+    public MoiType WithNull => this is OptionalType ? this : new OptionalType(this);
     public MoiType WithoutNull => this is OptionalType optional ? optional.Inner : this;
 }
 
@@ -96,4 +110,15 @@ public sealed record ArrayType(MoiType Element) : MoiType
 public sealed record OptionalType(MoiType Inner) : MoiType
 {
     public override string ToString() => Inner == Unknown ? "null" : $"{Inner}?";
+}
+
+/// <param name="Kind">stack, queue, priorityQueue or set.</param>
+public sealed record CollectionType(string Kind, MoiType Element) : MoiType
+{
+    public override string ToString() => Element == Unknown ? $"an empty {Kind}" : $"{Kind}<{Element}>";
+}
+
+public sealed record MapType(MoiType Key, MoiType Value) : MoiType
+{
+    public override string ToString() => Key == Unknown ? "an empty map" : $"map<{Key}, {Value}>";
 }

@@ -49,7 +49,7 @@ public sealed partial class TypeChecker
 
     // ---------- Expressions ----------
 
-    // The expected type only helps lists and conditionals: double[] v = [1, 2];
+    // The expected type only helps lists, conditionals and new sets: double[] v = [1, 2];
     private MoiType CheckExpr(Expr expr, MoiType? expected = null) => expr switch
     {
         IntegerExpr => MoiType.Int,
@@ -59,7 +59,7 @@ public sealed partial class TypeChecker
         NullExpr => MoiType.Null,
         ListExpr e => CheckList(e, expected),
         NameExpr e => CheckName(e),
-        CallExpr e => CheckCall(e),
+        CallExpr e => CheckCall(e, expected),
         IndexExpr e => CheckIndex(e),
         UnaryExpr e => CheckUnary(e),
         BinaryExpr e => CheckBinary(e),
@@ -102,6 +102,11 @@ public sealed partial class TypeChecker
     private MoiType CheckIndex(IndexExpr e)
     {
         var target = CheckNotNull(e.Target);
+        if (target is MapType { HasUnknown: false } map)
+        {
+            Expect(e.Index, map.Key);
+            return map.Value.WithNull; // the key may be missing
+        }
         Expect(e.Index, MoiType.Int);
         return target switch
         {
@@ -112,10 +117,10 @@ public sealed partial class TypeChecker
         };
     }
 
-    private MoiType CheckCall(CallExpr call)
+    private MoiType CheckCall(CallExpr call, MoiType? expected)
     {
         // Functions of the program come first, so any built-in one can be rewritten
-        if (!_functions.TryGetValue(call.Function, out var function)) return CheckBuiltin(call);
+        if (!_functions.TryGetValue(call.Function, out var function)) return CheckBuiltin(call, expected);
 
         if (call.Arguments.Count != function.Parameters.Count)
         {
@@ -177,12 +182,14 @@ public sealed partial class TypeChecker
         var result = e.Operator.Type switch
         {
             TokenType.Plus => AddType(left, right, e),
-            TokenType.Minus or TokenType.Star => ArithmeticType(left, right),
             TokenType.StarStar => PowerType(left, right),
             TokenType.Less or TokenType.LessEqual or TokenType.Greater or TokenType.GreaterEqual =>
                 left.IsRealNumber && right.IsRealNumber ? MoiType.Bool : null,
             TokenType.Ampersand or TokenType.Pipe or TokenType.Caret
                 when left == MoiType.BitSet && right == MoiType.BitSet => left,
+            TokenType.Ampersand or TokenType.Pipe or TokenType.Caret when IsSet(left) && IsSet(right) => MoiType.Common(left, right),
+            TokenType.Minus when IsSet(left) && IsSet(right) => MoiType.Common(left, right),
+            TokenType.Minus or TokenType.Star => ArithmeticType(left, right),
             // % & | ^ << >>
             _ => left == MoiType.Int && right == MoiType.Int ? MoiType.Int : null
         };
@@ -190,6 +197,8 @@ public sealed partial class TypeChecker
         if (e.Operator.Type == TokenType.Percent) RequireNotZero(e.Right);
         return result;
     }
+
+    private static bool IsSet(MoiType type) => type is CollectionType { Kind: "set" };
 
     private static MoiType? AddType(MoiType left, MoiType right, BinaryExpr e)
     {
@@ -238,17 +247,15 @@ public sealed partial class TypeChecker
         if (left == MoiType.Null && right is not OptionalType) throw Error(position, Messages.NeverNull(right));
         if (right == MoiType.Null && left is not OptionalType) throw Error(position, Messages.NeverNull(left));
         if (left == MoiType.Null || right == MoiType.Null) return;
-        if (left.WithoutNull is ArrayType && right.WithoutNull is ArrayType) throw Error(position, Messages.UseEquals);
+        if (IsCollection(left.WithoutNull) && IsCollection(right.WithoutNull)) throw Error(position, Messages.UseEquals);
         if (left.WithoutNull == MoiType.Graph && right.WithoutNull == MoiType.Graph)
         {
             throw Error(position, Messages.GraphsNotComparable);
         }
-        if (left.WithoutNull == MoiType.BitSet && right.WithoutNull == MoiType.BitSet)
-        {
-            throw Error(position, Messages.UseEquals);
-        }
         if (MoiType.Common(left, right) is null) throw Error(position, Messages.NotComparable(left, right));
     }
+
+    private static bool IsCollection(MoiType type) => type is ArrayType or CollectionType or MapType || type == MoiType.BitSet;
 
     private static void RequireNotZero(Expr divisor)
     {

@@ -170,11 +170,12 @@ public sealed class Interpreter
 
     private Signal ExecuteForEach(ForEachStmt s)
     {
-        // Loop over a copy, so that the body can change the list safely
+        // Loop over a copy, so that the body can change the collection safely
         object?[] items = Evaluate(s.Source) switch
         {
             string text => [.. text.Select(character => character.ToString())],
-            var list => [.. (List<object?>)list!]
+            SortedDictionary<object, object?> map => [.. map.Keys],
+            var collection => [.. Values.Items(collection)!]
         };
         foreach (var item in items)
         {
@@ -188,21 +189,26 @@ public sealed class Interpreter
 
     // ---------- Places that can change ----------
 
-    // A variable, or an element of a list or bitset. The container and index are evaluated only once.
-    private readonly record struct Place(string? Name, object? Container, int Index);
+    // A variable, or an element of a list, bitset or map. The container and index are evaluated only once.
+    private readonly record struct Place(string? Name, object? Container, int Index, object? Key = null);
 
     private Place FindPlace(Expr target)
     {
         if (target is NameExpr name) return new Place(name.Name, null, 0);
         var index = (IndexExpr)target;
         var container = Evaluate(index.Target)!;
-        return new Place(null, container, FindIndex(container, index.Index));
+        return FindElement(container, index.Index);
     }
+
+    private Place FindElement(object container, Expr position) => container is SortedDictionary<object, object?>
+        ? new Place(null, container, 0, Evaluate(position))
+        : new Place(null, container, FindIndex(container, position));
 
     private object? Read(Place place) => place.Container switch
     {
         null => _variables[place.Name!],
         List<object?> list => list[place.Index],
+        SortedDictionary<object, object?> map => map.GetValueOrDefault(place.Key!),
         var bits => ((BitSet)bits)[place.Index]
     };
 
@@ -212,6 +218,7 @@ public sealed class Interpreter
         {
             case null: _variables[place.Name!] = value; break;
             case List<object?> list: list[place.Index] = value; break;
+            case SortedDictionary<object, object?> map: map[place.Key!] = value; break;
             case BitSet bits: bits[place.Index] = (bool)value!; break;
         }
     }
@@ -260,8 +267,9 @@ public sealed class Interpreter
 
             case IndexExpr e:
                 var container = Evaluate(e.Target)!;
-                var index = FindIndex(container, e.Index);
-                return container is string text ? text[index].ToString() : Read(new Place(null, container, index));
+                return container is string text
+                    ? text[FindIndex(container, e.Index)].ToString()
+                    : Read(FindElement(container, e.Index));
 
             case UnaryExpr e:
                 var operand = Evaluate(e.Operand)!;

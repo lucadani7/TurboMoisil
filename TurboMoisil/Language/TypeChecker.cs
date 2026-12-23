@@ -46,11 +46,12 @@ public sealed partial class TypeChecker
     private void CheckFunction(FunctionNode function)
     {
         _function = function;
+        Resolve(function.ResultType);
         _state = FlowState.Start;
         _scopes.Push([]);
         foreach (var parameter in function.Parameters)
         {
-            var variable = Declare(parameter.Name, MoiType.From(parameter.Type), parameter.Line, parameter.Column);
+            var variable = Declare(parameter.Name, Resolve(parameter.Type), parameter.Line, parameter.Column);
             _state = _state.Assign(variable, notNull: false);
         }
         CheckBlock(function.Body);
@@ -60,6 +61,33 @@ public sealed partial class TypeChecker
         {
             throw Error(function.Line, function.Column, Messages.MissingReturn(function.Name, function.ResultType));
         }
+    }
+
+    // Also checks that sets, maps and priority queues contain something they can order
+    private static MoiType Resolve(TypeNode node)
+    {
+        switch (node)
+        {
+            case ListType list:
+                Resolve(list.Element);
+                break;
+            case NullableType nullable:
+                Resolve(nullable.Inner);
+                break;
+            case GenericType generic:
+                var types = generic.Arguments.Select(Resolve).ToList();
+                var place = generic.Arguments[0];
+                if (generic.Name is "set" or "map" && !types[0].IsKey)
+                {
+                    throw Error(place.Line, place.Column, Messages.InvalidKey(types[0]));
+                }
+                if (generic.Name == "priorityQueue" && !types[0].HasPriority)
+                {
+                    throw Error(place.Line, place.Column, Messages.NoPriority(types[0]));
+                }
+                break;
+        }
+        return MoiType.From(node);
     }
 
     // ---------- Variables ----------
@@ -128,7 +156,7 @@ public sealed partial class TypeChecker
             return;
         }
 
-        var declared = MoiType.From(s.Type);
+        var declared = Resolve(s.Type);
         if (declared == MoiType.Symbol)
         {
             if (s.Value is not null) throw Error(s.Value, Messages.SymbolHasNoValue(s.Name));
@@ -183,12 +211,19 @@ public sealed partial class TypeChecker
 
         var index = (IndexExpr)target; // the parser allows nothing else
         var type = CheckExpr(index);
-        if (CheckExpr(index.Target) == MoiType.String) throw Error(index, Messages.StringsCannotChange);
-        return type;
+        var container = CheckExpr(index.Target);
+        if (container == MoiType.String) throw Error(index, Messages.StringsCannotChange);
+
+        // Reading a missing key gives null, but only real values can be stored
+        return container is MapType map ? map.Value : type;
     }
 
     private void CheckSwap(SwapStmt s)
     {
+        foreach (var target in new[] { s.Left, s.Right })
+        {
+            if (target is IndexExpr index && CheckExpr(index.Target) is MapType) throw Error(target, Messages.CannotSwapInMap);
+        }
         var left = CheckTarget(s.Left);
         var right = CheckTarget(s.Right);
         var leftNow = CheckExpr(s.Left);
@@ -276,6 +311,8 @@ public sealed partial class TypeChecker
         var element = CheckNotNull(s.Source) switch
         {
             ArrayType { HasUnknown: false } list => list.Element,
+            CollectionType { Kind: "set", HasUnknown: false } set => set.Element,
+            MapType { HasUnknown: false } map => map.Key,
             var type when type == MoiType.String => MoiType.String,
             var type => throw Error(s.Source, Messages.CannotLoopOver(type))
         };

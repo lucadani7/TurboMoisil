@@ -6,19 +6,39 @@ namespace TurboMoisil.Runtime;
 
 /// <summary>
 /// Values are plain objects: BigInteger, Rational, double, Complex, bool, string,
-/// List&lt;object?&gt;, BitSet, Graph, Point, or null.
+/// List&lt;object?&gt;, BitSet, Graph, Point, or null. Other collections are those of .NET,
+/// with the order given by Compare.
 /// </summary>
 public static class Values
 {
+    public static readonly IComparer<object?> Order = Comparer<object?>.Create(Compare);
+
     public static string Format(object? value) => value switch
     {
         null => "null",
         bool b => b ? "true" : "false",
         double d => FormatDouble(d),
         Complex c => FormatComplex(c),
-        List<object?> list => $"[{string.Join(", ", list.Select(FormatElement))}]",
+        SortedSet<object?> set => $"{{{string.Join(", ", set.Select(FormatElement))}}}",
+        SortedDictionary<object, object?> map =>
+            $"{{{string.Join(", ", map.Select(pair => $"{FormatElement(pair.Key)}: {FormatElement(pair.Value)}"))}}}",
+        _ when Items(value) is { } items => $"[{string.Join(", ", items.Select(FormatElement))}]",
         IFormattable number => number.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString()!
+    };
+
+    /// <summary>
+    /// The elements of a collection, or null for other values. A stack goes from bottom to top,
+    /// a queue starts with the next one out, and sets and priority queues are in order.
+    /// </summary>
+    public static List<object?>? Items(object? value) => value switch
+    {
+        List<object?> list => list,
+        Stack<object?> stack => [.. stack.Reverse()],
+        Queue<object?> queue => [.. queue],
+        PriorityQueue<object?, object?> queue => [.. queue.UnorderedItems.Select(item => item.Element).Order(Order)],
+        SortedSet<object?> set => [.. set],
+        _ => null
     };
 
     // Inside a list, quotes show where each text ends
@@ -46,8 +66,10 @@ public static class Values
         {
             case (null, _) or (_, null):
                 return a is null && b is null;
-            case (List<object?> x, List<object?> y):
-                return x.Count == y.Count && FirstDifference(x, y) is null;
+            case (SortedDictionary<object, object?> x, SortedDictionary<object, object?> y):
+                return AreEqual(x.Keys.ToList<object?>(), y.Keys.ToList<object?>()) && AreEqual(x.Values.ToList(), y.Values.ToList());
+            case var _ when Items(a) is { } x && Items(b) is { } y:
+                return FirstDifference(x, y) is null;
             case (BitSet x, BitSet y):
                 return x.HasSameBits(y);
             case (bool or string or Point or Graph, _): // graphs are equal only to themselves
@@ -69,10 +91,14 @@ public static class Values
         return a.Count == b.Count ? null : shorter;
     }
 
-    /// <summary>Compares real numbers, strings, or lists of them.</summary>
+    /// <summary>Compares real numbers, strings, bools, points, or lists of them.</summary>
     public static int Compare(object? a, object? b)
     {
         if (a is string s && b is string t) return Math.Sign(string.CompareOrdinal(s, t));
+        // Null comes first. SortedSet also compares with null when a set is empty.
+        if (a is null || b is null) return (a is null ? 0 : 1) - (b is null ? 0 : 1);
+        if (a is bool p && b is bool q) return p.CompareTo(q);
+        if (a is Point from && b is Point to) return from.CompareTo(to);
         if (a is List<object?> x && b is List<object?> y)
         {
             // Like words in a dictionary: the first difference decides
@@ -80,7 +106,7 @@ public static class Values
                 ? Compare(x[i], y[i])
                 : x.Count.CompareTo(y.Count);
         }
-        return Arithmetic.Widen(a!, b!) switch
+        return Arithmetic.Widen(a, b) switch
         {
             (BigInteger left, BigInteger right) => left.CompareTo(right),
             (Rational left, Rational right) => left.CompareTo(right),
