@@ -122,6 +122,18 @@ public class ExampleTests
         6*sqrt(2)
         2/(x**2 - 1)
         """)]
+    [InlineData("trigonometry",
+        """
+        [(pi/2 + 2*k*pi, for k in Z)]
+        [(-pi/3 + 2*k*pi, for k in Z), (pi/3 + 2*k*pi, for k in Z)]
+        [pi/2, 5*pi/2]
+        [pi/6, pi/2, 5*pi/6, 3*pi/2]
+        [2]
+        pi/2 5*pi/2
+        pi/6 pi/2 pi/4 sqrt(-x**2 + 1), for x ≥ -1, x ≤ 1
+        1/(x**2 + 1)
+        [(2*k*pi, for k in Z), (pi/2 + 2*k*pi, for k in Z)]
+        """)]
     [InlineData("trees",
         """
         2

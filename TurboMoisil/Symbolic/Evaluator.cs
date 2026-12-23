@@ -120,6 +120,18 @@ public static class Evaluator
                 IsReal &= argument.Sign > 0;
                 return IsReal ? Log(argument) : null;
             }
+            switch (name)
+            {
+                case "arctan":
+                    return ArcTan(argument);
+                case "arcsin" or "arccos":
+                    // arcsin(x) = arctan(x / sqrt(1 - x**2))
+                    var side = (_one << bits) - argument * argument;
+                    IsReal &= side.Sign >= 0;
+                    if (side.Sign <= 0) return null;
+                    var arcSin = ArcTan((argument << bits) / Radicals.SquareRoot(side));
+                    return name == "arcsin" ? arcSin : Pi() / 2 - arcSin;
+            }
             var (sin, cos) = SinAndCos(argument);
             return name switch
             {
@@ -194,6 +206,26 @@ public static class Evaluator
 
         // Machin: pi = 16 * atan(1/5) - 4 * atan(1/239)
         private BigInteger Pi() => 16 * ArcTanOfInverse(5) - 4 * ArcTanOfInverse(239);
+
+        // arctan(x) = x - x**3/3 + x**5/5 - ..., after x is made small
+        private BigInteger ArcTan(BigInteger x)
+        {
+            if (x.Sign < 0) return -ArcTan(-x);
+            if (x > _one) return Pi() / 2 - ArcTan((_one << bits) / x);
+            const int halvings = 4;
+            for (var i = 0; i < halvings; i++)
+            {
+                // tan(a/2) = tan(a) / (1 + sqrt(1 + tan(a)**2))
+                x = (x << bits) / (_one + Radicals.SquareRoot((_one << bits) + x * x));
+            }
+            var (sum, power, square) = (x, x, x * x >> bits);
+            for (var i = 3; !power.IsZero; i += 2)
+            {
+                power = power * square >> bits;
+                sum += i % 4 == 3 ? -power / i : power / i;
+            }
+            return sum << halvings;
+        }
 
         private BigInteger ArcTanOfInverse(int n)
         {

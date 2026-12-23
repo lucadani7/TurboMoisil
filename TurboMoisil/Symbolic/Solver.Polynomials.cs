@@ -13,7 +13,7 @@ internal sealed partial class Solver
         while (coefficients.Count > 1 && Simplifier.IsZero(coefficients[^1]) == true) coefficients = coefficients[..^1];
         if (coefficients.Count == 1) return Find(coefficients[0]);
 
-        if (coefficients.Exists(coefficient => coefficient.HasDecimals)) return SolveWithDecimals(coefficients);
+        if (coefficients.Exists(coefficient => coefficient.HasDecimals) && !coefficients.Exists(coefficient => coefficient.HasSymbols)) return SolveWithDecimals(coefficients);
 
         // x**3 - 4*x is x * (x**2 - 4)
         var solutions = new List<Formula>();
@@ -160,7 +160,7 @@ internal sealed partial class Solver
             _step?.Invoke(Steps.NoRealSolutions(formula));
             return [];
         }
-        throw new RuntimeException(Messages.NoExactSolution(formula.ToString(), _symbol.Name));
+        throw new RuntimeException(Messages.NoExactSolution(formula.ToString()));
     }
 
     // x**4 - 5*x**2 + 4 is y**2 - 5*y + 4 with y = x**2. Null if this does not help.

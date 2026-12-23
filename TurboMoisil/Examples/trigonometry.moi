@@ -1,0 +1,23 @@
+function main(): void {
+    symbol x;
+
+    // All solutions, where k is any whole number
+    print(solve(sin(x), 1, x, R));
+    print(solve(cos(x), div(1, 2), x, R));
+
+    // Only the solutions between two numbers, including them
+    print(solve(sin(x), 1, x, 0, 4 * pi));
+    print(solve(sin(2 * x), cos(x), x, 0, 2 * pi));
+    print(solve(x ** 2, 4, x, 0, 10));
+
+    // k is a symbol too
+    symbol k;
+    var solution = solve(sin(x), 1, x, R)[0];
+    print(substitute(solution, k, 0), substitute(solution, k, 1));
+
+    print(arcsin(div(1, 2)), arccos(0), arctan(1), sin(arccos(x)));
+    print(diff(arctan(x), x));
+
+    showSteps();
+    print(solve(sin(x) + cos(x), 1, x, R));
+}

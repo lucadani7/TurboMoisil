@@ -53,12 +53,14 @@ public sealed class Number(object value) : Formula
     protected override string BuildKey() => Values.Format(Value);
 }
 
-public sealed class Symbol(string name) : Formula
+/// <summary>A name without a value. Symbols stand for real numbers, except k from pi/2 + 2*k*pi, which is a whole number.</summary>
+public sealed class Symbol(string name, bool isInteger = false) : Formula
 {
     public string Name { get; } = name;
+    public bool IsInteger { get; } = isInteger;
 
     public override IEnumerable<Formula> Parts => [];
-    protected override string BuildKey() => $"${Name}";
+    protected override string BuildKey() => IsInteger ? $"${Name}:Z" : $"${Name}";
 }
 
 public sealed class Constant : Formula
@@ -93,7 +95,7 @@ public sealed class Power(Formula @base, Formula exponent) : Formula
     protected override string BuildKey() => $"(^ {Base.Key} {Exponent.Key})";
 }
 
-/// <summary>ln, sin, cos or tan. Use Functions.Apply to build one. The function exp(x) is the power e**x.</summary>
+/// <summary>ln, sin, cos, tan, arcsin, arccos or arctan. Use Functions.Apply to build one. The function exp(x) is the power e**x.</summary>
 public sealed class FunctionCall(string name, Formula argument) : Formula
 {
     public string Name { get; } = name;

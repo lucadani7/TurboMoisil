@@ -143,16 +143,22 @@ public static class Messages
 
     public const string TooHardToFactor = "This polynomial has too many possible factors";
     public const string SolveNeedsSet =
-        "Write the set of numbers: solve(f, x, R) for real solutions, or N, Z, Q or C for the others";
+        "Write the set of numbers, solve(f, x, R), where the set is N, Z, Q, R or C, or the ends of an interval: solve(f, x, 0, 10)";
     public const string ComplexNeedsPolynomial = "Only equations with polynomials and fractions can be solved in C";
 
     public static string DegreeTooLarge(int max) => $"Only polynomials of degree at most {max} can be split into factors";
     public static string NotPolynomial(string formula, string symbol) => $"{formula} is not a polynomial in {symbol}";
     public static string EveryValueIsSolution(string symbol) => $"Every {symbol} is a solution";
-    public static string InfinitelyMany(string equation) => $"{equation} has infinitely many solutions, so they cannot be listed";
+    public const string TooManyTurns = "The conditions of this equation are too complicated";
+
+    public static string TooManySolutions(int max) => $"There are more than {max} solutions in this interval";
+    public static string CannotDecideInterval(string value) => $"It is not clear which values of {value} are in the interval";
+    public static string EndNotReal(string value) => $"The ends of an interval must be real numbers, not {value}";
+    public static string IntervalBackwards(string from, string to) => $"The interval starts at {from}, so it cannot end at {to}";
     public static string CannotSolve(string formula) => $"I do not know how to solve {formula} = 0";
-    public static string NoExactSolution(string formula, string symbol) =>
-        $"The solutions of {formula} = 0 cannot be written simply: use a double, like 1.0*{symbol}, for approximate ones";
+    public static string ArcOutside(string name, string value) => $"{name} works only for numbers between -1 and 1, not for {value}";
+    public static string NoExactSolution(string formula) =>
+        $"The solutions of {formula} = 0 cannot be written simply: for approximate ones, write a number as a double, like 1.0";
     public static string DecimalsNeedReal(string set) => $"With double numbers the solutions are approximate, so use R or C, not {set}";
     public static string CannotDecideSet(string value, string set) => $"It is not clear whether {value} is in {set}";
 

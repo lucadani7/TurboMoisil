@@ -200,6 +200,12 @@ internal static class Steps
     public static string RaiseBothSides(Formula left, Formula right, Formula power, Formula equation) =>
         $"raise both sides of {left} = {right} to the power {power}: {equation} = 0";
     public static string BetweenMinusOneAndOne(Formula formula) => $"{formula} is between -1 and 1, so there is no solution here";
+    public static string Angles(Formula angle, IEnumerable<Formula> values) =>
+        string.Join(" or ", values.Select(value => $"{angle} = {value}"));
+    public static string DivideByCosine(Formula cosine, int degree, Formula equation) =>
+        $"divide by {cosine}{(degree == 1 ? "" : $"**{degree}")}: {equation} = 0";
+    public static string AuxiliaryAngle(Formula size, Formula sine, Formula value) => $"divide by {size}: {sine} = {value}";
+    public static string HalfAngle(Formula tangent, Formula equation) => $"write everything with {tangent}: {equation} = 0";
     public static string Excluded(Formula symbol, Formula value, string condition) => $"{symbol} = {value} is not good, because the equation needs {condition}";
     public static string DoesNotCheck(Formula symbol, Formula value) => $"{symbol} = {value} does not check in the first equation";
     public static string NotInSet(Formula symbol, Formula value, string set) => $"{symbol} = {value} is not in {set}";

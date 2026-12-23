@@ -4,7 +4,7 @@ using TurboMoisil.Runtime;
 
 namespace TurboMoisil.Symbolic;
 
-/// <summary>Builds ln, sin, cos and tan, and finds their exact values: sin(pi/6) is 1/2, and ln(8) is 3*ln(2).</summary>
+/// <summary>Builds ln, the functions of trigonometry and their inverses, and finds their exact values: sin(pi/6) is 1/2, and ln(8) is 3*ln(2).</summary>
 public static class Functions
 {
     public static Formula Apply(string name, Formula argument)
@@ -16,6 +16,9 @@ public static class Functions
             "sin" => Sin(argument),
             "cos" => Cos(argument),
             "tan" => Tan(argument),
+            "arcsin" => ArcSin(argument),
+            "arccos" => ArcCos(argument),
+            "arctan" => ArcTan(argument),
             _ => throw new ArgumentException($"Unknown function {name}")
         };
     }
@@ -87,6 +90,9 @@ public static class Functions
 
     private static Formula Sin(Formula argument)
     {
+        argument = WithoutTurns(argument, 2);
+        if (InnerInverse(argument) is var (inverse, value)) return SinOfInverse(inverse, value);
+        if (IsWholeTurn(argument)) return Number.Zero;
         var (turns, rest) = SplitPi(argument);
         if (rest is null) return SinOfPi(turns);
         if (turns.Denominator > 2) return Odd("sin", argument);
@@ -102,6 +108,8 @@ public static class Functions
     // cos(x) is sin(x + pi/2)
     private static Formula Cos(Formula argument)
     {
+        argument = WithoutTurns(argument, 2);
+        if (InnerInverse(argument) is var (inverse, value)) return CosOfInverse(inverse, value);
         var (turns, rest) = SplitPi(argument);
         if (rest is null) return SinOfPi(turns + new Rational(1, 2));
         if (turns.Denominator > 2) return Even("cos", argument);
@@ -116,12 +124,94 @@ public static class Functions
 
     private static Formula Tan(Formula argument)
     {
+        argument = WithoutTurns(argument, 1);
+        if (InnerInverse(argument) is var (inverse, value))
+        {
+            return inverse == "arctan" ? value : Algebra.Divide(SinOfInverse(inverse, value), CosOfInverse(inverse, value));
+        }
         var (turns, rest) = SplitPi(argument);
         if (rest is not null) return Odd("tan", turns.Denominator.IsOne ? rest : argument);
 
         var (sin, cos) = (SinOfPi(turns), SinOfPi(turns + new Rational(1, 2)));
         return cos is Number { IsZero: true } ? throw new RuntimeException(Messages.TanUndefined(argument.ToString())) : Algebra.Divide(sin, cos);
     }
+
+    // sin(x + 2*k*pi) is sin(x), when k is a whole number
+    private static Formula WithoutTurns(Formula argument, int size)
+    {
+        if (!argument.Contains(part => part is Symbol { IsInteger: true })) return argument;
+        return Algebra.Add([.. Algebra.TermsOf(argument).Where(term => !(IsWholeTurn(term)
+            && (Algebra.SplitCoefficient(term).Coefficient.Integer!.Value % size).IsZero))]);
+    }
+
+    // 3*k*pi
+    private static bool IsWholeTurn(Formula term) => term is Product { Coefficient.Integer: not null, Factors: [Constant { Name: "pi" }, Symbol { IsInteger: true }] };
+
+    // ---------- Inverse functions ----------
+
+    private static (string Name, Formula Value)? InnerInverse(Formula argument) =>
+        argument is FunctionCall { Name: "arcsin" or "arccos" or "arctan" } call ? (call.Name, call.Argument) : null;
+
+    private static Formula SinOfInverse(string inverse, Formula value) => inverse switch
+    {
+        "arcsin" => value,
+        "arccos" => OtherSide(value),
+        _ => Algebra.Divide(value, Hypotenuse(value))
+    };
+
+    private static Formula CosOfInverse(string inverse, Formula value) => inverse switch
+    {
+        "arcsin" => OtherSide(value),
+        "arccos" => value,
+        _ => Algebra.Divide(Number.One, Hypotenuse(value))
+    };
+
+    // Pythagoras, in a right triangle: sqrt(1 - x**2) and sqrt(1 + x**2)
+    private static Formula OtherSide(Formula value) =>
+        Algebra.SquareRoot(Simplifier.Expand(Algebra.Subtract(Number.One, Algebra.Multiply(value, value))));
+    private static Formula Hypotenuse(Formula value) =>
+        Algebra.SquareRoot(Simplifier.Expand(Algebra.Add(Number.One, Algebra.Multiply(value, value))));
+
+    private static Formula ArcSin(Formula value)
+    {
+        RequireBetweenMinusOneAndOne("arcsin", value);
+        if (StartsWithMinus(value)) return Algebra.Negate(ArcSin(Algebra.Negate(value)));
+        for (var i = 0; i <= 6; i++)
+        {
+            if (SinOfAcute(new Rational(i, 12)).Equals(value)) return OfPi(new Rational(i, 12));
+        }
+        return new FunctionCall("arcsin", value);
+    }
+
+    // arccos(-x) is pi - arccos(x)
+    private static Formula ArcCos(Formula value)
+    {
+        RequireBetweenMinusOneAndOne("arccos", value);
+        if (StartsWithMinus(value)) return Algebra.Subtract(Constant.Pi, ArcCos(Algebra.Negate(value)));
+        return ArcSin(value) is FunctionCall
+            ? new FunctionCall("arccos", value)
+            : Algebra.Subtract(OfPi(new Rational(1, 2)), ArcSin(value));
+    }
+
+    private static Formula ArcTan(Formula value)
+    {
+        if (StartsWithMinus(value)) return Algebra.Negate(ArcTan(Algebra.Negate(value)));
+        for (var i = 0; i < 6; i++)
+        {
+            if (Tan(OfPi(new Rational(i, 12))).Equals(value)) return OfPi(new Rational(i, 12));
+        }
+        return new FunctionCall("arctan", value);
+    }
+
+    private static void RequireBetweenMinusOneAndOne(string name, Formula value)
+    {
+        if (value.HasSymbols) return;
+        var isOutside = value.HasImaginaryUnit || Evaluator.Sign(Algebra.Subtract(value, Number.One)) > 0
+            || Evaluator.Sign(Algebra.Add(value, Number.One)) < 0;
+        if (isOutside) throw new RuntimeException(Messages.ArcOutside(name, value.ToString()));
+    }
+
+    // ---------- Angles ----------
 
     // Splits x + pi/2 into 1/2 and x. A multiple of pi has no rest.
     private static (Rational Turns, Formula? Other) SplitPi(Formula argument)

@@ -108,14 +108,29 @@ public sealed class Expression
     // ---------- Polynomials and equations ----------
 
     /// <summary>The solutions of this = other.</summary>
-    public List<Expression> Solve(Expression other, Expression symbol, NumberSet set, Action<string>? step)
+    public List<Expression> Solve(
+        Expression other, Expression symbol, NumberSet set, (Expression From, Expression To)? interval, Action<string>? step)
     {
         var unknown = (Symbol)symbol.Formula;
         var equation = this - other;
         if (other.Formula is not Number { IsZero: true }) step?.Invoke(Steps.MoveToLeft(equation.Formula));
-        var (solutions, conditions) = Solver.Solve(equation.Formula, equation._conditions, unknown, set, step);
+        var (solutions, conditions) = Solver.Solve(equation.Formula, equation._conditions, unknown, set, Ends(interval), step);
         return solutions.ConvertAll(solution => new Expression(solution,
             conditions.Concat(equation._conditions.SelectMany(condition => condition.Substitute(unknown.Name, solution)))));
+    }
+
+    private static (Formula From, Formula To)? Ends((Expression From, Expression To)? interval)
+    {
+        if (interval is not var (from, to)) return null;
+        foreach (var end in new[] { from.Formula, to.Formula })
+        {
+            if (end.HasSymbols || end.HasImaginaryUnit) throw new RuntimeException(Messages.EndNotReal(end.ToString()));
+        }
+        if (Evaluator.Sign(Algebra.Subtract(to.Formula, from.Formula)) < 0)
+        {
+            throw new RuntimeException(Messages.IntervalBackwards(from.ToString(), to.ToString()));
+        }
+        return (from.Formula, to.Formula);
     }
 
     public Expression Factor() => new(Univariate.Factor(Formula), _conditions);
@@ -193,7 +208,8 @@ public sealed class Expression
     public override string ToString()
     {
         var visible = Condition.Of(Formula).ToList();
-        var hidden = _conditions.Where(condition => _added.Contains(condition) || !visible.Exists(other => Covers(other, condition))).ToList();
+        var hidden = _conditions.Where(condition => condition.Relation == Relation.Integer || _added.Contains(condition) || !visible.Exists(other => Covers(other, condition)))
+            .OrderBy(condition => condition.Relation != Relation.Integer).ToList();
         return hidden.Count == 0 ? Formula.ToString() : $"{Formula}, for {string.Join(", ", hidden)}";
     }
 
@@ -205,6 +221,6 @@ public sealed class Expression
     }
 
     private static bool Covers(Condition visible, Condition condition) => condition.Relation == Relation.NotZero
-        ? Simplifier.HasFactor(visible.Formula, condition.Formula)
+        ? visible.Relation != Relation.Integer && Simplifier.HasFactor(visible.Formula, condition.Formula)
         : visible.Equals(condition);
 }

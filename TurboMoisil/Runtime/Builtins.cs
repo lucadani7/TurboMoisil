@@ -104,7 +104,8 @@ public static class Builtins
             case "complex" when args.Length == 2: return new Complex((double)args[0]!, (double)args[1]!);
             case "int" or "rational" or "double" or "complex" or "expr": return Arithmetic.Convert(args[0]!, function);
 
-            case "exp" or "ln" or "sin" or "cos" or "tan": return Arithmetic.Function(function, args[0]!);
+            case "exp" or "ln" or "sin" or "cos" or "tan" or "arcsin" or "arccos" or "arctan":
+                return Arithmetic.Function(function, args[0]!);
             case "log": return Arithmetic.Logarithm(args[0]!, args[1]!);
 
             // Formulas
@@ -113,8 +114,11 @@ public static class Builtins
                 if (times.Sign < 0 || times > MaxDerivatives) throw new RuntimeException(Messages.MustBeBetween("times", 0, MaxDerivatives));
                 return FormulaOf(args[0]).Differentiate(FormulaOf(args[1]), (int)times, step);
             case "solve":
-                var other = args.Length == 4 ? FormulaOf(args[1]) : Expression.From(BigInteger.Zero);
-                return ToFormulas(FormulaOf(args[0]).Solve(other, FormulaOf(args[^2]), (NumberSet)args[^1]!, step));
+                var numbers = args[^1] as NumberSet;
+                var unknown = args.Length - (numbers is null ? 3 : 2);
+                var other = unknown == 2 ? FormulaOf(args[1]) : Expression.From(BigInteger.Zero);
+                (Expression, Expression)? interval = numbers is null ? (FormulaOf(args[^2]), FormulaOf(args[^1])) : null;
+                return ToFormulas(FormulaOf(args[0]).Solve(other, FormulaOf(args[unknown]), numbers ?? NumberSet.Real, interval, step));
             case "factor": return FormulaOf(args[0]).Factor();
             case "degree": return (BigInteger)FormulaOf(args[0]).Coefficients(FormulaOf(args[1])).Count - 1;
             case "coefficients": return ToFormulas(FormulaOf(args[0]).Coefficients(FormulaOf(args[1])));

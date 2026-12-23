@@ -31,7 +31,9 @@ internal static class Rewriter
 
     private static Formula UnifyTrigonometry(FunctionCall call)
     {
-        if (call.Name == "ln") return call;
+        // arccos(x) is pi/2 - arcsin(x)
+        if (call.Name == "arccos") return Algebra.Subtract(Algebra.Multiply(Number.Half, Constant.Pi), Functions.Apply("arcsin", call.Argument));
+        if (call.Name is not ("sin" or "cos" or "tan")) return call;
         var (sin, cos) = SinAndCos(Simplifier.Expand(Simplifier.ToOneFraction(call.Argument)));
         return call.Name switch
         {

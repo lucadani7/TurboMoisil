@@ -3,9 +3,9 @@ using TurboMoisil.Runtime;
 
 namespace TurboMoisil.Symbolic;
 
-public enum Relation { NotZero, Positive, NotNegative }
+public enum Relation { NotZero, Positive, NotNegative, Integer }
 
-/// <summary>What a formula needs to make sense: something must be different from 0, positive, or at least 0.</summary>
+/// <summary>What a formula needs to make sense: something must be different from 0, positive, at least 0, or a whole number.</summary>
 public sealed record Condition(Formula Formula, Relation Relation)
 {
     public bool IsPositive => Relation == Relation.Positive;
@@ -22,6 +22,9 @@ public sealed record Condition(Formula Formula, Relation Relation)
             Power { Exponent: Number { Sign: < 0 } } power => NotZero(power.Base),
             FunctionCall { Name: "ln" } call => Positive(call.Argument),
             FunctionCall { Name: "tan" } call => NotZero(Functions.Apply("cos", call.Argument)),
+            FunctionCall { Name: "arcsin" or "arccos" } call =>
+                NotNegative(Algebra.Add(call.Argument, Number.One)).Concat(NotNegative(Algebra.Subtract(Number.One, call.Argument))),
+            Symbol { IsInteger: true } => [new Condition(formula, Relation.Integer)],
             _ => []
         };
         return formula.Parts.SelectMany(Of).Concat(own);
@@ -30,7 +33,7 @@ public sealed record Condition(Formula Formula, Relation Relation)
     /// <summary>x**2 * (x - 1) is not 0 when x and x - 1 are not.</summary>
     public static IEnumerable<Condition> NotZero(Formula formula) => formula switch
     {
-        _ when !formula.HasSymbols => [],
+        _ when !formula.HasSymbols || Solver.IsNeverZero(formula) => [],
         Product product => product.Factors.SelectMany(NotZero),
         Power { Exponent: Number } power => NotZero(power.Base),
         Power { Base.HasSymbols: false } => [], // 2**x is never 0
@@ -107,6 +110,7 @@ public sealed record Condition(Formula Formula, Relation Relation)
         {
             Relation.NotZero => IsGreater(Formula) || IsGreater(Algebra.Negate(Formula)),
             Relation.NotNegative => IsGreater(Formula),
+            Relation.Integer => false,
             _ => IsGreater(Formula) || Formula is Product { Coefficient.IsOne: true } product &&
                 product.Factors.All(factor => others.Contains(new Condition(factor, Relation.Positive)))
         };
@@ -130,7 +134,8 @@ public sealed record Condition(Formula Formula, Relation Relation)
         {
             Relation.NotZero => NotZero(changed),
             Relation.Positive => Positive(changed),
-            _ => NotNegative(changed)
+            Relation.NotNegative => NotNegative(changed),
+            _ => changed is Symbol ? [new Condition(changed, Relation.Integer)] : []
         };
     }
 
@@ -138,6 +143,7 @@ public sealed record Condition(Formula Formula, Relation Relation)
     public bool IsBrokenBy(string symbol, Formula value)
     {
         var changed = Simplifier.Substitute(Formula, symbol, value);
+        if (Relation == Relation.Integer) return !changed.HasSymbols && changed is not Number { Integer: not null };
         if (Relation != Relation.NotNegative && Simplifier.IsZero(changed) == true) return true;
         return Relation != Relation.NotZero && !changed.HasSymbols && Evaluator.Sign(changed) < 0;
     }
@@ -145,6 +151,7 @@ public sealed record Condition(Formula Formula, Relation Relation)
     // Linear conditions are solved: 2*x - 1 ≠ 0 is x ≠ 1/2, and 1 - x > 0 is x < 1
     public override string ToString()
     {
+        if (Relation == Relation.Integer) return $"{Formula} in Z";
         foreach (var term in Algebra.TermsOf(Formula))
         {
             var withSymbols = Algebra.FactorsOf(term).Where(factor => factor.HasSymbols).ToList();

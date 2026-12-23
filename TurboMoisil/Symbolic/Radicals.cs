@@ -63,7 +63,7 @@ public static class Radicals
     }
 
     // Newton's method, rounded down
-    private static BigInteger SquareRoot(BigInteger n)
+    public static BigInteger SquareRoot(BigInteger n)
     {
         var x = BigInteger.One << (int)((n.GetBitLength() + 1) / 2);
         while (true)

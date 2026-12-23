@@ -90,10 +90,15 @@ internal sealed class Differentiator(Symbol variable, Action<string>? step)
             "ln" => Algebra.Raise(argument, Number.MinusOne),
             "sin" => Functions.Apply("cos", argument),
             "cos" => Algebra.Negate(Functions.Apply("sin", argument)),
-            _ => Algebra.Raise(Functions.Apply("cos", argument), Number.Of(-2)) // tan
+            "tan" => Algebra.Raise(Functions.Apply("cos", argument), Number.Of(-2)),
+            "arcsin" => Algebra.Raise(OneMinusSquare(argument), Algebra.Negate(Number.Half)),
+            "arccos" => Algebra.Negate(Algebra.Raise(OneMinusSquare(argument), Algebra.Negate(Number.Half))),
+            _ => Algebra.Raise(Algebra.Add(Number.One, Algebra.Multiply(argument, argument)), Number.MinusOne) // arctan
         };
         return Explain(argument is Symbol ? call.Name : "chain", call, Algebra.Multiply(outer, Find(argument)));
     }
+
+    private static Formula OneMinusSquare(Formula argument) => Algebra.Subtract(Number.One, Algebra.Multiply(argument, argument));
 
     private Formula Explain(string rule, Formula formula, Formula derivative)
     {

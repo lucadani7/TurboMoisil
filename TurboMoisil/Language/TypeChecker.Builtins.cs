@@ -221,7 +221,11 @@ public sealed partial class TypeChecker
         ["sin"] = ("sin(x): expr, or double for a double", 1, 1),
         ["cos"] = ("cos(x): expr, or double for a double", 1, 1),
         ["tan"] = ("tan(x): expr, or double for a double", 1, 1),
-        ["solve"] = ("solve(expr f, expr g, symbol x, set): expr[], where g is optional and set is N, Z, Q, R or C", 2, 4),
+        ["solve"] =
+            ("solve(expr f, expr g, symbol x, set): expr[], where g is optional and set is N, Z, Q, R or C, or the two ends of an interval", 2, 5),
+        ["arcsin"] = ("arcsin(x): expr, or double for a double", 1, 1),
+        ["arccos"] = ("arccos(x): expr, or double for a double", 1, 1),
+        ["arctan"] = ("arctan(x): expr, or double for a double", 1, 1),
         ["diff"] = ("diff(expr f, symbol x, int times): expr, where times is optional", 2, 3),
 
         // Conversions
@@ -427,7 +431,7 @@ public sealed partial class TypeChecker
                 return MoiType.Int;
 
             // Exact until a double appears
-            case "sqrt" or "exp" or "ln" or "sin" or "cos" or "tan":
+            case "sqrt" or "exp" or "ln" or "sin" or "cos" or "tan" or "arcsin" or "arccos" or "arctan":
                 return ExactOrDecimal(CheckNumeric(args[0], call));
 
             case "log":
@@ -435,9 +439,15 @@ public sealed partial class TypeChecker
                 return ExactOrDecimal(ArithmeticType(CheckNumeric(args[0], call), CheckNumeric(args[1], call))!);
 
             case "solve":
-                if (args.Count == 2 || CheckNotNull(args[^1]) != MoiType.NumberSet) throw Error(args[^1], Messages.SolveNeedsSet);
-                foreach (var side in args.SkipLast(2)) Expect(side, MoiType.Expr);
-                Expect(args[^2], MoiType.Symbol);
+                // solve(f, x, R), solve(f, g, x, R), solve(f, x, from, to) or solve(f, g, x, from, to)
+                var hasSet = CheckNotNull(args[^1]) == MoiType.NumberSet;
+                if (args.Count == 2 || args.Count == 3 && !hasSet) throw Error(args[^1], Messages.SolveNeedsSet);
+                var unknown = args.Count - (hasSet ? 2 : 3);
+                if (unknown > 2 || CheckNotNull(args[unknown]) != MoiType.Symbol) throw Error(args[^1], Messages.SolveNeedsSet);
+                for (var i = 0; i < args.Count - (hasSet ? 1 : 0); i++)
+                {
+                    if (i != unknown) Expect(args[i], MoiType.Expr);
+                }
                 return new ArrayType(MoiType.Expr);
 
             case "diff":

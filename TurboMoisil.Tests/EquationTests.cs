@@ -78,12 +78,11 @@ public class EquationTests
     public void Works_with_polynomials(string expression, string expected) => Assert.Equal(expected, Eval(expression));
 
     [Theory]
-    [InlineData("solve(x, x)", "Write the set of numbers: solve(f, x, R) for real solutions, or N, Z, Q or C for the others")]
-    [InlineData("solve(x, 1, x)", "Write the set of numbers: solve(f, x, R) for real solutions, or N, Z, Q or C for the others")]
+    [InlineData("solve(x, x)", "Write the set of numbers, solve(f, x, R), where the set is N, Z, Q, R or C, or the ends of an interval: solve(f, x, 0, 10)")]
+    [InlineData("solve(x, 1, x)", "Write the set of numbers, solve(f, x, R), where the set is N, Z, Q, R or C, or the ends of an interval: solve(f, x, 0, 10)")]
     [InlineData("solve(x - x, x, R)", "Every x is a solution")]
-    [InlineData("solve(sin(x), 1, x, R)", "sin(x) = 1 has infinitely many solutions, so they cannot be listed")]
     [InlineData("solve(x + sin(x), x, R)", "I do not know how to solve x + sin(x) = 0")]
-    [InlineData("solve(x ** 5 - x - 1, x, R)", "The solutions of x**5 - x - 1 = 0 cannot be written simply: use a double, like 1.0*x, for approximate ones")]
+    [InlineData("solve(x ** 5 - x - 1, x, R)", "The solutions of x**5 - x - 1 = 0 cannot be written simply: for approximate ones, write a number as a double, like 1.0")]
     [InlineData("solve(1.5 * x - 1, x, Z)", "With double numbers the solutions are approximate, so use R or C, not Z")]
     [InlineData("solve(exp(x), 1, x, C)", "Only equations with polynomials and fractions can be solved in C")]
     [InlineData("degree(sin(x), x)", "sin(x) is not a polynomial in x")]

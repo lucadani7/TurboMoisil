@@ -283,16 +283,21 @@ public static class Arithmetic
 
     // ---------- Functions ----------
 
-    /// <summary>exp, ln, sin, cos or tan. The result is exact unless the value is a double or complex.</summary>
+    /// <summary>exp, ln, sin, cos, tan, arcsin, arccos or arctan. The result is exact unless the value is a double or complex.</summary>
     public static object Function(string name, object value) => value switch
     {
         double and <= 0 when name == "ln" => throw new RuntimeException(Messages.LogNeedsPositive(Values.Format(value))),
+        double and (< -1 or > 1) when name is "arcsin" or "arccos" =>
+            throw new RuntimeException(Messages.ArcOutside(name, Values.Format(value))),
         double d => RequireFinite(name switch
         {
             "exp" => Math.Exp(d),
             "ln" => Math.Log(d),
             "sin" => Math.Sin(d),
             "cos" => Math.Cos(d),
+            "arcsin" => Math.Asin(d),
+            "arccos" => Math.Acos(d),
+            "arctan" => Math.Atan(d),
             _ => Math.Tan(d)
         }),
         Complex c when name == "ln" && c == Complex.Zero => throw new RuntimeException(Messages.LogNeedsPositive("0")),
@@ -302,6 +307,9 @@ public static class Arithmetic
             "ln" => Complex.Log(c),
             "sin" => Complex.Sin(c),
             "cos" => Complex.Cos(c),
+            "arcsin" => Complex.Asin(c),
+            "arccos" => Complex.Acos(c),
+            "arctan" => Complex.Atan(c),
             _ => Complex.Tan(c)
         }),
         _ => Expression.Function(name, Expression.From(value))

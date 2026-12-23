@@ -20,7 +20,8 @@ internal static class FormulaPrinter
     private static string PrintSum(Sum sum)
     {
         var text = new StringBuilder();
-        foreach (var term in sum.Terms)
+        // pi/2 + 2*k*pi: the part that repeats comes last
+        foreach (var term in sum.Terms.OrderBy(HasInteger))
         {
             var printed = Print(term);
             if (text.Length == 0) text.Append(printed);
@@ -58,7 +59,8 @@ internal static class FormulaPrinter
         }
 
         above.AddRange(PrintRoots(factors.Where(IsRootOfNumber).Cast<Power>()));
-        foreach (var factor in factors.Where(factor => !IsRootOfNumber(factor)))
+        // 2*k*pi, and not 2*pi*k
+        foreach (var factor in factors.Where(factor => !IsRootOfNumber(factor)).OrderBy(factor => !IsInteger(factor)))
         {
             var (@base, exponent) = Algebra.Split(factor);
             if (exponent is Number { Sign: < 0 }) below.Add(PrintPower(@base, Algebra.Negate(exponent)));
@@ -74,6 +76,9 @@ internal static class FormulaPrinter
             _ => $"{sign}{top}/({string.Join('*', below)})"
         };
     }
+
+    private static bool IsInteger(Formula formula) => formula is Symbol { IsInteger: true };
+    private static bool HasInteger(Formula formula) => formula.Contains(IsInteger);
 
     private static bool HasRoot(Sum sum) => sum.HasSymbols && sum.Terms.Any(term => Algebra.FactorsOf(term)
         .Any(factor => factor is Power { Exponent: Number { Fraction.Denominator.IsOne: false } }));

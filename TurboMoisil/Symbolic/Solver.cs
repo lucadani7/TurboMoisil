@@ -34,14 +34,16 @@ internal sealed partial class Solver
 
     /// <summary>
     /// Returns the solutions in order, and what the other symbols must respect.
-    /// The given conditions are what the equation needs to make sense.
+    /// The given conditions are what the equation needs to make sense. An interval keeps only the solutions inside it.
     /// </summary>
     public static (List<Formula> Solutions, List<Condition> Conditions) Solve(
-        Formula formula, IReadOnlyList<Condition> conditions, Symbol symbol, NumberSet set, Action<string>? step)
+        Formula formula, IReadOnlyList<Condition> conditions, Symbol symbol, NumberSet set, (Formula From, Formula To)? interval, Action<string>? step)
     {
         var solver = new Solver(symbol, set, step);
         var solutions = new List<Formula>();
-        foreach (var solution in solver.Find(formula).Distinct())
+        var found = solver.Find(formula).Distinct();
+        if (interval is var (from, to)) found = [.. found.SelectMany(solution => InInterval(solution, from, to)).Distinct()];
+        foreach (var solution in found.SelectMany(solution => KeepGoodTurns(solution, conditions, symbol.Name)))
         {
             if (conditions.FirstOrDefault(condition => condition.IsBrokenBy(symbol.Name, solution)) is { } broken)
             {
@@ -60,7 +62,7 @@ internal sealed partial class Solver
                 solutions.Add(solution);
             }
         }
-        return (InOrder(solutions), [.. solver._conditions.Distinct()]);
+        return (InOrder(MergeFamilies(solutions)), [.. solver._conditions.Distinct()]);
     }
 
     private bool Depends(Formula formula) => Univariate.Depends(formula, _symbol);
@@ -104,7 +106,13 @@ internal sealed partial class Solver
 
     private static List<Formula> InOrder(List<Formula> solutions)
     {
-        if (solutions.Exists(solution => solution.HasSymbols)) return solutions;
+        if (solutions.Exists(solution => solution.HasSymbols))
+        {
+            var families = solutions.ConvertAll(SplitFamily);
+            return families.TrueForAll(family => family is { First.HasSymbols: false })
+                ? [.. solutions.Zip(families).OrderBy(pair => Evaluator.ToRational(pair.Second!.Value.First) ?? new Rational(0, 1)).Select(pair => pair.First)]
+                : solutions;
+        }
         if (solutions.Exists(solution => solution.HasImaginaryUnit))
         {
             return [.. solutions.Select(solution => (Solution: solution, Value: Evaluator.ToComplex(solution)))
@@ -182,19 +190,8 @@ internal sealed partial class Solver
             }
         }
 
-        if (kernels.Count <= 1 || !kernels.All(kernel => kernel is FunctionCall { Name: "sin" or "cos" }))
-            return SolveExponential(formula, kernels)
-                   ?? SolveWithRoots(formula, kernels)
-                   ?? SolveForFunction(formula, kernels)
-                   ?? throw new RuntimeException(Messages.CannotSolve(formula.ToString()));
-        foreach (var function in new[] { "sin", "cos" })
-        {
-            var changed = Rewriter.RemoveSquares(formula, function);
-            if (!changed.Equals(formula) && Univariate.Coefficients(changed, _symbol) is null
-                                         && !changed.Contains(part => part is FunctionCall call && call.Name == function)) return SolveNext(changed);
-        }
-
-        return SolveExponential(formula, kernels)
+        return SolveTrigonometric(formula, kernels)
+               ?? SolveExponential(formula, kernels)
                ?? SolveWithRoots(formula, kernels)
                ?? SolveForFunction(formula, kernels)
                ?? throw new RuntimeException(Messages.CannotSolve(formula.ToString()));
@@ -394,20 +391,21 @@ internal sealed partial class Solver
 
         List<Formula> GoBack(Formula value)
         {
-            switch (call.Name)
+            return call.Name switch
             {
-                case "ln":
-                    return SolveNext(Algebra.Subtract(call.Argument, Algebra.Raise(Constant.E, value)));
-                case "tan":
-                    throw new RuntimeException(Messages.InfinitelyMany($"{call} = {value}"));
-            }
+                "ln" => SolveNext(Algebra.Subtract(call.Argument, Algebra.Raise(Constant.E, value))),
+                "sin" or "cos" or "tan" => SolveForAngle(call.Name, call.Argument, value),
+                _ => GoBackFromArc(value)
+            };
+        }
 
-            // -1 <= sin(x) <= 1
-            var isPossible = value.HasSymbols
-                || !(Evaluator.Sign(Algebra.Subtract(value, Number.One)) > 0) && !(Evaluator.Sign(Algebra.Add(value, Number.One)) < 0);
-            if (isPossible) throw new RuntimeException(Messages.InfinitelyMany($"{call} = {value}"));
-            _step?.Invoke(Steps.BetweenMinusOneAndOne(call));
-            return [];
+        // arcsin(x) = pi/6 means x = sin(pi/6), but only if pi/6 is a possible value of arcsin
+        List<Formula> GoBackFromArc(Formula value)
+        {
+            _needsCheck = true;
+            return call.Name == "arctan" && Simplifier.IsZero(Functions.Apply("cos", value)) == true
+                ? []
+                : SolveNext(Algebra.Subtract(call.Argument, Functions.Apply(call.Name[3..], value)));
         }
     }
 }
