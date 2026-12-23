@@ -141,6 +141,21 @@ public static class Messages
     public const string LogNeedsBase = "Write the base: log(x, 10), or use ln(x) for the natural logarithm";
     public const string LogBaseOne = "The base of a logarithm cannot be 1";
 
+    public const string TooHardToFactor = "This polynomial has too many possible factors";
+    public const string SolveNeedsSet =
+        "Write the set of numbers: solve(f, x, R) for real solutions, or N, Z, Q or C for the others";
+    public const string ComplexNeedsPolynomial = "Only equations with polynomials and fractions can be solved in C";
+
+    public static string DegreeTooLarge(int max) => $"Only polynomials of degree at most {max} can be split into factors";
+    public static string NotPolynomial(string formula, string symbol) => $"{formula} is not a polynomial in {symbol}";
+    public static string EveryValueIsSolution(string symbol) => $"Every {symbol} is a solution";
+    public static string InfinitelyMany(string equation) => $"{equation} has infinitely many solutions, so they cannot be listed";
+    public static string CannotSolve(string formula) => $"I do not know how to solve {formula} = 0";
+    public static string NoExactSolution(string formula, string symbol) =>
+        $"The solutions of {formula} = 0 cannot be written simply: use a double, like 1.0*{symbol}, for approximate ones";
+    public static string DecimalsNeedReal(string set) => $"With double numbers the solutions are approximate, so use R or C, not {set}";
+    public static string CannotDecideSet(string value, string set) => $"It is not clear whether {value} is in {set}";
+
     public static string LogNeedsPositive(string value) =>
         $"Logarithms work only for positive numbers, not for {value}: use complex(...) for the others";
     public static string TanUndefined(string value) => $"tan({value}) is not defined, because cos({value}) is 0";

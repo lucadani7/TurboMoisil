@@ -14,7 +14,7 @@ public static class Radicals
     // (1 + sqrt(2)) * ... with 6 different roots already has 64 terms
     private const int MaxRoots = 6;
 
-    /// <param name="value">Must be positive.</param>
+    /// <summary>Raises a positive number to a fraction.</summary>
     public static Formula Raise(Rational value, Rational exponent)
     {
         var factors = new List<Formula>();

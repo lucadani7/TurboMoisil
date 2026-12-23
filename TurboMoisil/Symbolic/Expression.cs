@@ -105,6 +105,44 @@ public sealed class Expression
         return new Expression(Simplifier.Substitute(Formula, name, value.Formula), conditions.Concat(value._conditions));
     }
 
+    // ---------- Polynomials and equations ----------
+
+    /// <summary>The solutions of this = other.</summary>
+    public List<Expression> Solve(Expression other, Expression symbol, NumberSet set, Action<string>? step)
+    {
+        var unknown = (Symbol)symbol.Formula;
+        var equation = this - other;
+        if (other.Formula is not Number { IsZero: true }) step?.Invoke(Steps.MoveToLeft(equation.Formula));
+        var (solutions, conditions) = Solver.Solve(equation.Formula, equation._conditions, unknown, set, step);
+        return solutions.ConvertAll(solution => new Expression(solution,
+            conditions.Concat(equation._conditions.SelectMany(condition => condition.Substitute(unknown.Name, solution)))));
+    }
+
+    public Expression Factor() => new(Univariate.Factor(Formula), _conditions);
+
+    /// <summary>The coefficients, starting with the largest power.</summary>
+    public List<Expression> Coefficients(Expression symbol) =>
+        [.. Univariate.Require(Formula, (Symbol)symbol.Formula).AsEnumerable().Reverse().Select(coefficient => new Expression(coefficient, _conditions))];
+
+    public List<Expression> Horner(Expression symbol, Expression value, Action<string>? step)
+    {
+        var coefficients = Univariate.Require(Formula, (Symbol)symbol.Formula);
+        coefficients.Reverse();
+        return Univariate.Horner(coefficients, value.Formula, step).ConvertAll(result => With(value, result));
+    }
+
+    public (Expression Quotient, Expression Remainder) DivideAsPolynomials(Expression divisor, Expression symbol, Action<string>? step)
+    {
+        var (quotient, rest) = Univariate.Divide(Formula, divisor.Formula, (Symbol)symbol.Formula, step);
+        return (With(divisor, quotient), With(divisor, rest));
+    }
+
+    public Expression CommonFactor(Expression other)
+    {
+        var common = Simplifier.CommonFactor(Formula, other.Formula);
+        return With(other, common is Sum sum ? Algebra.TakeContent(sum).Primitive : common);
+    }
+
     private Expression With(Expression other, Formula formula, IEnumerable<Condition>? conditions = null) =>
         new(formula, _conditions.Concat(other._conditions).Concat(conditions ?? []));
 
@@ -159,7 +197,14 @@ public sealed class Expression
         return hidden.Count == 0 ? Formula.ToString() : $"{Formula}, for {string.Join(", ", hidden)}";
     }
 
-    private static bool Covers(Condition visible, Condition condition) => condition.IsPositive
-        ? visible.Equals(condition)
-        : Simplifier.HasFactor(visible.Formula, condition.Formula);
+    /// <summary>Inside a list, parentheses keep the conditions next to the formula.</summary>
+    public string ToElement()
+    {
+        var text = ToString();
+        return text == Formula.ToString() ? text : $"({text})";
+    }
+
+    private static bool Covers(Condition visible, Condition condition) => condition.Relation == Relation.NotZero
+        ? Simplifier.HasFactor(visible.Formula, condition.Formula)
+        : visible.Equals(condition);
 }

@@ -3,10 +3,16 @@ using TurboMoisil.Runtime;
 
 namespace TurboMoisil.Symbolic;
 
-/// <summary>What a formula needs to make sense: something must be different from 0, or positive.</summary>
-/// <param name="IsPositive">True for formula > 0, and false for formula ≠ 0.</param>
-public sealed record Condition(Formula Formula, bool IsPositive)
+public enum Relation { NotZero, Positive, NotNegative }
+
+/// <summary>What a formula needs to make sense: something must be different from 0, positive, or at least 0.</summary>
+public sealed record Condition(Formula Formula, Relation Relation)
 {
+    public bool IsPositive => Relation == Relation.Positive;
+
+    // Larger polynomials are not split into factors, because this is done for each division
+    private const int MaxDegree = 12;
+
     /// <summary>The conditions that can be seen in a formula: denominators, and what is inside ln and tan.</summary>
     public static IEnumerable<Condition> Of(Formula formula)
     {
@@ -30,9 +36,33 @@ public sealed record Condition(Formula Formula, bool IsPositive)
         Power { Base.HasSymbols: false } => [], // 2**x is never 0
         FunctionCall { Name: "ln" } call => NotZero(Algebra.Subtract(call.Argument, Number.One)), // ln(1) is 0
         Sum sum when IsAlwaysPositive(sum) => [],
-        Sum sum => [new Condition(Algebra.TakeContent(sum).Primitive, false)],
-        _ => [new Condition(formula, false)]
+        Sum sum => FactorsOf(Algebra.TakeContent(sum).Primitive).Select(factor => new Condition(factor, Relation.NotZero)),
+        _ => [new Condition(formula, Relation.NotZero)]
     };
+
+    // x**2 - 1 is not 0 when x - 1 and x + 1 are not. Factors like x**2 + x + 1 are never 0.
+    private static IEnumerable<Formula> FactorsOf(Sum sum)
+    {
+        if (Univariate.SymbolsIn(sum) is not [var symbol] || Univariate.Coefficients(sum, symbol) is not { } coefficients
+            || Univariate.Fractions(coefficients) is not { } fractions || fractions.Count > MaxDegree + 1) return [sum];
+        return Factorizer.Factorize(IntegerPolynomial.FromFractions(fractions))
+            .Where(item => IntegerPolynomial.CountRealRoots(item.Factor) > 0)
+            .OrderByDescending(item => item.Factor.Length == 2 ? new Rational(item.Factor[0], item.Factor[1]) : new Rational(0, 1))
+            .Select(item => Univariate.ToFormula(item.Factor, symbol));
+    }
+
+    /// <summary>The same rules as for positive formulas, but 0 is allowed.</summary>
+    public static IEnumerable<Condition> NotNegative(Formula formula) => formula switch
+    {
+        _ when !formula.HasSymbols => [],
+        Power { Exponent: Number { Integer.IsEven: true } } => [],
+        Sum sum when IsAlwaysPositive(sum) => [],
+        Sum sum => [new Condition(Algebra.Divide(sum, new Number(Abs(Algebra.TakeContent(sum).Content.Fraction!.Value))), Relation.NotNegative)],
+        Product product => [new Condition(Algebra.Divide(product, new Number(Abs(product.Coefficient.Fraction ?? new Rational(1, 1)))), Relation.NotNegative)],
+        _ => [new Condition(formula, Relation.NotNegative)]
+    };
+
+    private static Rational Abs(Rational r) => r.Numerator.Sign < 0 ? -r : r;
 
     /// <summary>x**2 is positive when x is not 0, and 3*x is positive when x is.</summary>
     public static IEnumerable<Condition> Positive(Formula formula)
@@ -53,7 +83,7 @@ public sealed record Condition(Formula Formula, bool IsPositive)
                 return [];
             case Sum sum:
                 var (content, primitive) = Algebra.TakeContent(sum);
-                return [new Condition(content.Sign < 0 ? Algebra.Negate(primitive) : primitive, true)];
+                return [new Condition(content.Sign < 0 ? Algebra.Negate(primitive) : primitive, Relation.Positive)];
             case Product product:
                 // Squares and positive factors do not change the sign
                 var conditions = new List<Condition>();
@@ -64,21 +94,21 @@ public sealed record Condition(Formula Formula, bool IsPositive)
                     else if (factor is not Power { Exponent: Number } && !Positive(factor).Any()) continue;
                     else rest = Algebra.Multiply(rest, factor is Power { Exponent: Number { Integer: not null } } odd ? odd.Base : factor);
                 }
-                return conditions.Concat(rest is Product ? [new Condition(rest, true)] : Positive(rest));
+                return conditions.Concat(rest is Product ? [new Condition(rest, Relation.Positive)] : Positive(rest));
             default:
-                return [new Condition(formula, true)];
+                return [new Condition(formula, Relation.Positive)];
         }
     }
 
     /// <summary>x ≠ 0 follows from x > 1, and x*y > 0 follows from x > 0 and y > 0.</summary>
     public bool FollowsFrom(IReadOnlyCollection<Condition> others)
     {
-        return IsPositive switch
+        return Relation switch
         {
-            false when (IsGreater(Formula) || IsGreater(Algebra.Negate(Formula))) => true,
-            false => false,
+            Relation.NotZero => IsGreater(Formula) || IsGreater(Algebra.Negate(Formula)),
+            Relation.NotNegative => IsGreater(Formula),
             _ => IsGreater(Formula) || Formula is Product { Coefficient.IsOne: true } product &&
-                product.Factors.All(factor => others.Contains(new Condition(factor, true)))
+                product.Factors.All(factor => others.Contains(new Condition(factor, Relation.Positive)))
         };
 
         // x > 0 and x ≠ 0 follow from x > 1
@@ -94,10 +124,22 @@ public sealed record Condition(Formula Formula, bool IsPositive)
     /// <summary>Gives a value to a symbol. Fails if the condition does not hold for it.</summary>
     public IEnumerable<Condition> Substitute(string symbol, Formula value)
     {
+        if (IsBrokenBy(symbol, value)) throw new RuntimeException(Messages.ExcludedValue(symbol, value.ToString(), ToString()));
         var changed = Simplifier.Substitute(Formula, symbol, value);
-        var isBroken = Simplifier.IsZero(changed) == true || IsPositive && !changed.HasSymbols && Evaluator.Sign(changed) < 0;
-        if (isBroken) throw new RuntimeException(Messages.ExcludedValue(symbol, value.ToString(), ToString()));
-        return IsPositive ? Positive(changed) : NotZero(changed);
+        return Relation switch
+        {
+            Relation.NotZero => NotZero(changed),
+            Relation.Positive => Positive(changed),
+            _ => NotNegative(changed)
+        };
+    }
+
+    /// <summary>True if the condition does not hold for this value of the symbol.</summary>
+    public bool IsBrokenBy(string symbol, Formula value)
+    {
+        var changed = Simplifier.Substitute(Formula, symbol, value);
+        if (Relation != Relation.NotNegative && Simplifier.IsZero(changed) == true) return true;
+        return Relation != Relation.NotZero && !changed.HasSymbols && Evaluator.Sign(changed) < 0;
     }
 
     // Linear conditions are solved: 2*x - 1 ≠ 0 is x ≠ 1/2, and 1 - x > 0 is x < 1
@@ -109,10 +151,17 @@ public sealed record Condition(Formula Formula, bool IsPositive)
             if (withSymbols is not [Symbol symbol]) continue;
             var others = Algebra.Subtract(Formula, term);
             var coefficient = Algebra.Divide(term, symbol);
-            if (others.Contains(part => part.Equals(symbol)) || IsPositive && Evaluator.Sign(coefficient) is null) continue;
-            var sign = !IsPositive ? "≠" : Evaluator.Sign(coefficient) > 0 ? ">" : "<";
-            return $"{symbol} {sign} {Algebra.Negate(Algebra.Divide(others, coefficient))}";
+            var direction = Relation == Relation.NotZero ? 1 : Evaluator.Sign(coefficient);
+            if (others.Contains(part => part.Equals(symbol)) || direction is null) continue;
+            return $"{symbol} {Sign(direction > 0)} {Algebra.Negate(Algebra.Divide(others, coefficient))}";
         }
-        return $"{Formula} {(IsPositive ? ">" : "≠")} 0";
+        return $"{Formula} {Sign(isGreater: true)} 0";
     }
+
+    private string Sign(bool isGreater) => Relation switch
+    {
+        Relation.NotZero => "≠",
+        Relation.Positive => isGreater ? ">" : "<",
+        _ => isGreater ? "≥" : "≤"
+    };
 }

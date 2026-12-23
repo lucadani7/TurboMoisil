@@ -13,6 +13,7 @@ public abstract record MoiType
     public static readonly MoiType BitSet = new SimpleType("bitset");
     public static readonly MoiType Graph = new SimpleType("graph");
     public static readonly MoiType Point = new SimpleType("point");
+    public static readonly MoiType NumberSet = new SimpleType("set of numbers");
     public static readonly MoiType Trie = new SimpleType("trie");
     public static readonly MoiType String = new SimpleType("string");
     public static readonly MoiType Void = new SimpleType("void");
@@ -113,7 +114,7 @@ public sealed record OptionalType(MoiType Inner) : MoiType
     public override string ToString() => Inner == Unknown ? "null" : $"{Inner}?";
 }
 
-/// <param name="Kind">stack, queue, priorityQueue, set, segmentTree or fenwickTree.</param>
+/// <summary>The kind is stack, queue, priorityQueue, set, segmentTree or fenwickTree.</summary>
 public sealed record CollectionType(string Kind, MoiType Element) : MoiType
 {
     public override string ToString() => Element == Unknown ? $"an empty {Kind}" : $"{Kind}<{Element}>";

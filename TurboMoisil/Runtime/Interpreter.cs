@@ -29,8 +29,10 @@ public sealed class Interpreter
         _onStep = onStep;
     }
 
-    /// <param name="print">Receives each line of output.</param>
-    /// <param name="onStep">Receives the name of an algorithm and what it does, after showSteps().</param>
+    /// <summary>
+    /// Runs main. Print receives each line of output, and onStep receives the name of an algorithm
+    /// and what it does, after showSteps().
+    /// </summary>
     public static void Run(CheckedProgram program, Action<string> print, Action<string, string> onStep)
     {
         var interpreter = new Interpreter(program, print, onStep);
@@ -264,7 +266,7 @@ public sealed class Interpreter
 
             // The checker knows all variables, so any other name is a constant like pi
             case NameExpr e:
-                return _variables.TryGetValue(e.Name, out var value) ? value : Expression.ConstantNamed(e.Name);
+                return _variables.TryGetValue(e.Name, out var value) ? value : NumberSet.Named(e.Name) ?? (object)Expression.ConstantNamed(e.Name);
 
             case IndexExpr e:
                 var container = Evaluate(e.Target)!;

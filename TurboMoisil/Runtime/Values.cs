@@ -7,7 +7,7 @@ namespace TurboMoisil.Runtime;
 
 /// <summary>
 /// Values are plain objects: BigInteger, Rational, double, Complex, bool, string,
-/// List&lt;object?&gt;, BitSet, Graph, Point, Expression, or null. Other collections are those of .NET,
+/// List&lt;object?&gt;, BitSet, Graph, Point, Expression, NumberSet, or null. Other collections are those of .NET,
 /// with the order given by Compare.
 /// </summary>
 public static class Values
@@ -46,7 +46,12 @@ public static class Values
     };
 
     // Inside a list, quotes show where each text ends
-    private static string FormatElement(object? value) => value is string s ? $"\"{s}\"" : Format(value);
+    private static string FormatElement(object? value) => value switch
+    {
+        string s => $"\"{s}\"",
+        Expression e => e.ToElement(),
+        _ => Format(value)
+    };
 
     // 5.0 and not 5, so that a double can be told from an int
     private static string FormatDouble(double value)
@@ -78,7 +83,7 @@ public static class Values
                 return FirstDifference(x, y) is null;
             case (BitSet x, BitSet y):
                 return x.HasSameBits(y);
-            case (bool or string or Point or Graph, _): // graphs are equal only to themselves
+            case (bool or string or Point or Graph or NumberSet, _): // graphs are equal only to themselves
                 return a.Equals(b);
             case (Expression, _) or (_, Expression):
                 return Expression.From(a).HasSameValue(Expression.From(b));

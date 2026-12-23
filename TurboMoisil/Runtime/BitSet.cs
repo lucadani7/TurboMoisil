@@ -55,7 +55,7 @@ public sealed class BitSet
         return index;
     }
 
-    /// <param name="to">Not included.</param>
+    /// <summary>Changes the bits between two positions. The last one is not included.</summary>
     public void Flip(int from, int to)
     {
         for (var i = from; i < to; i++) this[i] = !this[i];

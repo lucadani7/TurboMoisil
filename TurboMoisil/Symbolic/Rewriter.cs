@@ -174,7 +174,7 @@ internal static class Rewriter
         foreach (var factor in factors)
         {
             var (@base, exponent) = Algebra.Split(factor);
-            if (@base is not FunctionCall { Name: "sin" } sin || exponent is not Number { Integer.Sign: > 0 }) continue;
+            if (@base is not FunctionCall { Name: "sin", HasSymbols: true } sin || exponent is not Number { Integer.Sign: > 0 }) continue;
             var cos = Algebra.Raise(Functions.Apply("cos", sin.Argument), Algebra.Negate(exponent));
             if (!factors.Contains(cos)) continue;
             var tan = Algebra.Raise(Functions.Apply("tan", sin.Argument), exponent);

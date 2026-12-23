@@ -36,6 +36,13 @@ internal static class FormulaPrinter
         var (coefficient, factors) = formula is Product product
             ? (product.Coefficient, product.Factors)
             : (Number.One, [formula]);
+
+        // (-b - sqrt(d))/(2*a), and not -(b + sqrt(d))/(2*a)
+        if (coefficient.Sign < 0 && factors.Count(factor => factor is Sum) == 1 && factors.First(factor => factor is Sum) is Sum sum && HasRoot(sum))
+        {
+            coefficient = (Number)Algebra.Negate(coefficient);
+            factors = [.. factors.Select(factor => ReferenceEquals(factor, sum) ? Algebra.Negate(sum) : factor)];
+        }
         var above = new List<string>();
         var below = new List<string>();
 
@@ -67,6 +74,9 @@ internal static class FormulaPrinter
             _ => $"{sign}{top}/({string.Join('*', below)})"
         };
     }
+
+    private static bool HasRoot(Sum sum) => sum.HasSymbols && sum.Terms.Any(term => Algebra.FactorsOf(term)
+        .Any(factor => factor is Power { Exponent: Number { Fraction.Denominator.IsOne: false } }));
 
     private static bool IsRootOfNumber(Formula factor) =>
         factor is Power { Base: Number { Value: Rational }, Exponent: Number { Value: Rational, Sign: > 0 } };

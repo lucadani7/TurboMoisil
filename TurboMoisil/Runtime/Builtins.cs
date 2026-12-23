@@ -13,7 +13,7 @@ public static class Builtins
     private const int MaxGraphSize = 10_000_000;
     private const int MaxDerivatives = 100;
 
-    /// <param name="step">Receives a description of each step of an algorithm, or null when nobody listens.</param>
+    /// <summary>Calls a function. Step receives a description of each step of an algorithm, or is null when nobody listens.</summary>
     public static object? Call(string function, object?[] args, Action<string>? step)
     {
         switch (function)
@@ -112,6 +112,16 @@ public static class Builtins
                 var times = args.Length == 3 ? Int(args[2]) : 1;
                 if (times.Sign < 0 || times > MaxDerivatives) throw new RuntimeException(Messages.MustBeBetween("times", 0, MaxDerivatives));
                 return FormulaOf(args[0]).Differentiate(FormulaOf(args[1]), (int)times, step);
+            case "solve":
+                var other = args.Length == 4 ? FormulaOf(args[1]) : Expression.From(BigInteger.Zero);
+                return ToFormulas(FormulaOf(args[0]).Solve(other, FormulaOf(args[^2]), (NumberSet)args[^1]!, step));
+            case "factor": return FormulaOf(args[0]).Factor();
+            case "degree": return (BigInteger)FormulaOf(args[0]).Coefficients(FormulaOf(args[1])).Count - 1;
+            case "coefficients": return ToFormulas(FormulaOf(args[0]).Coefficients(FormulaOf(args[1])));
+            case "horner": return ToFormulas(FormulaOf(args[0]).Horner(FormulaOf(args[1]), FormulaOf(args[2]), step));
+            case "quotient": return FormulaOf(args[0]).DivideAsPolynomials(FormulaOf(args[1]), FormulaOf(args[2]), step).Quotient;
+            case "remainder": return FormulaOf(args[0]).DivideAsPolynomials(FormulaOf(args[1]), FormulaOf(args[2]), step).Remainder;
+            case "commonFactor": return FormulaOf(args[0]).CommonFactor(FormulaOf(args[1]));
             case "expandLog": return FormulaOf(args[0]).ExpandLogarithms(step);
             case "combineLog": return FormulaOf(args[0]).CombineLogarithms(step);
             case "simplify": return FormulaOf(args[0]).Simplify(step);
@@ -235,6 +245,7 @@ public static class Builtins
     private static List<Rational> Rationals(object? value) => [.. List(value).Select(item => (Rational)item!)];
     private static Point PointOf(object? value) => (Point)value!;
     private static Expression FormulaOf(object? value) => (Expression)value!;
+    private static List<object?> ToFormulas(List<Expression> formulas) => [.. formulas];
     private static List<Point> Points(object? value) => [.. List(value).Select(PointOf)];
     private static BitSet Bits(object? value) => (BitSet)value!;
     private static BigInteger Int(object? value) => (BigInteger)value!;

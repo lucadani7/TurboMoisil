@@ -6,15 +6,15 @@ public abstract record Stmt(int Line, int Column);
 public sealed record BlockStmt(IReadOnlyList<Stmt> Statements, int Line, int Column) : Stmt(Line, Column);
 
 // Variables: var a = 5; int b; a += 1; swap(a, b);
-/// <param name="Type">Null when declared with var.</param>
+/// <summary>The type is null when declared with var.</summary>
 public sealed record VariableStmt(TypeNode? Type, string Name, Expr? Value, int Line, int Column) : Stmt(Line, Column);
-/// <param name="Target">A name or an indexed element.</param>
+/// <summary>The target is a name or an indexed element.</summary>
 public sealed record AssignStmt(Expr Target, Token Operator, Expr Value, int Line, int Column) : Stmt(Line, Column);
 public sealed record SwapStmt(Expr Left, Expr Right, int Line, int Column) : Stmt(Line, Column);
 public sealed record ExpressionStmt(Expr Expression, int Line, int Column) : Stmt(Line, Column);
 
 // Choices
-/// <param name="Else">A block, another if, or null.</param>
+/// <summary>Else is a block, another if, or null.</summary>
 public sealed record IfStmt(Expr Condition, BlockStmt Then, Stmt? Else, int Line, int Column) : Stmt(Line, Column);
 public sealed record SwitchStmt(Expr Value, IReadOnlyList<CaseNode> Cases, BlockStmt? Default, int Line, int Column) : Stmt(Line, Column);
 public sealed record CaseNode(IReadOnlyList<Expr> Values, BlockStmt Body, int Line, int Column);

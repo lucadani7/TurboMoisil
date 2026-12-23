@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Numerics;
 
 namespace TurboMoisil.Runtime;
@@ -8,7 +9,7 @@ public readonly record struct Rational : IComparable<Rational>
     public BigInteger Numerator { get; }
     public BigInteger Denominator { get; }
 
-    /// <param name="denominator">Must not be 0.</param>
+    /// <summary>The denominator must not be 0.</summary>
     public Rational(BigInteger numerator, BigInteger denominator)
     {
         if (denominator.IsZero) throw new DivideByZeroException();
@@ -32,6 +33,20 @@ public readonly record struct Rational : IComparable<Rational>
         return exponent >= 0
             ? new Rational((BigInteger)mantissa << exponent, 1)
             : new Rational(mantissa, BigInteger.One << -exponent);
+    }
+
+    /// <summary>The fraction that a double shows when it is printed: 0.1 is 1/10.</summary>
+    public static Rational FromDecimal(double value)
+    {
+        // 1.25E-07 is 125 * 10**(-9)
+        var text = value.ToString("R", CultureInfo.InvariantCulture).Split('E');
+        var digits = text[0].Split('.');
+        var decimals = digits.Length > 1 ? digits[1].Length : 0;
+        var exponent = (text.Length > 1 ? int.Parse(text[1], CultureInfo.InvariantCulture) : 0) - decimals;
+        var number = BigInteger.Parse(string.Concat(digits), CultureInfo.InvariantCulture);
+        return exponent >= 0
+            ? new Rational(number * BigInteger.Pow(10, exponent), 1)
+            : new Rational(number, BigInteger.Pow(10, -exponent));
     }
 
     /// <summary>The nearest double. Works even when both parts are too large for a double.</summary>

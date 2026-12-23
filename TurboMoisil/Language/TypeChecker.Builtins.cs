@@ -43,6 +43,16 @@ public sealed partial class TypeChecker
         ["expand"] = new("expand(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["substitute"] =
             new("substitute(expr f, symbol x, expr value): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Expr], MoiType.Expr),
+        ["factor"] = new("factor(expr f): expr", [MoiType.Expr], MoiType.Expr),
+        ["degree"] = new("degree(expr f, symbol x): int", [MoiType.Expr, MoiType.Symbol], MoiType.Int),
+        ["coefficients"] =
+            new("coefficients(expr f, symbol x): expr[], from the largest power", [MoiType.Expr, MoiType.Symbol], new ArrayType(MoiType.Expr)),
+        ["horner"] =
+            new("horner(expr f, symbol x, expr value): expr[], with the coefficients of the quotient and the remainder",
+                [MoiType.Expr, MoiType.Symbol, MoiType.Expr], new ArrayType(MoiType.Expr)),
+        ["quotient"] = new("quotient(expr f, expr g, symbol x): expr", [MoiType.Expr, MoiType.Expr, MoiType.Symbol], MoiType.Expr),
+        ["remainder"] = new("remainder(expr f, expr g, symbol x): expr", [MoiType.Expr, MoiType.Expr, MoiType.Symbol], MoiType.Expr),
+        ["commonFactor"] = new("commonFactor(expr f, expr g): expr", [MoiType.Expr, MoiType.Expr], MoiType.Expr),
         ["expandLog"] = new("expandLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["combineLog"] = new("combineLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["conditions"] = new("conditions(expr f): string[]", [MoiType.Expr], new ArrayType(MoiType.String)),
@@ -211,6 +221,7 @@ public sealed partial class TypeChecker
         ["sin"] = ("sin(x): expr, or double for a double", 1, 1),
         ["cos"] = ("cos(x): expr, or double for a double", 1, 1),
         ["tan"] = ("tan(x): expr, or double for a double", 1, 1),
+        ["solve"] = ("solve(expr f, expr g, symbol x, set): expr[], where g is optional and set is N, Z, Q, R or C", 2, 4),
         ["diff"] = ("diff(expr f, symbol x, int times): expr, where times is optional", 2, 3),
 
         // Conversions
@@ -422,6 +433,12 @@ public sealed partial class TypeChecker
             case "log":
                 if (args.Count == 1) throw Error(call, Messages.LogNeedsBase);
                 return ExactOrDecimal(ArithmeticType(CheckNumeric(args[0], call), CheckNumeric(args[1], call))!);
+
+            case "solve":
+                if (args.Count == 2 || CheckNotNull(args[^1]) != MoiType.NumberSet) throw Error(args[^1], Messages.SolveNeedsSet);
+                foreach (var side in args.SkipLast(2)) Expect(side, MoiType.Expr);
+                Expect(args[^2], MoiType.Symbol);
+                return new ArrayType(MoiType.Expr);
 
             case "diff":
                 Expect(args[0], MoiType.Expr);

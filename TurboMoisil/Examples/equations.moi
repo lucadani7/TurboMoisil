@@ -1,0 +1,23 @@
+function main(): void {
+    symbol x;
+
+    // The last argument is the set of numbers: N, Z, Q, R or C
+    print(solve(x ** 2 + 3 * x, 10, x, R));
+    print(solve(x ** 2 + 1, x, R), solve(x ** 2 + 1, x, C));
+    var f = (2 * x - 1) * (x - 3) * (x ** 2 - 2);
+    print(solve(f, x, Z), solve(f, x, Q), solve(f, x, R));
+
+    // Exponentials, logarithms and roots
+    print(solve(4 ** x - 3 * 2 ** x + 2, x, R), solve(ln(x) + ln(x + 3), ln(10), x, R), solve(sqrt(x + 1), x - 1, x, R));
+
+    // A double asks for approximate solutions
+    print(solve(x ** 5 - x - 1.0, x, R));
+
+    // Polynomials
+    print(factor(x ** 4 - 1));
+    print(horner(x ** 3 - 6 * x ** 2 + 11 * x - 6, x, 1));
+    print(quotient(x ** 3 - 1, x - 1, x), remainder(x ** 3 - 1, x - 1, x));
+
+    showSteps();
+    print(solve(x ** 3 - 6 * x ** 2 + 11 * x - 6, x, R));
+}

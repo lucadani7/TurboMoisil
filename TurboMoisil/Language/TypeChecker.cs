@@ -1,6 +1,6 @@
 namespace TurboMoisil.Language;
 
-/// <param name="Conversions">Expressions whose number must be widened, for example the 5 in double x = 5;</param>
+/// <summary>The conversions are expressions whose number must be widened, for example the 5 in double x = 5;</summary>
 public sealed record CheckedProgram(ProgramNode Program, IReadOnlyDictionary<Expr, MoiType> Conversions);
 
 /// <summary>Finds type errors before the program runs. Stops at the first error.</summary>

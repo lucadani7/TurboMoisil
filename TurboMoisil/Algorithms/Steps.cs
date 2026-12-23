@@ -173,5 +173,50 @@ internal static class Steps
     public static string Simplified(Formula formula) => $"simplify: {formula}";
     public static string Derivative(string rule, Formula formula, Formula derivative) =>
         $"{rule} rule: ({formula})' = {derivative}";
+    // Equations
+    public const string NegativeDiscriminant = "it is negative, so there are no real solutions";
+
+    public const string NotAllPositive = "the logarithms do not all have a meaning for the same value, so there are no solutions";
+
+    public static string MoveToLeft(Formula formula) => $"move everything to the left: {formula} = 0";
+    public static string Equation(Formula formula) => $"{formula} = 0";
+    public static string OnlyNumerator(Formula formula) => $"put everything over one line and keep the top: {formula} = 0";
+    public static string EachFactor(IEnumerable<Formula> factors) =>
+        $"a product is 0 when a factor is 0: {string.Join(", or ", factors.Select(factor => $"{factor} = 0"))}";
+    public static string NeverZero(Formula formula) => $"{formula} is never 0";
+    public static string CommonUnknown(Formula symbol, Formula rest) => $"{symbol} is a common factor, so {symbol} = 0 or {rest} = 0";
+    public static string Solution(Formula symbol, Formula solution) => $"{symbol} = {solution}";
+    public static string Discriminant(Formula a, Formula b, Formula c, Formula value) =>
+        $"the discriminant is {InPower(b)}**2 - 4*{InProduct(a)}*{InProduct(c)} = {value}";
+    public static string QuadraticSolution(Formula symbol, Formula minusB, Formula root, Formula twoA, string sign, Formula solution) =>
+        $"{symbol} = ({minusB} {sign} {InProduct(root)})/{InPower(twoA)} = {solution}";
+    public static string RationalRoot(Formula symbol, Formula root) => $"{symbol} = {root} is a solution, so divide with Horner's scheme:";
+    public static string Remains(Formula rest) => $"what remains is {rest} = 0";
+    public static string NoRealSolutions(Formula formula) => $"{formula} = 0 has no real solutions";
+    public static string EvenPower(int n) => $"a real number to the power {n} is never negative";
+    public static string NewUnknown(Formula unknown, Formula meaning, Formula equation) => $"let {unknown} = {meaning}: {equation} = 0";
+    public static string BackToUnknown(Formula meaning, Formula value) => $"{meaning} = {value}";
+    public static string OnlyPositive(Formula formula) => $"{formula} cannot have this value";
+    public static string RaiseBothSides(Formula left, Formula right, Formula power, Formula equation) =>
+        $"raise both sides of {left} = {right} to the power {power}: {equation} = 0";
+    public static string BetweenMinusOneAndOne(Formula formula) => $"{formula} is between -1 and 1, so there is no solution here";
+    public static string Excluded(Formula symbol, Formula value, string condition) => $"{symbol} = {value} is not good, because the equation needs {condition}";
+    public static string DoesNotCheck(Formula symbol, Formula value) => $"{symbol} = {value} does not check in the first equation";
+    public static string NotInSet(Formula symbol, Formula value, string set) => $"{symbol} = {value} is not in {set}";
+    public static string LongDivision(Formula term, Formula rest) => $"add {term} to the quotient, and {rest} remains";
+
+    /// <summary>The table from school: the coefficients above, and the results under them.</summary>
+    public static IEnumerable<string> HornerTable(IReadOnlyList<Formula> coefficients, Formula value, IReadOnlyList<Formula> row)
+    {
+        var width = coefficients.Concat(row).Max(formula => $"{formula}".Length) + 2;
+        var side = $"{value}";
+        yield return $"{new string(' ', side.Length)} |{string.Concat(coefficients.Select(formula => $"{formula}".PadLeft(width)))}";
+        yield return $"{side} |{string.Concat(row.Select(formula => $"{formula}".PadLeft(width)))}";
+    }
+
+    private static string InPower(Formula formula) => formula is Number { Sign: >= 0, Integer: not null } or Symbol ? $"{formula}" : $"({formula})";
+    private static string InProduct(Formula formula) =>
+        formula is Sum || $"{formula}".StartsWith('-') || formula is Number { Integer: null } ? $"({formula})" : $"{formula}";
+
     public static string CommonFactor(Formula factor) => $"divide both parts by {factor}";
 }

@@ -1,6 +1,7 @@
 namespace TurboMoisil.Language;
 
-/// <param name="Text">The source text. For string literals, the value without quotes and with escapes resolved.</param>
-/// <param name="Line">Starts at 1.</param>
-/// <param name="Column">Starts at 1.</param>
+/// <summary>
+/// A piece of the source text. For string literals, the text is the value without quotes and with escapes resolved.
+/// Lines and columns start at 1.
+/// </summary>
 public sealed record Token(TokenType Type, string Text, int Line, int Column);
