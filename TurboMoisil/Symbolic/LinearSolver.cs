@@ -141,11 +141,7 @@ public static class LinearSolver
     /// <summary>The values of the unknowns, or an empty list when there are no solutions.</summary>
     public static List<Expression> SolveSystem(List<Expression> left, List<Expression> right, List<Expression> unknowns, Action<string>? step)
     {
-        if (left.Count != right.Count) throw new RuntimeException(Messages.SystemSides(left.Count, right.Count));
-        if (left.Count == 0 || unknowns.Count == 0) throw new RuntimeException(Messages.EmptySystem);
-        var symbols = unknowns.ConvertAll(unknown => (Symbol)unknown.Formula);
-        if (symbols.Distinct().Count() < symbols.Count) throw new RuntimeException(Messages.SameUnknown);
-
+        var symbols = RequireSystem(left, right, unknowns);
         var (rows, constants) = (new List<Formula[]>(), new List<Formula[]>());
         for (var i = 0; i < left.Count; i++)
         {
@@ -165,6 +161,25 @@ public static class LinearSolver
             Solutions.Many => throw new RuntimeException(Messages.ManySolutions),
             _ => [.. symbols.Select((_, i) => solution.ToExpression(solution[i, 0]))]
         };
+    }
+
+    /// <summary>All solutions in a set of numbers, for systems that can also be not linear. Each has a value for every unknown.</summary>
+    public static List<List<Expression>> SolveSystem(List<Expression> left, List<Expression> right, List<Expression> unknowns, NumberSet set, Action<string>? step)
+    {
+        var symbols = RequireSystem(left, right, unknowns);
+        var equations = left.Zip(right, (a, b) => a - b).ToList();
+        var conditions = equations.SelectMany(equation => equation.AllConditions).Distinct().ToList();
+        var others = conditions.Where(condition => !symbols.Exists(symbol => Univariate.Depends(condition.Formula, symbol))).ToList();
+        return EquationSystem.Solve(equations.ConvertAll(equation => equation.Formula), conditions, symbols, set, step)
+            .ConvertAll(solution => solution.ConvertAll(value => new Expression(value, others)));
+    }
+
+    private static List<Symbol> RequireSystem(List<Expression> left, List<Expression> right, List<Expression> unknowns)
+    {
+        if (left.Count != right.Count) throw new RuntimeException(Messages.SystemSides(left.Count, right.Count));
+        if (left.Count == 0 || unknowns.Count == 0) throw new RuntimeException(Messages.EmptySystem);
+        var symbols = unknowns.ConvertAll(unknown => (Symbol)unknown.Formula);
+        return symbols.Distinct().Count() < symbols.Count ? throw new RuntimeException(Messages.SameUnknown) : symbols;
     }
 
     private static (Solutions Count, Matrix Solution) FindSolutions(Matrix a, Matrix b, Action<string>? step)

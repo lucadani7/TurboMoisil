@@ -80,9 +80,6 @@ public sealed partial class TypeChecker
         ["inverse"] = new("inverse(matrix A): matrix", [MoiType.Matrix], MoiType.Matrix),
         ["rank"] = new("rank(matrix A): int", [MoiType.Matrix], MoiType.Int),
         ["rowEchelon"] = new("rowEchelon(matrix A): matrix", [MoiType.Matrix], MoiType.Matrix),
-        ["solveSystem"] =
-            new("solveSystem(expr[] left, expr[] right, symbol[] unknowns): expr[], which is empty if there are no solutions",
-                [new ArrayType(MoiType.Expr), new ArrayType(MoiType.Expr), new ArrayType(MoiType.Symbol)], new ArrayType(MoiType.Expr)),
         ["characteristicPolynomial"] =
             new("characteristicPolynomial(matrix A, symbol x): expr", [MoiType.Matrix, MoiType.Symbol], MoiType.Expr),
         ["eigenvalues"] = new("eigenvalues(matrix A): expr[]", [MoiType.Matrix], new ArrayType(MoiType.Expr)),
@@ -271,6 +268,8 @@ public sealed partial class TypeChecker
             ("fourierCoefficients(expr f, symbol x, expr from, expr to, symbol k): expr[], with a0, ak and bk, where the interval is -pi, pi if missing; for several pieces: fourierCoefficients(expr[] pieces, symbol x, expr[] ends, symbol k)", 3, 5),
         ["fft"] = ("fft(complex[] v): complex[], where the list can have any numbers", 1, 1),
         ["inverseFft"] = ("inverseFft(complex[] v): complex[], where the list can have any numbers", 1, 1),
+        ["solveSystem"] =
+            ("solveSystem(expr[] left, expr[] right, symbol[] unknowns): expr[], for linear systems, or solveSystem(expr[] left, expr[] right, symbol[] unknowns, set): expr[][], for all systems, where set is N, Z, Q, R or C", 3, 4),
         ["matrix"] = ("matrix(expr[][] rows): matrix", 1, 1),
         ["solveMatrix"] =
             ("solveMatrix(matrix A, matrix B): matrix, for A*X = B, or solveMatrix(matrix A, matrix B, matrix C), for A*X*B = C; the result is empty if there are no solutions", 2, 3),
@@ -472,6 +471,14 @@ public sealed partial class TypeChecker
                 Expect(args[1], MoiType.Int);
                 Expect(args[2], MoiType.Int);
                 return MoiType.Void;
+
+            case "solveSystem":
+                Expect(args[0], new ArrayType(MoiType.Expr));
+                Expect(args[1], new ArrayType(MoiType.Expr));
+                Expect(args[2], new ArrayType(MoiType.Symbol));
+                if (args.Count == 3) return new ArrayType(MoiType.Expr);
+                Expect(args[3], MoiType.NumberSet);
+                return new ArrayType(new ArrayType(MoiType.Expr));
 
             case "matrix" or "solveMatrix":
                 foreach (var argument in args) Expect(argument, MoiType.Matrix);

@@ -280,6 +280,19 @@ internal static class Steps
     public static string EigenvectorSystem(Formula value, string rows) => $"for the eigenvalue {value}, solve (A - {InProduct(value)}*I)*v = 0: {rows}";
     public static string EigenvaluesFor(IEnumerable<Formula> values) => $"the eigenvalues are {string.Join(", ", values)}, and e**A is a polynomial in A that fits e**x there";
 
+    // Systems that are not linear
+    public static string Express(Formula equation, Formula unknown, Formula value) => $"from {equation} = 0 comes {unknown} = {value}, so put it in the other equations";
+    public static string RootsInSystem(Formula equation, Formula unknown, IReadOnlyCollection<Formula> roots) => roots.Count == 0
+        ? $"{equation} = 0 has no solutions here"
+        : $"{equation} = 0 gives {string.Join(" or ", roots.Select(root => $"{unknown} = {root}"))}";
+    public static string ValuesTogether(IEnumerable<KeyValuePair<Symbol, Formula>> values) =>
+        $"together: {string.Join(", ", values.Select(pair => $"{pair.Key} = {pair.Value}"))}";
+    public static string Eliminate(IEnumerable<Formula> equations) =>
+        $"combining the equations gives an equivalent system: {string.Join(", ", equations.Select(equation => $"{equation} = 0"))}";
+    public static string Extreme(Formula formula, Formula value, bool isSmallest) => $"the {(isSmallest ? "smallest" : "largest")} value of {formula} is {value}";
+    public static string DoesNotFit(string values) => $"{values} does not check in the first equations";
+    public static string NotInSetTogether(string values, string set) => $"{values} is not in {set}";
+
     // Special functions
     public static string Gamma(Formula argument, Formula factors, Formula last, Formula value) =>
         $"gamma(x + 1) = x*gamma(x), so gamma({argument}) = {InProduct(factors)}*gamma({last}), and gamma({last}) = {value}";
@@ -349,6 +362,7 @@ internal static class Steps
     public static string EvenPower(int n) => $"a real number to the power {n} is never negative";
     public static string NewUnknown(Formula unknown, Formula meaning, Formula equation) => $"let {unknown} = {meaning}: {equation} = 0";
     public static string BackToUnknown(Formula meaning, Formula value) => $"{meaning} = {value}";
+    public static string TakeLogarithm(Formula equation) => $"take the logarithm of both sides: {equation} = 0";
     public static string OnlyPositive(Formula formula) => $"{formula} cannot have this value";
     public static string RaiseBothSides(Formula left, Formula right, Formula power, Formula equation) =>
         $"raise both sides of {left} = {right} to the power {power}: {equation} = 0";

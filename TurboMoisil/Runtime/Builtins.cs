@@ -123,6 +123,11 @@ public static class Builtins
                     ? LinearSolver.Solve(MatrixOf(args[0]), MatrixOf(args[1]), step)
                     : LinearSolver.Solve(MatrixOf(args[0]), MatrixOf(args[1]), MatrixOf(args[2]), step);
             case "solveSystem":
+                if (args.Length == 4)
+                {
+                    return LinearSolver.SolveSystem(FormulasOf(args[0]), FormulasOf(args[1]), FormulasOf(args[2]), (NumberSet)args[3]!, step)
+                        .ConvertAll(solution => (object?)ToFormulas(solution));
+                }
                 return ToFormulas(LinearSolver.SolveSystem(FormulasOf(args[0]), FormulasOf(args[1]), FormulasOf(args[2]), step));
             case "characteristicPolynomial": return Eigen.CharacteristicPolynomial(MatrixOf(args[0]), FormulaOf(args[1]), step);
             case "eigenvalues": return ToFormulas(Eigen.Values(MatrixOf(args[0]), step));

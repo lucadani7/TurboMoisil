@@ -87,21 +87,24 @@ internal sealed partial class Solver
     private static IEnumerable<Power> RootsIn(Formula formula) => formula.Parts.SelectMany(RootsIn)
         .Concat(formula is Power { Exponent: Number { Integer: null } } root ? [root] : []);
 
-    private bool IsInSet(Formula solution)
+    private bool IsInSet(Formula solution) => IsIn(solution, _set);
+
+    /// <summary>True if the number is in this set.</summary>
+    public static bool IsIn(Formula solution, NumberSet set)
     {
-        if (IsComplex) return true;
-        if (_set == NumberSet.Real) return !solution.HasImaginaryUnit;
+        if (set == NumberSet.Complex) return true;
+        if (set == NumberSet.Real) return !solution.HasImaginaryUnit;
         if (solution is Number { Fraction: { } fraction })
         {
-            return _set == NumberSet.Rational || fraction.Denominator.IsOne && (_set == NumberSet.Integer || fraction.Numerator.Sign >= 0);
+            return set == NumberSet.Rational || fraction.Denominator.IsOne && (set == NumberSet.Integer || fraction.Numerator.Sign >= 0);
         }
-        if (solution.HasSymbols || solution.HasDecimals) throw new RuntimeException(Messages.CannotDecideSet(solution.ToString(), _set.Name));
+        if (solution.HasSymbols || solution.HasDecimals) throw new RuntimeException(Messages.CannotDecideSet(solution.ToString(), set.Name));
         if (Radicals.IsAlgebraic(solution)) return false; // roots that did not disappear are not fractions
-        if (_set == NumberSet.Rational || Evaluator.ToRational(solution) is not { } value)
-            throw new RuntimeException(Messages.CannotDecideSet(solution.ToString(), _set.Name));
+        if (set == NumberSet.Rational || Evaluator.ToRational(solution) is not { } value)
+            throw new RuntimeException(Messages.CannotDecideSet(solution.ToString(), set.Name));
         // Far from a whole number
         var distance = value - new Rational(Radicals.Floor(value + new Rational(1, 2)), 1);
-        return Math.Abs(distance.ToDouble()) > 1e-15 ? false : throw new RuntimeException(Messages.CannotDecideSet(solution.ToString(), _set.Name));
+        return Math.Abs(distance.ToDouble()) > 1e-15 ? false : throw new RuntimeException(Messages.CannotDecideSet(solution.ToString(), set.Name));
     }
 
     private static List<Formula> InOrder(List<Formula> solutions)
@@ -194,6 +197,7 @@ internal sealed partial class Solver
                ?? SolveExponential(formula, kernels)
                ?? SolveWithRoots(formula, kernels)
                ?? SolveForFunction(formula, kernels)
+               ?? SolveWithLogarithm(formula)
                ?? throw new RuntimeException(Messages.CannotSolve(formula.ToString()));
     }
 
@@ -212,6 +216,29 @@ internal sealed partial class Solver
     }
 
     // The next equation in the same unknown
+    // 27*2**x = 12*3**x: the logarithm of both sides gives a simple equation
+    private List<Formula>? SolveWithLogarithm(Formula formula)
+    {
+        if (IsComplex || Algebra.TermsOf(Simplifier.Expand(formula)) is not [var first, var second]) return null;
+        var ratio = Algebra.Negate(Algebra.Divide(first, second));
+        var (constant, sum) = ((Formula)Number.One, new List<Formula>());
+        foreach (var factor in Algebra.FactorsOf(ratio))
+        {
+            if (!Depends(factor)) constant = Algebra.Multiply(constant, factor);
+            else if (factor is Power power && Algebra.IsPositive(power.Base)) sum.Add(Algebra.Multiply(power.Exponent, Functions.SplitLn(power.Base)));
+            else return null;
+        }
+        if (constant.HasSymbols) return null;
+        if (!Algebra.IsPositive(constant))
+        {
+            _step?.Invoke(Steps.OnlyPositive(Algebra.Divide(ratio, constant)));
+            return [];
+        }
+        var equation = Simplifier.Expand(Algebra.Add([Functions.SplitLn(constant), .. sum]));
+        _step?.Invoke(Steps.TakeLogarithm(equation));
+        return SolveNext(equation).ConvertAll(solution => Simplifier.Simplify(solution));
+    }
+
     private List<Formula> SolveNext(Formula formula)
     {
         var next = new Solver(_symbol, _set, _step, _depth + 1);

@@ -192,6 +192,9 @@ public static class Messages
     public const string MatrixCannotChange = "The elements of a matrix cannot be changed: make a new matrix from a list";
     public const string NoInverse = "This matrix has no inverse, because its determinant is 0";
     public const string ManySolutions = "The system has infinitely many solutions";
+    public const string SystemTooComplicated = "This system is too complicated";
+    public const string CannotSolveSystem = "I do not know how to solve this system";
+    public static string ManyRealSolutions(string set) => $"The system has infinitely many real solutions, and I do not know how to choose those in {set}";
     public const string ManyMatrices = "The equation has infinitely many solutions";
     public const string EmptySystem = "A system needs at least one equation and one unknown";
     public const string SameUnknown = "Each unknown can appear only once in the list";
@@ -204,8 +207,9 @@ public static class Messages
     public static string RankDepends(int rank, string conditions) =>
         $"The rank depends on the symbols: it is {rank} for {conditions}, so give them values with substitute";
     public static string SystemSides(int left, int right) => $"There are {left} left sides, but {right} right sides";
-    public static string NotLinear(string equation) => $"The equation {equation} is not linear in these unknowns";
-    public static string SystemDepends(string value) => $"It depends on the symbols: there are solutions only if {value} is 0";
+    public static string NotLinear(string equation) => $"The equation {equation} is not linear in these unknowns, so add a set of numbers: solveSystem(..., R)";
+    public const string DependsOnSymbols = "It depends on the symbols: ";
+    public static string SystemDepends(string value) => $"{DependsOnSymbols}there are solutions only if {value} is 0";
     public static string NotDiagonalizable(int found, int needed) =>
         $"This matrix is not diagonalizable: it has only {found} independent eigenvector{(found == 1 ? "" : "s")}, and it needs {needed}";
     public static string NoZTransform(string formula) => $"I did not find the Z transform of {formula}";

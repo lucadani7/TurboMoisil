@@ -1,0 +1,24 @@
+function main(): void {
+    symbol x;
+    symbol y;
+    symbol z;
+    symbol s;
+    symbol p;
+
+    // The left sides, the right sides, the unknowns and the set of numbers. Each solution is a list.
+    print(solveSystem([x ** 2 + y ** 2, x * y], [25, 12], [x, y], R));
+    print(solveSystem([x + y, x * y], [7, 12], [x, y], N));
+    print(solveSystem([x + y + z, x * y + y * z + z * x, x * y * z], [2, -5, -6], [x, y, z], R));
+
+    // With symbols, and with other functions
+    print(solveSystem([x + y, x * y], [s, p], [x, y], R));
+    print(solveSystem([2 ** x * 3 ** y, x + y], [12, 3], [x, y], R));
+
+    // Real and complex solutions
+    print(solveSystem([x ** 2 + y ** 2, x + y], [1, 5], [x, y], R));
+    print(solveSystem([x ** 2 + y ** 2, x + y], [1, 5], [x, y], C));
+
+    showSteps();
+    print(solveSystem([x ** 2 + y ** 2, x + y], [25, 7], [x, y], R));
+    print(solveSystem([x ** 2 - y ** 2, x ** 2 + x * y + y ** 2], [0, 3], [x, y], R));
+}

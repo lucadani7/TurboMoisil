@@ -84,7 +84,7 @@ public class MatrixTests
     [InlineData("print(solveSystem([x + y, 2 * x + 2 * y], [3, 6], [x, y]));", "The system has infinitely many solutions")]
     [InlineData("print(solveMatrix([[1, 2], [2, 4]], [[1], [2]]));", "The equation has infinitely many solutions")]
     [InlineData("print(solveSystem([x + y, 2 * x + 2 * y], [m, 6], [x, y]));", "It depends on the symbols: there are solutions only if -2*m + 6 is 0")]
-    [InlineData("print(solveSystem([x * y, x], [3, 6], [x, y]));", "The equation x*y = 3 is not linear in these unknowns")]
+    [InlineData("print(solveSystem([x * y, x], [3, 6], [x, y]));", "The equation x*y = 3 is not linear in these unknowns, so add a set of numbers: solveSystem(..., R)")]
     [InlineData("print(inverse([[1, 2], [2, 4]]));", "This matrix has no inverse, because its determinant is 0")]
     [InlineData("print(substitute(inverse(B), m, 0));", "m cannot be 0: the expression needs m ≠ 0")]
     [InlineData("print(A * [[1, 2, 3]]);", "The sizes do not fit: 2x2 * 1x3")]
