@@ -90,7 +90,7 @@ internal sealed partial class Integrator
     // Finds A, B, C, ... from A/(x - 1) + (B*x + C)/(x**2 + 1) + ...
     private List<Formula>? SplitFraction(List<Formula> above, List<Formula> below, List<(List<Formula> Factor, int Times)> factors)
     {
-        var bottom = Univariate.ToFormula(below, _symbol);
+        Univariate.ToFormula(below, _symbol);
         var columns = new List<Formula>();
         var shapes = new List<(Formula Top, Formula Bottom)>();
         foreach (var (factor, times) in factors)
@@ -104,8 +104,9 @@ internal sealed partial class Integrator
                     shapes.Add((top, Algebra.Raise(@base, Number.Of(power))));
 
                     // Multiplied by the bottom, so that only polynomials remain
+                    var power1 = power;
                     var others = factors.Select(other => Algebra.Raise(Univariate.ToFormula(other.Factor, _symbol),
-                        Number.Of(ReferenceEquals(other.Factor, factor) ? times - power : other.Times)));
+                        Number.Of(ReferenceEquals(other.Factor, factor) ? times - power1 : other.Times)));
                     columns.Add(Simplifier.Expand(Algebra.Multiply([top, .. others])));
                 }
             }
@@ -172,10 +173,10 @@ internal sealed partial class Integrator
         var (q, p) = (above[0], above.Count > 1 ? above[1] : Number.Zero);
         var twoA = Algebra.Multiply(Number.Of(2), a);
 
-        // The part with x is the derivative of the bottom, and a number remains
+        // The part with x is the derivative of the bottom, and a number of remains
         var share = Algebra.Divide(p, twoA);
         var number = Simplifier.Expand(Algebra.Subtract(q, Algebra.Multiply(share, b)));
-        Formula first = times == 1
+        var first = times == 1
             ? Algebra.Multiply(share, p is Number { IsZero: true } ? Number.Zero : Functions.Ln(@base))
             : Algebra.Divide(share, Algebra.Multiply(Number.Of(1 - times), Algebra.Raise(@base, Number.Of(times - 1))));
         var second = number is Number { IsZero: true } ? Number.Zero : InverseOfQuadratic(a, b, c, @base, times);
@@ -236,7 +237,7 @@ internal sealed partial class Integrator
         };
     }
 
-    // With t = sqrt(a*x + b), x is (t**2 - b)/a, and no roots remain
+    // With t = sqrt(a*x + b), x is (t**2 - b)/a and no roots remain
     private Formula? FindForLinearRoot(Formula formula, List<Power> roots, Formula a, Formula b)
     {
         var index = roots.Aggregate(BigInteger.One, (lcm, root) =>

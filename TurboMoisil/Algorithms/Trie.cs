@@ -1,3 +1,5 @@
+using TurboMoisil.Runtime;
+
 namespace TurboMoisil.Algorithms;
 
 /// <summary>A set of words where the words with the same beginning share their first nodes.</summary>
@@ -5,7 +7,7 @@ public sealed class Trie
 {
     private sealed class Node
     {
-        public SortedDictionary<char, Node> Next { get; } = [];
+        public Dictionary<char, Node> Next { get; } = [];
         public bool IsWord { get; set; }
         public int WordCount { get; set; } // in this node and below it
     }
@@ -94,8 +96,9 @@ public sealed class Trie
         while (stack.TryPop(out var top))
         {
             if (top.Node.IsWord) words.Add(top.Word);
-            foreach (var (letter, next) in top.Node.Next.Reverse()) stack.Push((next, top.Word + letter));
+            foreach (var (letter, next) in top.Node.Next) stack.Push((next, top.Word + letter));
         }
+        words.Sort(TextOrder.Compare);
         return words;
     }
 }

@@ -259,6 +259,23 @@ public class ExampleTests
         [[3, 4], [4, 3]]
         [[-sqrt(3), sqrt(3)], [-1, -1], [1, 1], [sqrt(3), -sqrt(3)]]
         """)]
+    [InlineData("texts",
+        """
+        12 T Moi Moisil
+        TURBO MOISIL turbo moisil lisioM obruT
+        true 8 10 null
+        2 bANANa
+        afine, mere, pere, struguri, șofran, Zmeură
+        true true
+        65 B true true
+        42 0 2.5
+        11111101010 FF 10
+        true anana
+        true a3b1c2
+        Yhql, ylgl, ylfl = Veni, vidi, vici
+        {"a": "0", "b": "110", "c": "100", "d": "101", "r": "111"}
+        1010
+        """)]
     [InlineData("trees",
         """
         2

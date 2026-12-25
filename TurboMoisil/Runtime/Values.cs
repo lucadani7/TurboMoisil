@@ -110,7 +110,7 @@ public static class Values
     /// <summary>Compares real numbers, strings, bools, points, or lists of them.</summary>
     public static int Compare(object? a, object? b)
     {
-        if (a is string s && b is string t) return Math.Sign(string.CompareOrdinal(s, t));
+        if (a is string s && b is string t) return TextOrder.Compare(s, t);
         // Null comes first. SortedSet also compares with null when a set is empty.
         if (a is null || b is null) return (a is null ? 0 : 1) - (b is null ? 0 : 1);
         if (a is bool p && b is bool q) return p.CompareTo(q);

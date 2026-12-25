@@ -257,4 +257,46 @@ public static class NumberTheory
         }
         return result;
     }
+
+    private const string Digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    /// <summary>The digits of a number in another base: divide again and again, and read the remainders backwards.</summary>
+    public static string ToBase(BigInteger number, BigInteger newBase, Action<string>? step)
+    {
+        RequireBase(newBase);
+        var digits = new List<char>();
+        var rest = BigInteger.Abs(number);
+        do
+        {
+            var quotient = BigInteger.DivRem(rest, newBase, out var digit);
+            step?.Invoke(Steps.BaseDivision(rest, newBase, quotient, digit));
+            digits.Add(Digits[(int)digit]);
+            rest = quotient;
+        } while (!rest.IsZero);
+        if (number.Sign < 0) digits.Add('-');
+        digits.Reverse();
+        return string.Concat(digits);
+    }
+
+    /// <summary>The number with some digits in another base, by Horner's scheme.</summary>
+    public static BigInteger FromBase(string text, BigInteger oldBase, Action<string>? step)
+    {
+        RequireBase(oldBase);
+        var digits = text.StartsWith('-') ? text[1..] : text;
+        var number = BigInteger.Zero;
+        if (digits == "") throw new RuntimeException(Messages.NotInBase(text, oldBase));
+        foreach (var character in digits)
+        {
+            var digit = char.IsAscii(character) ? Digits.IndexOf(char.ToUpperInvariant(character)) : -1;
+            if (digit < 0 || digit >= oldBase) throw new RuntimeException(Messages.NotInBase(text, oldBase));
+            step?.Invoke(Steps.BaseHorner(number, oldBase, digit));
+            number = number * oldBase + digit;
+        }
+        return text.StartsWith('-') ? -number : number;
+    }
+
+    private static void RequireBase(BigInteger value)
+    {
+        if (value < 2 || value > Digits.Length) throw new RuntimeException(Messages.InvalidBase(Digits.Length));
+    }
 }

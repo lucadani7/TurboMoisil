@@ -284,6 +284,14 @@ public static class Messages
 
     // Errors found by algorithms
     public const string EmptyPattern = "The pattern cannot be empty";
+    public const string EmptySeparator = "The separator cannot be empty";
+    public static string InvalidTextRange(BigInteger from, BigInteger to, int length) =>
+        $"The range from {from} to {to} does not fit in a string with {length} characters";
+    public static string NeedsOneCharacter(string function, string text) => $"{function} needs one character, but this is \"{text}\"";
+    public static string NoSuchCharacter(BigInteger code) => $"There is no character with the code {code}";
+    public static string TextTooLong(int max) => $"A string can have at most {max} characters";
+    public static string InvalidBase(int max) => $"The base must be between 2 and {max}";
+    public static string NotInBase(string text, BigInteger numberBase) => $"\"{text}\" is not a number in base {numberBase}";
     public const string DijkstraNegativeCost = "Dijkstra needs costs that are not negative, use bellmanFord or floydWarshall";
     public const string NegativeCycle = "The graph has a cycle with negative cost, so there is no shortest path";
     public const string NotConnected = "The graph is not connected, so it has no spanning tree";

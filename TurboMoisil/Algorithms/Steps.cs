@@ -68,6 +68,20 @@ internal static class Steps
     public static string Borders(string pattern, int[] border) => $"border lengths of \"{pattern}\": {List(border)}";
     public static string Found(int position) => $"found at position {position}";
     public static string TextRow(int[,] table, int row, char letter) => $"row for '{letter}': {List(Row(table, row))}";
+    public static string DifferentLetters(int i, char a, int j, char b) => $"position {i} has '{a}', but position {j} has '{b}'";
+    public static string LongerPalindrome(string text, int position) => $"the longest so far is \"{text}\", at position {position}";
+    public static string DifferentCounts(char letter, int a, int b) => $"'{letter}' appears {Times(a)} in the first and {Times(b)} in the second";
+    public static string Alphabet(string from, string to) => $"{from} becomes {to}";
+    public static string Run(string character, int count) => $"'{character}' {Times(count)}";
+    public static string HuffmanJoin(string left, long leftCount, string right, long rightCount) =>
+        $"join \"{left}\" ({leftCount}) and \"{right}\" ({rightCount}): {leftCount + rightCount}";
+    public static string HuffmanSize(long bits, long fixedBits, int fixedLength) =>
+        $"the text needs {bits} bits, and {fixedBits} with {fixedLength} for each character";
+    public static string BaseDivision(BigInteger number, BigInteger divisor, BigInteger quotient, BigInteger remainder) =>
+        $"{number} = {divisor} * {quotient} + {remainder}";
+    public static string BaseHorner(BigInteger number, BigInteger multiplier, int digit) =>
+        $"{number} * {multiplier} + {digit} = {number * multiplier + digit}";
+    private static string Times(int count) => count == 1 ? "once" : $"{count} times";
     public static string KnapsackItem(int item, BigInteger weight, BigInteger value, BigInteger[] best) =>
         $"item {item}, weight {weight}, value {value}: best values for each capacity {List(best)}";
     public static string SubsequenceEnds(object? value, IEnumerable<object?> ends) =>

@@ -21,6 +21,31 @@ public static class Builtins
         {
             case "concat": return string.Concat(args.Select(Values.Format));
 
+            // Texts
+            case "join": return string.Join(Text(args[1]), List(args[0]).Select(Values.Format));
+            case "substring": return TextFunctions.Substring(Text(args[0]), Int(args[1]), args.Length == 3 ? Int(args[2]) : Text(args[0]).Length);
+            case "split": return new List<object?>(TextFunctions.Split(Text(args[0]), Text(args[1])));
+            case "trim": return Text(args[0]).Trim();
+            case "indexOf": return Index(TextFunctions.IndexOf(Text(args[0]), Text(args[1])));
+            case "lastIndexOf": return Index(TextFunctions.LastIndexOf(Text(args[0]), Text(args[1])));
+            case "count": return (BigInteger)TextFunctions.Count(Text(args[0]), Text(args[1]));
+            case "startsWith": return Text(args[0]).StartsWith(Text(args[1]), StringComparison.Ordinal);
+            case "endsWith": return Text(args[0]).EndsWith(Text(args[1]), StringComparison.Ordinal);
+            case "replace": return TextFunctions.Replace(Text(args[0]), Text(args[1]), Text(args[2]));
+            case "toUpper": return Text(args[0]).ToUpperInvariant();
+            case "toLower": return Text(args[0]).ToLowerInvariant();
+            case "reverse": return TextFunctions.Reverse(Text(args[0]));
+            case "repeat": return TextFunctions.Repeat(Text(args[0]), Int(args[1]));
+            case "isLetter": return TextFunctions.IsLetter(Text(args[0]));
+            case "isDigit": return TextFunctions.IsDigit(Text(args[0]));
+            case "isSpace": return TextFunctions.IsSpace(Text(args[0]));
+            case "code": return (BigInteger)TextFunctions.Code(Text(args[0]));
+            case "char": return TextFunctions.Char(Int(args[0]));
+            case "parseInt": return TextFunctions.ParseInt(Text(args[0]));
+            case "parseDouble": return TextFunctions.ParseDouble(Text(args[0]));
+            case "toBase": return NumberTheory.ToBase(Int(args[0]), Int(args[1]), step);
+            case "fromBase": return NumberTheory.FromBase(Text(args[0]), Int(args[1]), step);
+
             // Lists
             case "len": return (BigInteger)Count(args[0]);
             case "isEmpty": return Count(args[0]) == 0;
@@ -65,6 +90,7 @@ public static class Builtins
             case "contains":
                 return args[0] switch
                 {
+                    string text => text.Contains(Text(args[1]), StringComparison.Ordinal),
                     SortedSet<object?> set => set.Contains(args[1]),
                     Trie trie => trie.Contains(Text(args[1]), step),
                     _ => List(args[0]).Exists(item => Values.AreEqual(item, args[1]))
@@ -255,6 +281,14 @@ public static class Builtins
             case "kmp": return ToList(TextAlgorithms.Kmp(Text(args[0]), Text(args[1]), step));
             case "levenshtein": return (BigInteger)TextAlgorithms.Levenshtein(Text(args[0]), Text(args[1]), step);
             case "longestCommonSubsequence": return TextAlgorithms.LongestCommonSubsequence(Text(args[0]), Text(args[1]), step);
+            case "isPalindrome": return TextAlgorithms.IsPalindrome(Text(args[0]), step);
+            case "longestPalindrome": return TextAlgorithms.LongestPalindrome(Text(args[0]), step);
+            case "isAnagram": return TextAlgorithms.IsAnagram(Text(args[0]), Text(args[1]), step);
+            case "caesar": return TextAlgorithms.Caesar(Text(args[0]), Int(args[1]), step);
+            case "runLength": return TextAlgorithms.RunLength(Text(args[0]), step);
+            case "huffman":
+                return new SortedDictionary<object, object?>(
+                    Huffman.Codes(Text(args[0]), step).ToDictionary(pair => (object)pair.Key, object? (pair) => pair.Value), Values.Order);
 
             // Dynamic programming
             case "knapsack": return ToList(DynamicProgramming.Knapsack(Ints(args[0]), Ints(args[1]), Int(args[2]), step));

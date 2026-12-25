@@ -207,7 +207,7 @@ public sealed partial class TypeChecker
             TokenType.Plus => AddType(left, right, e),
             TokenType.StarStar => PowerType(left, right),
             TokenType.Less or TokenType.LessEqual or TokenType.Greater or TokenType.GreaterEqual =>
-                left.IsRealNumber && right.IsRealNumber ? MoiType.Bool : null,
+                left.IsRealNumber && right.IsRealNumber || left == MoiType.String && right == MoiType.String ? MoiType.Bool : null,
             TokenType.Ampersand or TokenType.Pipe or TokenType.Caret
                 when left == MoiType.BitSet && right == MoiType.BitSet => left,
             TokenType.Ampersand or TokenType.Pipe or TokenType.Caret when IsSet(left) && IsSet(right) => MoiType.Common(left, right),

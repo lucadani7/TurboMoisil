@@ -100,6 +100,33 @@ public sealed partial class TypeChecker
         ["knightTour"] = new("knightTour(int n): int[][]?", [MoiType.Int], new OptionalType(IntRows)),
 
         // Texts
+        ["split"] = new("split(string s, string separator): string[]", [MoiType.String, MoiType.String], new ArrayType(MoiType.String)),
+        ["trim"] = new("trim(string s): string", [MoiType.String], MoiType.String),
+        ["indexOf"] = new("indexOf(string s, string pattern): int?", [MoiType.String, MoiType.String], new OptionalType(MoiType.Int)),
+        ["lastIndexOf"] = new("lastIndexOf(string s, string pattern): int?", [MoiType.String, MoiType.String], new OptionalType(MoiType.Int)),
+        ["count"] = new("count(string s, string pattern): int", [MoiType.String, MoiType.String], MoiType.Int),
+        ["startsWith"] = new("startsWith(string s, string prefix): bool", [MoiType.String, MoiType.String], MoiType.Bool),
+        ["endsWith"] = new("endsWith(string s, string suffix): bool", [MoiType.String, MoiType.String], MoiType.Bool),
+        ["replace"] = new("replace(string s, string pattern, string replacement): string", [MoiType.String, MoiType.String, MoiType.String], MoiType.String),
+        ["toUpper"] = new("toUpper(string s): string", [MoiType.String], MoiType.String),
+        ["toLower"] = new("toLower(string s): string", [MoiType.String], MoiType.String),
+        ["reverse"] = new("reverse(string s): string", [MoiType.String], MoiType.String),
+        ["repeat"] = new("repeat(string s, int times): string", [MoiType.String, MoiType.Int], MoiType.String),
+        ["isLetter"] = new("isLetter(string character): bool", [MoiType.String], MoiType.Bool),
+        ["isDigit"] = new("isDigit(string character): bool", [MoiType.String], MoiType.Bool),
+        ["isSpace"] = new("isSpace(string character): bool", [MoiType.String], MoiType.Bool),
+        ["code"] = new("code(string character): int", [MoiType.String], MoiType.Int),
+        ["char"] = new("char(int code): string", [MoiType.Int], MoiType.String),
+        ["parseInt"] = new("parseInt(string s): int?", [MoiType.String], new OptionalType(MoiType.Int)),
+        ["parseDouble"] = new("parseDouble(string s): double?", [MoiType.String], new OptionalType(MoiType.Double)),
+        ["toBase"] = new("toBase(int n, int base): string, with a base from 2 to 36", [MoiType.Int, MoiType.Int], MoiType.String),
+        ["fromBase"] = new("fromBase(string digits, int base): int, with a base from 2 to 36", [MoiType.String, MoiType.Int], MoiType.Int),
+        ["isPalindrome"] = new("isPalindrome(string s): bool", [MoiType.String], MoiType.Bool),
+        ["longestPalindrome"] = new("longestPalindrome(string s): string", [MoiType.String], MoiType.String),
+        ["isAnagram"] = new("isAnagram(string a, string b): bool", [MoiType.String, MoiType.String], MoiType.Bool),
+        ["caesar"] = new("caesar(string s, int shift): string", [MoiType.String, MoiType.Int], MoiType.String),
+        ["huffman"] = new("huffman(string s): map<string, string>", [MoiType.String], new MapType(MoiType.String, MoiType.String)),
+        ["runLength"] = new("runLength(string s): string", [MoiType.String], MoiType.String),
         ["kmp"] = new("kmp(string text, string pattern): int[]", [MoiType.String, MoiType.String], IntList),
         ["levenshtein"] = new("levenshtein(string a, string b): int", [MoiType.String, MoiType.String], MoiType.Int),
         ["longestCommonSubsequence"] =
@@ -176,6 +203,8 @@ public sealed partial class TypeChecker
         // Text and output
         ["print"] = ("print(values...): void", 0, int.MaxValue),
         ["concat"] = ("concat(values...): string", 0, int.MaxValue),
+        ["join"] = ("join(T[] v, string separator): string", 2, 2),
+        ["substring"] = ("substring(string s, int from, int to): string, where to is optional", 2, 3),
 
         // Lists
         ["len"] = ("len(c): int, for a list, a string or another collection", 1, 1),
@@ -217,7 +246,7 @@ public sealed partial class TypeChecker
         ["isEmpty"] = ("isEmpty(c): bool", 1, 1),
         ["add"] = ("add(c, T value): bool, for a set or a trie, true if it was not there", 2, 2),
         ["remove"] = ("remove(c, value): bool, for a set, a trie or a key of a map, true if it was there", 2, 2),
-        ["contains"] = ("contains(c, T value): bool, for a list, a set or a trie", 2, 2),
+        ["contains"] = ("contains(c, T value): bool, for a string, a list, a set or a trie", 2, 2),
         ["containsKey"] = ("containsKey(map<K, V> m, K key): bool", 2, 2),
         ["keys"] = ("keys(map<K, V> m): K[]", 1, 1),
         ["values"] = ("values(map<K, V> m): V[]", 1, 1),
@@ -307,6 +336,16 @@ public sealed partial class TypeChecker
                 foreach (var argument in args) CheckValue(argument);
                 return MoiType.String;
 
+            case "join":
+                CheckListArgument(args[0]);
+                Expect(args[1], MoiType.String);
+                return MoiType.String;
+
+            case "substring":
+                Expect(args[0], MoiType.String);
+                foreach (var position in args.Skip(1)) Expect(position, MoiType.Int);
+                return MoiType.String;
+
             case "len" or "isEmpty":
                 var measured = CheckNotNull(args[0]);
                 if (measured == MoiType.BitSet && call.Function == "len") throw Error(args[0], Messages.UseCardinality);
@@ -345,6 +384,10 @@ public sealed partial class TypeChecker
 
             case "remove":
                 ExpectElement(args[1], CheckNotNull(args[0]) is MapType removed ? removed.Key : CheckCollection(args[0], "set", "trie"));
+                return MoiType.Bool;
+
+            case "contains" when CheckNotNull(args[0]) == MoiType.String:
+                Expect(args[1], MoiType.String);
                 return MoiType.Bool;
 
             case "contains":

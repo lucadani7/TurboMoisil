@@ -1,0 +1,31 @@
+// Texts: a string never changes, each function returns a new one
+function main(): void {
+    var text = "Turbo Moisil";
+    print(len(text), text[0], substring(text, 6, 9), substring(text, 6));
+    print(toUpper(text), toLower(text), reverse(text));
+
+    // Searching: null when there is nothing to find
+    print(contains(text, "Moi"), indexOf(text, "i"), lastIndexOf(text, "i"), indexOf(text, "z"));
+    print(count("banana", "an"), replace("banana", "an", "AN"));
+
+    // Words
+    var words = split("mere pere struguri șofran afine Zmeură", " ");
+    sort(words);
+    print(join(words, ", "));
+    print("sac" < "șal", "șal" < "tei");
+
+    // Characters and numbers
+    print(code("A"), char(66), isLetter("ț"), isDigit("7"));
+    print(parseInt("42"), parseInt("abc") ?? 0, parseDouble("2.5"));
+    print(toBase(2026, 2), toBase(255, 16), fromBase("1010", 2));
+
+    // Classic problems
+    print(isPalindrome("rotitor"), longestPalindrome("bananas"));
+    print(isAnagram("listen", "silent"), runLength("aaabcc"));
+    var secret = caesar("Veni, vidi, vici", 3);
+    print(secret, "=", caesar(secret, -3));
+
+    showSteps();
+    print(huffman("abracadabra"));
+    print(toBase(10, 2));
+}
