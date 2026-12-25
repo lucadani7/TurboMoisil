@@ -7,7 +7,11 @@ public sealed record BlockStmt(IReadOnlyList<Stmt> Statements, int Line, int Col
 
 // Variables: var a = 5; int b; a += 1; swap(a, b);
 /// <summary>The type is null when declared with var.</summary>
-public sealed record VariableStmt(TypeNode? Type, string Name, Expr? Value, int Line, int Column) : Stmt(Line, Column);
+public sealed record VariableStmt(TypeNode? Type, string Name, Expr? Value, int Line, int Column) : Stmt(Line, Column)
+{
+    /// <summary>For symbol y(t) it is t, and for other declarations it is null.</summary>
+    public NameExpr? Argument { get; init; }
+}
 /// <summary>The target is a name or an indexed element.</summary>
 public sealed record AssignStmt(Expr Target, Token Operator, Expr Value, int Line, int Column) : Stmt(Line, Column);
 public sealed record SwapStmt(Expr Left, Expr Right, int Line, int Column) : Stmt(Line, Column);

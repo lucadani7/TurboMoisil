@@ -1,0 +1,25 @@
+function main(): void {
+    symbol t;
+    symbol a;
+
+    // An unknown function of t
+    symbol y(t);
+
+    // All solutions, and the one with y(0) = 0 and y'(0) = 0
+    print(solveOde(diff(y, t, 2) + y, 1, y, t));
+    print(solveOde(diff(y, t, 2) + y, 1, y, t, [0, 0]));
+
+    // y' = a*y with y(0) = 5
+    print(solveOde(diff(y, t), a * y, y, t, [5]));
+
+    // The values can also be given at another point, here y(1) = 4
+    print(solveOde(t * diff(y, t) - 2 * y, t ** 3, y, t, 1, [4]));
+
+    // Equations that are not linear: Bernoulli and separate variables
+    print(solveOde(diff(y, t), y * (1 - y), y, t, [div(1, 2)]));
+    print(solveOde(diff(y, t), 1 + y ** 2, y, t));
+
+    showSteps();
+    print(solveOde(diff(y, t, 2) + y, div(1, cos(t)), y, t));
+    print(solveOde(diff(y, t, 2) - 3 * diff(y, t) + 2 * y, exp(3 * t), y, t, [0, 0]));
+}

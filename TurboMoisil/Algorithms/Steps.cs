@@ -235,6 +235,28 @@ internal static class Steps
     public static string InverseByDerivative(Formula formula, Formula derivative, Formula time) =>
         $"the derivative of {formula} is {derivative}, and its inverse transform is -{time}*f({time})";
 
+    // Differential equations
+    public static string TransformedEquation(Formula polynomial, string unknown, Formula variable, Formula right) =>
+        $"with {unknown} as the Laplace transform of the solution, the equation is {InProduct(polynomial)}*{unknown}({variable}) = {right}";
+    public static string CharacteristicEquation(Formula polynomial, Formula symbol, IEnumerable<Formula> roots) =>
+        $"the characteristic equation {polynomial} = 0 has the roots {string.Join(", ", roots.Select(root => $"{symbol} = {root}"))}";
+    public static string TryPowers(Formula time, Formula power) => $"this is Euler's equation, so look for solutions like {time}**{power}";
+    public static string ParticularSolution(Formula solution) => $"one solution of the whole equation is {solution}";
+    public static string Variation(IReadOnlyList<Formula> basis, IReadOnlyList<Formula> derivatives, Formula time) =>
+        $"look for {string.Join(" + ", basis.Select((function, i) => $"u{i + 1}({time})*{InProduct(function)}"))}, where {string.Join(", ", derivatives.Select((derivative, i) => $"u{i + 1}' = {derivative}"))}";
+    public static string GeneralSolution(Formula solution) => $"all solutions are {solution}";
+    public static string Constants(IEnumerable<Formula> constants, IEnumerable<Formula> values) =>
+        $"the values at the start give {string.Join(", ", constants.Zip(values, (constant, value) => $"{constant} = {value}"))}";
+    public static string IntegratingFactor(Formula factor, Formula unknown, Formula product) =>
+        $"multiply by {factor}, so that the left side is a derivative: ({Algebra.Multiply(factor, unknown)})' = {product}";
+    public static string Bernoulli(Formula unknown, Formula meaning, Formula equation) =>
+        $"this is Bernoulli's equation, so let {unknown} = {meaning}, which has a linear equation: {equation} = 0";
+    public static string AlsoZero(Formula unknown) => $"{unknown} = 0 is also a solution, but it is lost when dividing by {unknown}";
+    public static string ConstantSolution(Formula unknown, Formula value) => $"{unknown} = {value} makes the derivative 0, so the solution is constant";
+    public static string Separate(Formula unknown, Formula withUnknown, Formula withTime) =>
+        $"separate the variables: the derivative of {unknown} is {InProduct(withTime)} multiplied by {Solver.Replace(withUnknown, new Symbol($"{((UnknownFunction)unknown).Name}'0"), unknown)}";
+    public static string Integrated(Formula left, Formula right) => $"integrate both sides: {left} = {right}";
+
     // Integrals
     public const string SwapEnds = "the ends are in reverse order, so change them and the sign";
 

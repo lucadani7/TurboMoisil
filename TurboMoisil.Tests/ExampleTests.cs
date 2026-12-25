@@ -139,6 +139,17 @@ public class ExampleTests
         x**4/24 + x**3/6 + x**2/2 + x + 1
         (x - 1)**3/3 - (x - 1)**2/2 + x - 1
         """)]
+    [InlineData("ode",
+        """
+        C1*cos(t) + C2*sin(t) + 1
+        -cos(t) + 1
+        5*e**(a*t)
+        t**3 + 3*t**2
+        1/(e**(-t) + 1)
+        tan(C + t)
+        C1*cos(t) + C2*sin(t) + t*sin(t) + cos(t)*ln(cos(t))
+        e**(3*t)/2 - e**(2*t) + e**t/2
+        """)]
     [InlineData("quicksort",
         """
         [1, 2, 5, 7, 9]

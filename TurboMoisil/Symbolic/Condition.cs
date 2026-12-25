@@ -170,7 +170,8 @@ public sealed record Condition(Formula Formula, Relation Relation)
         foreach (var term in Algebra.TermsOf(Formula))
         {
             var withSymbols = Algebra.FactorsOf(term).Where(factor => factor.HasSymbols).ToList();
-            if (withSymbols is not [Symbol symbol]) continue;
+            if (withSymbols is not [Symbol or UnknownFunction]) continue;
+            var symbol = withSymbols[0];
             var others = Algebra.Subtract(Formula, term);
             var coefficient = Algebra.Divide(term, symbol);
             var direction = Relation == Relation.NotZero ? 1 : Evaluator.Sign(coefficient);

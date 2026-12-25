@@ -43,6 +43,7 @@ public static class TreePrinter
     private static Node Describe(Stmt stmt) => stmt switch
     {
         BlockStmt s => new Node("block", Body(s)),
+        VariableStmt { Argument: { } argument } s => new Node($"{s.Type} {s.Name}({argument.Name})"),
         VariableStmt { Value: null } s => new Node($"{s.Type} {s.Name}"),
         VariableStmt { Value: { } value } s => new Node($"{s.Type?.ToString() ?? "var"} {s.Name} =", Describe(value)),
         AssignStmt s => new Node(s.Operator.Text, Describe(s.Target), Describe(s.Value)),

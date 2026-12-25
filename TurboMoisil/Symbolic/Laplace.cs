@@ -287,7 +287,7 @@ internal sealed class Laplace(Symbol time, Symbol variable, Action<string>? step
         {
             if (!bottom.HasDecimals && !pole.HasDecimals) return Laurent.PrincipalPart(fraction, variable, pole) is { Count: < MaxPower } part ? part : null;
 
-            // An approximate pole is never exactly a zero of the bottom, so use top/bottom there
+            // An approximate pole is never exactly a zero of the bottom, so divide by the derivative of the bottom there
             var slope = Simplifier.Substitute(Differentiator.Differentiate(bottom, variable, null), variable.Name, pole);
             if (slope.HasSymbols || Complex.Abs(Evaluator.ToComplex(slope)) < 1e-6) return null;
             var value = Evaluator.ToComplex(Algebra.Divide(Simplifier.Substitute(top, variable.Name, pole), slope));

@@ -21,7 +21,7 @@ public abstract class Formula : IEquatable<Formula>
 
     public bool Contains(Func<Formula, bool> condition) => condition(this) || Parts.Any(part => part.Contains(condition));
 
-    public bool HasSymbols => Contains(formula => formula is Symbol);
+    public bool HasSymbols => Contains(formula => formula is Symbol or UnknownFunction);
     public bool HasDecimals => Contains(formula => formula is Number { Value: double });
     public bool HasImaginaryUnit => Contains(formula => formula.Equals(Constant.I));
 
@@ -107,6 +107,22 @@ public sealed class FunctionCall(string name, Formula argument) : Formula
 
     public override IEnumerable<Formula> Parts => [Argument];
     protected override string BuildKey() => $"({Name} {Argument.Key})";
+}
+
+/// <summary>
+/// The unknown of a differential equation: y(t), or a derivative of it, like y''(t) with the order 2.
+/// </summary>
+public sealed class UnknownFunction(string name, Formula argument, int order) : Formula
+{
+    public string Name { get; } = name;
+    public Formula Argument { get; } = argument;
+    public int Order { get; } = order;
+
+    public UnknownFunction At(Formula argument) => new(Name, argument, Order);
+    public UnknownFunction Derivative(int times) => new(Name, Argument, Order + times);
+
+    public override IEnumerable<Formula> Parts => [Argument];
+    protected override string BuildKey() => $"(?{Name} {Order} {Argument.Key})";
 }
 
 /// <summary>A number multiplied by other factors, like 2*x*y. Use Algebra.Multiply to build one.</summary>

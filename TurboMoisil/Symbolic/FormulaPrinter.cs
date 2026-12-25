@@ -13,6 +13,8 @@ internal static class FormulaPrinter
         Symbol symbol => symbol.Name,
         Constant constant => constant.Name,
         FunctionCall call => $"{call.Name}({Print(call.Argument)})",
+        UnknownFunction { Order: <= 3 } function => $"{function.Name}{new string('\'', function.Order)}({Print(function.Argument)})",
+        UnknownFunction function => $"diff({function.Name}({Print(function.Argument)}), {Print(function.Argument)}, {function.Order})",
         Sum sum => PrintSum(sum),
         _ => PrintProduct(formula)
     };
@@ -113,6 +115,6 @@ internal static class FormulaPrinter
     private static string InPower(Formula formula)
     {
         var text = Print(formula);
-        return text.All(c => char.IsLetterOrDigit(c) || c == '.') || formula is Symbol or FunctionCall ? text : $"({text})";
+        return text.All(c => char.IsLetterOrDigit(c) || c == '.') || formula is Symbol or FunctionCall or UnknownFunction ? text : $"({text})";
     }
 }

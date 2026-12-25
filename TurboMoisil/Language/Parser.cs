@@ -343,6 +343,14 @@ public sealed class Parser
     {
         var type = ParseType();
         var name = ExpectName().Text;
+        if (type is NamedType { Name: "symbol" } && Current.Type == TokenType.LeftParen)
+        {
+            // symbol y(t) is an unknown function of t
+            Advance();
+            var argument = ExpectName();
+            Expect(TokenType.RightParen, ")");
+            return new VariableStmt(type, name, null, type.Line, type.Column) { Argument = new NameExpr(argument.Text, argument.Line, argument.Column) };
+        }
         Expr? value = null;
         if (Current.Type == TokenType.Equal)
         {

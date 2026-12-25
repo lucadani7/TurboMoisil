@@ -191,7 +191,7 @@ internal static class DefiniteIntegral
     }
 
     // ln(x) and ln(-x) have the same derivative, so choose the one that exists in the interval
-    private static Formula ForInterval(Formula formula, Symbol symbol, double middle) => formula switch
+    public static Formula ForInterval(Formula formula, Symbol symbol, double middle) => formula switch
     {
         Sum sum => Algebra.Add([.. sum.Terms.Select(term => ForInterval(term, symbol, middle))]),
         Product product => Algebra.Multiply([.. product.Parts.Select(factor => ForInterval(factor, symbol, middle))]),

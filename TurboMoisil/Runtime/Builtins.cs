@@ -119,6 +119,11 @@ public static class Builtins
                 var other = unknown == 2 ? FormulaOf(args[1]) : Expression.From(BigInteger.Zero);
                 (Expression, Expression)? interval = numbers is null ? (FormulaOf(args[^2]), FormulaOf(args[^1])) : null;
                 return ToFormulas(FormulaOf(args[0]).Solve(other, FormulaOf(args[unknown]), numbers ?? NumberSet.Real, interval, step));
+            case "solveOde":
+                (Expression, List<Expression>)? start = args.Length == 4
+                    ? null
+                    : (args.Length == 6 ? FormulaOf(args[4]) : Expression.From(BigInteger.Zero), ((List<object?>)args[^1]!).ConvertAll(FormulaOf));
+                return FormulaOf(args[0]).SolveOde(FormulaOf(args[1]), FormulaOf(args[2]), FormulaOf(args[3]), start, step);
             case "factor": return FormulaOf(args[0]).Factor();
             case "degree": return (BigInteger)FormulaOf(args[0]).Coefficients(FormulaOf(args[1])).Count - 1;
             case "coefficients": return ToFormulas(FormulaOf(args[0]).Coefficients(FormulaOf(args[1])));

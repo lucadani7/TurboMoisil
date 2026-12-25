@@ -47,12 +47,14 @@ internal static class FormulaOrder
     }
 
     private static bool IsFunction(Formula factor) =>
-        factor.HasSymbols && (Algebra.Split(factor).Exponent.HasSymbols || Algebra.Split(factor).Base is FunctionCall);
+        factor.HasSymbols && (Algebra.Split(factor).Exponent.HasSymbols || Algebra.Split(factor).Base is FunctionCall or UnknownFunction);
 
     private static int CompareBases(Formula a, Formula b)
     {
         var byRank = Rank(a).CompareTo(Rank(b));
         if (byRank != 0) return byRank;
+        // y'' comes before y' and y
+        if (a is UnknownFunction first && b is UnknownFunction second && first.Name == second.Name && first.Order != second.Order) return second.Order.CompareTo(first.Order);
         return a is Number x && b is Number y ? Values.Compare(x.Value, y.Value) : string.CompareOrdinal(a.Key, b.Key);
     }
 

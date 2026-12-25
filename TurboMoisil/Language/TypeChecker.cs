@@ -164,6 +164,12 @@ public sealed partial class TypeChecker
         if (declared == MoiType.Symbol)
         {
             if (s.Value is not null) throw Error(s.Value, Messages.SymbolHasNoValue(s.Name));
+            if (s.Argument is not null)
+            {
+                // y(t) is not a simple symbol: it cannot be the variable of a derivative or of an integral
+                if (CheckExpr(s.Argument) != MoiType.Symbol) throw Error(s.Argument, Messages.NotSymbol(s.Argument.Name));
+                declared = MoiType.Expr;
+            }
             _state = _state.Assign(Declare(s.Name, declared, s.Line, s.Column), notNull: true);
             return;
         }

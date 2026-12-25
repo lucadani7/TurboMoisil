@@ -26,6 +26,7 @@ public sealed class Expression
     public Formula Formula { get; }
 
     public static Expression SymbolNamed(string name) => new(new Symbol(name));
+    public static Expression FunctionNamed(string name, Expression argument) => new(new UnknownFunction(name, argument.Formula, 0));
     public static Expression ConstantNamed(string name) => new(Constant.Named(name));
 
     public static Expression From(object value) => value switch
@@ -41,6 +42,12 @@ public sealed class Expression
     private static void RequireFinite(params Expression[] values)
     {
         if (values.Any(value => value.IsInfinite)) throw new RuntimeException(Messages.InfinityNotNumber);
+    }
+
+    // Limits, integrals and the like need to know the function
+    private void RequireKnown()
+    {
+        Formula.Contains(part => part is UnknownFunction ? throw new RuntimeException(Messages.FunctionNotKnown(part.ToString())) : false);
     }
 
     private bool IsInfinite => Formula.Contains(Constant.Infinity.Equals);
@@ -116,6 +123,7 @@ public sealed class Expression
     /// <summary>A function with this derivative. Any constant can be added to it.</summary>
     public Expression Integrate(Expression symbol, Action<string>? step)
     {
+        RequireKnown();
         var result = Integrator.Integrate(Formula, (Symbol)symbol.Formula, step);
         return result is not null ? new Expression(result, _conditions) : throw new RuntimeException(Messages.NoAntiderivative(Formula.ToString()));
     }
@@ -123,6 +131,7 @@ public sealed class Expression
     /// <summary>The integral between two numbers.</summary>
     public Expression Integrate(Expression symbol, Expression from, Expression to, Action<string>? step)
     {
+        RequireKnown();
         var unknown = (Symbol)symbol.Formula;
         var result = DefiniteIntegral.Find(Formula, unknown, from.Formula, to.Formula, step);
         return new Expression(result, from._conditions.Concat(to._conditions)
@@ -131,6 +140,7 @@ public sealed class Expression
 
     public Expression Limit(Expression symbol, Expression point, Side side, Action<string>? step)
     {
+        RequireKnown();
         var unknown = (Symbol)symbol.Formula;
         return new Expression(Limits.Find(Formula, unknown, point.Formula, side, step),
             point._conditions.Concat(_conditions.Where(condition => !Univariate.Depends(condition.Formula, unknown))));
@@ -139,6 +149,7 @@ public sealed class Expression
     /// <summary>The polynomial closest to the function near a point.</summary>
     public Expression Taylor(Expression symbol, Expression point, int degree, Action<string>? step)
     {
+        RequireKnown();
         RequireFinite(point);
         var unknown = (Symbol)symbol.Formula;
         return new Expression(Symbolic.Taylor.Find(Formula, unknown, point.Formula, degree, step),
@@ -146,14 +157,21 @@ public sealed class Expression
     }
 
     /// <summary>The series with negative powers too, up to the given degree.</summary>
-    public Expression Laurent(Expression symbol, Expression point, int degree, Action<string>? step) =>
-        WithoutSymbol(Symbolic.Laurent.Find(Formula, (Symbol)symbol.Formula, point.Formula, degree, step), symbol, NearPoint(symbol, point));
+    public Expression Laurent(Expression symbol, Expression point, int degree, Action<string>? step)
+    {
+        RequireKnown();
+        return WithoutSymbol(Symbolic.Laurent.Find(Formula, (Symbol)symbol.Formula, point.Formula, degree, step), symbol, NearPoint(symbol, point));
+    }
 
-    public Expression Residue(Expression symbol, Expression point, Action<string>? step) =>
-        WithoutSymbol(Symbolic.Laurent.Residue(Formula, (Symbol)symbol.Formula, point.Formula, step), symbol, NearPoint(symbol, point));
+    public Expression Residue(Expression symbol, Expression point, Action<string>? step)
+    {
+        RequireKnown();
+        return WithoutSymbol(Symbolic.Laurent.Residue(Formula, (Symbol)symbol.Formula, point.Formula, step), symbol, NearPoint(symbol, point));
+    }
 
     public Expression Laplace(Expression time, Expression variable, Action<string>? step)
     {
+        RequireKnown();
         RequireFinite(this);
         var (result, conditions) = Symbolic.Laplace.Find(Formula, (Symbol)time.Formula, (Symbol)variable.Formula, step);
         return WithoutSymbol(result, time, conditions);
@@ -161,6 +179,7 @@ public sealed class Expression
 
     public Expression InverseLaplace(Expression variable, Expression time, Action<string>? step)
     {
+        RequireKnown();
         RequireFinite(this);
         return WithoutSymbol(Symbolic.Laplace.FindInverse(Formula, (Symbol)variable.Formula, (Symbol)time.Formula, step), variable, []);
     }
@@ -195,10 +214,25 @@ public sealed class Expression
     {
         var unknown = (Symbol)symbol.Formula;
         var equation = this - other;
+        equation.RequireKnown();
         if (other.Formula is not Number { IsZero: true }) step?.Invoke(Steps.MoveToLeft(equation.Formula));
         var (solutions, conditions) = Solver.Solve(equation.Formula, equation._conditions, unknown, set, Ends(interval), step);
         return solutions.ConvertAll(solution => new Expression(solution,
             conditions.Concat(equation._conditions.SelectMany(condition => condition.Substitute(unknown.Name, solution)))));
+    }
+
+    /// <summary>
+    /// The function that solves the differential equation this = other. The start has the values of the function
+    /// and its derivatives at a point.
+    /// </summary>
+    public Expression SolveOde(Expression other, Expression unknown, Expression time, (Expression Point, List<Expression> Values)? start, Action<string>? step)
+    {
+        var equation = this - other;
+        if (start is var (point, all)) RequireFinite([point, .. all]);
+        (Formula, IReadOnlyList<Formula>)? values = start is null ? null : (start.Value.Point.Formula, start.Value.Values.ConvertAll(value => value.Formula));
+        var (solution, conditions) = DifferentialEquation.Solve(equation.Formula, unknown.Formula, (Symbol)time.Formula, values, step);
+        return new Expression(solution, conditions.Concat(equation._conditions.Where(condition =>
+            !condition.Formula.Contains(part => part is UnknownFunction) && !Univariate.Depends(condition.Formula, (Symbol)time.Formula))));
     }
 
     private static (Formula From, Formula To)? Ends((Expression From, Expression To)? interval)

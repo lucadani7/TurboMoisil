@@ -309,6 +309,7 @@ internal sealed partial class Solver
             Product product => Algebra.Multiply([.. product.Parts.Select(factor => Replace(factor, old, value))]),
             Power power => Algebra.Raise(Replace(power.Base, old, value), Replace(power.Exponent, old, value)),
             FunctionCall call => Functions.Apply(call.Name, Replace(call.Argument, old, value)),
+            UnknownFunction function => function.At(Replace(function.Argument, old, value)),
             _ => formula
         };
     }

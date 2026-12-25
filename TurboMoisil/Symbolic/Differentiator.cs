@@ -29,6 +29,8 @@ internal sealed class Differentiator(Symbol variable, Action<string>? step)
                 return FindForProduct(product);
             case Power power:
                 return FindForPower(power);
+            case UnknownFunction function:
+                return Algebra.Multiply(function.Derivative(1), Find(function.Argument));
             default:
                 return FindForFunction((FunctionCall)formula);
         }

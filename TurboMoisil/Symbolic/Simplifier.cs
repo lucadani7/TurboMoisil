@@ -241,7 +241,7 @@ public static class Simplifier
         switch (formula)
         {
             case Number number: return number.IsZero;
-            case Symbol or Constant: return false;
+            case Symbol or Constant or UnknownFunction: return false;
             case Product product: return Any(product.Factors.Select(IsZero));
             case Power { Exponent: Number } power: return IsZero(power.Base); // 0 to a negative power is already an error
             case Power { Base.HasSymbols: false } power when Evaluator.Sign(power.Base) > 0: return false;
@@ -281,9 +281,22 @@ public static class Simplifier
     // Some formulas are defined only for large or small values, like ln(x - 5)
     private static readonly Rational[] FarValues = [new(1009, 10), new(1, 97), new(-1013, 10), new(29, 4)];
 
+    // y(t) and y'(t) can have any values, so they are like other symbols
+    private static Formula WithoutUnknownFunctions(Formula formula)
+    {
+        var found = new List<Formula>();
+        formula.Contains(part =>
+        {
+            if (part is UnknownFunction && !found.Contains(part)) found.Add(part);
+            return false;
+        });
+        return found.Aggregate(formula, (result, function) => Solver.Replace(result, function, new Symbol(function.Key)));
+    }
+
     // Tries a few values for the symbols
     private static bool IsNotZeroSomewhere(Formula formula, int attempts, int maxBits)
     {
+        formula = WithoutUnknownFunctions(formula);
         var symbols = new List<string>();
         formula.Contains(part =>
         {
@@ -333,6 +346,7 @@ public static class Simplifier
         Product product => Algebra.Multiply(product.Parts.Select(factor => Substitute(factor, symbol, value))),
         Power power => Algebra.Raise(Substitute(power.Base, symbol, value), Substitute(power.Exponent, symbol, value)),
         FunctionCall call => Functions.Apply(call.Name, Substitute(call.Argument, symbol, value)),
+        UnknownFunction function => function.At(Substitute(function.Argument, symbol, value)),
         _ => formula
     };
 }

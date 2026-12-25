@@ -74,6 +74,7 @@ public sealed class Interpreter
         {
             case VariableStmt s:
                 if (s.Value is not null) _variables[s.Name] = Evaluate(s.Value);
+                else if (s.Argument is not null) _variables[s.Name] = Expression.FunctionNamed(s.Name, (Expression)_variables[s.Argument.Name]!);
                 else if (s.Type is NamedType { Name: "symbol" }) _variables[s.Name] = Expression.SymbolNamed(s.Name);
                 return Signal.None;
             case AssignStmt s:

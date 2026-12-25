@@ -181,6 +181,22 @@ public static class Messages
     public static string NeedsImpulse(string formula) =>
         $"No ordinary function has the Laplace transform {formula}, because it does not go to 0 at infinity";
     public static string PolesNotFound(string formula) => $"The poles of {formula} cannot be written exactly: for approximate ones, write a number as a double, like 1.0";
+    public static string NotSymbol(string name) => $"{name} is not a symbol. For an unknown function write: symbol t; symbol y(t);";
+    public static string FunctionNotKnown(string function) => $"{function} is an unknown function: find it first with solveOde";
+    public static string NotUnknownFunction(string formula, string time) =>
+        $"{formula} is not an unknown function of {time}. Declare it like this: symbol y({time});";
+    public static string NoDerivative(string function) => $"The equation has no derivative of {function}, so it is not a differential equation";
+    public static string TwoUnknownFunctions(string first, string second) => $"The equation can have only one unknown function, but it has {first} and {second}";
+    public static string OnlyAtSameTime(string first, string second) => $"The equation can have only {first} and its derivatives, not {second}";
+    public static string OrderTooLarge(int max) => $"The order of the equation can be at most {max}";
+    public static string WrongValueCount(int needed, int given) =>
+        $"An equation of order {needed} needs {needed} value{(needed == 1 ? "" : "s")} at the start: the function{(needed == 1 ? "" : needed == 2 ? " and its derivative" : $" and its first {needed - 1} derivatives")}, but there {(given == 1 ? "is" : "are")} {given}";
+    public static string StartDepends(string time) => $"The point and the values at the start cannot depend on {time}";
+    public static string BadStart(string time, string point) => $"The values at {time} = {point} do not give one solution, so use another point";
+    public static string RootsNotFound(string equation) =>
+        $"The roots of {equation} cannot be written exactly: for approximate ones, write a number as a double, like 1.0";
+    public static string SeveralSolutions(string name) => $"There are several solutions, so give the value of {name} at a point";
+    public static string CannotSolveOde(string equation) => $"I do not know how to solve the differential equation {equation}";
     public static string NoAntiderivative(string formula) =>
         $"I did not find a function whose derivative is {formula}. For an approximate integral, write a number as a double, like 1.0";
     public static string NoExactIntegral(string formula) =>
