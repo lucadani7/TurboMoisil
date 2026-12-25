@@ -105,8 +105,31 @@ public static class Builtins
             case "complex" when args.Length == 2: return new Complex((double)args[0]!, (double)args[1]!);
             case "int" or "rational" or "double" or "complex" or "expr": return Arithmetic.Convert(args[0]!, function);
 
+            case "exp" when args[0] is Matrix power: return Eigen.Exponential(power, step);
             case "exp" or "ln" or "sin" or "cos" or "tan" or "arcsin" or "arccos" or "arctan":
                 return Arithmetic.Function(function, args[0]!);
+            case "matrix": return args[0];
+            case "identity": return Matrix.Identity(Int(args[0]));
+            case "rows": return (BigInteger)MatrixOf(args[0]).RowCount;
+            case "columns": return (BigInteger)MatrixOf(args[0]).ColumnCount;
+            case "transpose": return MatrixOf(args[0]).Transpose();
+            case "trace": return MatrixOf(args[0]).Trace();
+            case "determinant": return LinearSolver.Determinant(MatrixOf(args[0]), step);
+            case "inverse": return LinearSolver.Inverse(MatrixOf(args[0]), step);
+            case "rank": return (BigInteger)LinearSolver.Rank(MatrixOf(args[0]), step);
+            case "rowEchelon": return LinearSolver.RowEchelon(MatrixOf(args[0]), step);
+            case "solveMatrix":
+                return args.Length == 2
+                    ? LinearSolver.Solve(MatrixOf(args[0]), MatrixOf(args[1]), step)
+                    : LinearSolver.Solve(MatrixOf(args[0]), MatrixOf(args[1]), MatrixOf(args[2]), step);
+            case "solveSystem":
+                return ToFormulas(LinearSolver.SolveSystem(FormulasOf(args[0]), FormulasOf(args[1]), FormulasOf(args[2]), step));
+            case "characteristicPolynomial": return Eigen.CharacteristicPolynomial(MatrixOf(args[0]), FormulaOf(args[1]), step);
+            case "eigenvalues": return ToFormulas(Eigen.Values(MatrixOf(args[0]), step));
+            case "eigenvectors": return Eigen.Vectors(MatrixOf(args[0]), FormulaOf(args[1]), step).ConvertAll(vector => (object?)ToFormulas(vector));
+            case "diagonalize":
+                var (p, d) = Eigen.Diagonalize(MatrixOf(args[0]), step);
+                return new List<object?> { p, d };
             case "gamma":
                 return args[0] switch
                 {
@@ -121,6 +144,15 @@ public static class Builtins
             case "besselJ": return SpecialFunctions.BesselJ((double)args[0]!, (double)args[1]!);
             case "besselY": return SpecialFunctions.BesselY(Int(args[0]), (double)args[1]!);
             case "log": return Arithmetic.Logarithm(args[0]!, args[1]!);
+
+            // Each element of a matrix
+            case "simplify" when args[0] is Matrix matrix: return matrix.Map(element => element.Simplify(null));
+            case "expand" when args[0] is Matrix matrix: return matrix.Map(element => element.Expand());
+            case "substitute" when args[0] is Matrix matrix: return matrix.Map(element => element.Substitute(FormulaOf(args[1]), FormulaOf(args[2])));
+            case "diff" when args[0] is Matrix matrix:
+                var derivatives = args.Length == 3 ? Int(args[2]) : 1;
+                if (derivatives.Sign < 0 || derivatives > MaxDerivatives) throw new RuntimeException(Messages.MustBeBetween("times", 0, MaxDerivatives));
+                return matrix.Map(element => element.Differentiate(FormulaOf(args[1]), (int)derivatives, null));
 
             // Formulas
             case "diff":
@@ -306,6 +338,8 @@ public static class Builtins
     private static List<BigInteger> Ints(object? value) => [.. List(value).Select(Int)];
     private static List<Rational> Rationals(object? value) => [.. List(value).Select(item => (Rational)item!)];
     private static Point PointOf(object? value) => (Point)value!;
+    private static Matrix MatrixOf(object? value) => (Matrix)value!;
+    private static List<Expression> FormulasOf(object? value) => ((List<object?>)value!).ConvertAll(FormulaOf);
     private static Expression FormulaOf(object? value) => (Expression)value!;
     private static List<object?> ToFormulas(List<Expression> formulas) => [.. formulas];
     private static List<Point> Points(object? value) => [.. List(value).Select(PointOf)];

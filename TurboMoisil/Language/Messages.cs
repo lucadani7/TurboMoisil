@@ -188,6 +188,26 @@ public static class Messages
     public static string GammaNotExact(string value) =>
         $"gamma({value}) cannot be written simply: gamma is exact for whole numbers and halves, and approximate for a double, like 1.0";
     public static string BesselNeedsPositive(string function, string value) => $"This value of {function} needs a positive x, not {value}";
+    public const string MatrixRows = "A matrix needs rows of the same length, with at least one element";
+    public const string MatrixCannotChange = "The elements of a matrix cannot be changed: make a new matrix from a list";
+    public const string NoInverse = "This matrix has no inverse, because its determinant is 0";
+    public const string ManySolutions = "The system has infinitely many solutions";
+    public const string ManyMatrices = "The equation has infinitely many solutions";
+    public const string EmptySystem = "A system needs at least one equation and one unknown";
+    public const string SameUnknown = "Each unknown can appear only once in the list";
+
+    public static string MatrixTooLarge(int max) => $"A matrix can have at most {max} rows and {max} columns";
+    public static string MatrixTooLargeWithSymbols(int max) => $"A determinant with symbols can have at most {max} rows";
+    public static string SizesDoNotFit(string operation, string left, string right) => $"The sizes do not fit: {left} {operation} {right}";
+    public static string MatrixEquationSizes(string a, string b, string c) => $"The sizes do not fit: {a} * X * {b} = {c}";
+    public static string NeedsSquare(string operation, string size) => $"{operation} needs a square matrix, but this one is {size}";
+    public static string RankDepends(int rank, string conditions) =>
+        $"The rank depends on the symbols: it is {rank} for {conditions}, so give them values with substitute";
+    public static string SystemSides(int left, int right) => $"There are {left} left sides, but {right} right sides";
+    public static string NotLinear(string equation) => $"The equation {equation} is not linear in these unknowns";
+    public static string SystemDepends(string value) => $"It depends on the symbols: there are solutions only if {value} is 0";
+    public static string NotDiagonalizable(int found, int needed) =>
+        $"This matrix is not diagonalizable: it has only {found} independent eigenvector{(found == 1 ? "" : "s")}, and it needs {needed}";
     public static string NoZTransform(string formula) => $"I did not find the Z transform of {formula}";
     public static string NoInverseZTransform(string formula) => $"I did not find a sequence whose Z transform is {formula}";
     public static string NeedsNegativePlaces(string formula) =>

@@ -226,6 +226,10 @@ public sealed partial class TypeChecker
         }
 
         var index = (IndexExpr)target; // the parser allows nothing else
+        for (var inner = index; inner is not null; inner = inner.Target as IndexExpr)
+        {
+            if (CheckExpr(inner.Target) == MoiType.Matrix) throw Error(index, Messages.MatrixCannotChange);
+        }
         var type = CheckExpr(index);
         var container = CheckExpr(index.Target);
         if (container == MoiType.String) throw Error(index, Messages.StringsCannotChange);

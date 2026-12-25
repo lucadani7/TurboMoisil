@@ -95,7 +95,7 @@ public sealed class Parser
     private TypeNode ParseType()
     {
         if (Current.Type == TokenType.Void) throw ErrorHere(Messages.VoidIsOnlyAResult);
-        if (!IsTypeName(Current.Type) && !IsGenericName(Current) && !IsTrie(Current)) throw ErrorHere(Messages.ExpectedType(Describe(Current)));
+        if (!IsTypeName(Current.Type) && !IsGenericName(Current) && !IsTypeWord(Current)) throw ErrorHere(Messages.ExpectedType(Describe(Current)));
 
         var token = Advance();
         TypeNode type = IsGenericName(token)
@@ -153,7 +153,7 @@ public sealed class Parser
     private static bool IsGenericName(Token token) =>
         token.Type == TokenType.Identifier && GenericTypes.Contains(token.Text);
 
-    private static bool IsTrie(Token token) => token is { Type: TokenType.Identifier, Text: "trie" };
+    private static bool IsTypeWord(Token token) => token is { Type: TokenType.Identifier, Text: "trie" or "matrix" };
 
     private static bool IsTypeName(TokenType type) => type is
         TokenType.Int or TokenType.Rational or TokenType.Double or TokenType.Complex or
@@ -322,10 +322,10 @@ public sealed class Parser
         // A statement cannot start with stack < ... or stack name in any other way
         var isGeneric = IsGenericName(Current) && Next.Type is TokenType.Less or TokenType.Identifier;
 
-        // Nor with trie name, trie? or trie[], while trie[0] = 1 changes a variable
-        var isTrie = IsTrie(Current) && (Next.Type is TokenType.Identifier or TokenType.Question
+        // Nor with trie name, matrix name, trie? or trie[], while trie[0] = 1 changes a variable
+        var isTypeWord = IsTypeWord(Current) && (Next.Type is TokenType.Identifier or TokenType.Question
             || (Next.Type == TokenType.LeftBracket && _tokens[_position + 2].Type == TokenType.RightBracket));
-        if (isDeclaration || isGeneric || isTrie || Current.Type == TokenType.Void) return ParseTypedVariable();
+        if (isDeclaration || isGeneric || isTypeWord || Current.Type == TokenType.Void) return ParseTypedVariable();
 
         return ParseAssignmentOrCall();
     }

@@ -25,6 +25,8 @@ public sealed class Expression
 
     public Formula Formula { get; }
 
+    internal IReadOnlyList<Condition> AllConditions => _conditions;
+
     public static Expression SymbolNamed(string name) => new(new Symbol(name));
     public static Expression FunctionNamed(string name, Expression argument) => new(new UnknownFunction(name, argument.Formula, 0));
     public static Expression ConstantNamed(string name) => new(Constant.Named(name));

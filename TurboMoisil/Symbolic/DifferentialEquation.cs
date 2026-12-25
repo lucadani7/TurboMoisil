@@ -312,7 +312,7 @@ internal sealed partial class DifferentialEquation
     }
 
     // A double root is also a root of the derivative
-    private static int CountRoot(Formula polynomial, Symbol r, Formula root)
+    public static int CountRoot(Formula polynomial, Symbol r, Formula root)
     {
         var times = 1;
         while (true)

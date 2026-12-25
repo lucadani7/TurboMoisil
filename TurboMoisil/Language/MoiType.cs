@@ -15,6 +15,7 @@ public abstract record MoiType
     public static readonly MoiType Point = new SimpleType("point");
     public static readonly MoiType NumberSet = new SimpleType("set of numbers");
     public static readonly MoiType Trie = new SimpleType("trie");
+    public static readonly MoiType Matrix = new SimpleType("matrix");
     public static readonly MoiType String = new SimpleType("string");
     public static readonly MoiType Void = new SimpleType("void");
 
@@ -66,6 +67,9 @@ public abstract record MoiType
             return this is OptionalType own ? own.Inner.ConvertsTo(optional.Inner) : ConvertsTo(optional.Inner);
         }
         if (target == Expr) return IsNumber || this == Symbol;
+
+        // A matrix is a copy of the list, so nothing is shared
+        if (target == Matrix && this is ArrayType { Element: ArrayType { Element: var element } }) return element.IsNumber || element.IsSymbolic || element == Unknown;
         if (IsNumber && target.IsNumber) return Array.IndexOf(Numbers, this) <= Array.IndexOf(Numbers, target);
 
         // Lists are shared, so an int[] is not a double[]: someone could store 2.5 in it.

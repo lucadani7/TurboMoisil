@@ -7,7 +7,7 @@ namespace TurboMoisil.Runtime;
 
 /// <summary>
 /// Values are plain objects: BigInteger, Rational, double, Complex, bool, string,
-/// List&lt;object?&gt;, BitSet, Graph, Point, Expression, NumberSet, or null. Other collections are those of .NET,
+/// List&lt;object?&gt;, BitSet, Graph, Point, Expression, Matrix, NumberSet, or null. Other collections are those of .NET,
 /// with the order given by Compare.
 /// </summary>
 public static class Values
@@ -50,6 +50,7 @@ public static class Values
     {
         string s => $"\"{s}\"",
         Expression e => e.ToElement(),
+        Matrix { HasShownConditions: true } matrix => $"({matrix})",
         _ => Format(value)
     };
 
@@ -79,6 +80,8 @@ public static class Values
                 return AreEqual(x.Keys.ToList<object?>(), y.Keys.ToList<object?>()) && AreEqual(x.Values.ToList(), y.Values.ToList());
             case (SegmentTree x, SegmentTree y) when x.Kind != y.Kind:
                 return false;
+            case (Matrix x, Matrix y):
+                return x.HasSameValues(y);
             case var _ when Items(a) is { } x && Items(b) is { } y:
                 return FirstDifference(x, y) is null;
             case (BitSet x, BitSet y):

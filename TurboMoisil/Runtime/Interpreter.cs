@@ -272,6 +272,7 @@ public sealed class Interpreter
 
             case IndexExpr e:
                 var container = Evaluate(e.Target)!;
+                if (container is Matrix matrix) container = matrix.ToLists();
                 return container is string text
                     ? text[FindIndex(container, e.Index)].ToString()
                     : Read(FindElement(container, e.Index));

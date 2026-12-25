@@ -7,7 +7,8 @@ public sealed partial class TypeChecker
     // Checks that a value fits the expected type, and returns its own type
     private MoiType Expect(Expr expr, MoiType expected)
     {
-        var actual = CheckValue(expr, expected);
+        // The rows of a matrix can mix numbers and symbols: [[m, 1], [0, 2]]
+        var actual = CheckValue(expr, expected.WithoutNull == MoiType.Matrix ? MatrixRows : expected);
         RequireConversion(actual, expected, expr);
         Widen(expr, actual, expected);
         return actual;
@@ -17,7 +18,7 @@ public sealed partial class TypeChecker
     private void Widen(Expr expr, MoiType actual, MoiType expected)
     {
         var (from, to) = (actual.WithoutNull, expected.WithoutNull);
-        if (from != to && from.IsNumber && (to.IsNumber || to == MoiType.Expr)) _conversions[expr] = to;
+        if (from != to && (from.IsNumber && (to.IsNumber || to == MoiType.Expr) || from is ArrayType && to == MoiType.Matrix)) _conversions[expr] = to;
     }
 
     private void RequireConversion(MoiType actual, MoiType expected, Expr expr)
@@ -123,6 +124,7 @@ public sealed partial class TypeChecker
             ArrayType { HasUnknown: false } list => list.Element,
             _ when target == MoiType.String => MoiType.String,
             _ when target == MoiType.BitSet => MoiType.Bool,
+            _ when target == MoiType.Matrix => new ArrayType(MoiType.Expr),
             _ => throw Error(e.Target, Messages.CannotIndex(target))
         };
     }
@@ -177,6 +179,7 @@ public sealed partial class TypeChecker
             TokenType.Tilde when type == MoiType.Int => type,
             TokenType.Minus when type.IsNumber => type,
             TokenType.Minus when type.IsSymbolic => MoiType.Expr,
+            TokenType.Minus when type == MoiType.Matrix => type,
             _ => throw Error(e, Messages.WrongOperand(e.Operator.Text, type))
         };
     }
@@ -194,9 +197,12 @@ public sealed partial class TypeChecker
                 return MoiType.Bool;
         }
 
-        var left = CheckNotNull(e.Left);
-        var right = CheckNotNull(e.Right);
-        var result = e.Operator.Type switch
+        // A*[[1, 2], [3, 4]], where A is a matrix
+        var left = IsRows(e.Left) && !IsRows(e.Right) && CheckNotNull(e.Right) == MoiType.Matrix ? RequireMatrix(e.Left) : CheckNotNull(e.Left);
+        var right = left == MoiType.Matrix && IsRows(e.Right) ? RequireMatrix(e.Right) : CheckNotNull(e.Right);
+        if (left == MoiType.Matrix && right is ArrayType && right.ConvertsTo(left)) right = RequireMatrix(e.Right);
+        if (right == MoiType.Matrix && left is ArrayType && left.ConvertsTo(right)) left = RequireMatrix(e.Left);
+        var result = left == MoiType.Matrix || right == MoiType.Matrix ? MatrixType(e.Operator.Type, left, right) : e.Operator.Type switch
         {
             TokenType.Plus => AddType(left, right, e),
             TokenType.StarStar => PowerType(left, right),
@@ -223,6 +229,29 @@ public sealed partial class TypeChecker
         if (left == MoiType.String || right == MoiType.String) throw Error(e, Messages.UseConcat);
         if (left is ArrayType && right is ArrayType) return MoiType.Common(left, right);
         return ArithmeticType(left, right);
+    }
+
+    private static readonly MoiType MatrixRows = new ArrayType(new ArrayType(MoiType.Expr));
+
+    private static bool IsRows(Expr expr) => expr is ListExpr { Items: [ListExpr, ..] };
+
+    private MoiType RequireMatrix(Expr expr)
+    {
+        Expect(expr, MoiType.Matrix);
+        return MoiType.Matrix;
+    }
+
+    // A + B, A - B, A*B, 2*A, A*2 and A**3
+    private static MoiType? MatrixType(TokenType op, MoiType left, MoiType right)
+    {
+        var isGood = op switch
+        {
+            TokenType.Plus or TokenType.Minus => left == right,
+            TokenType.Star => new[] { left, right }.All(type => type == MoiType.Matrix || type.IsNumber || type.IsSymbolic),
+            TokenType.StarStar => left == MoiType.Matrix && right == MoiType.Int,
+            _ => false
+        };
+        return isGood ? MoiType.Matrix : null;
     }
 
     private static MoiType? ArithmeticType(MoiType left, MoiType right)

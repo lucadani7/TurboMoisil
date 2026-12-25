@@ -70,6 +70,26 @@ public sealed partial class TypeChecker
         ["legendre"] = new("legendre(int n, expr x): expr", [MoiType.Int, MoiType.Expr], MoiType.Expr),
         ["besselJ"] = new("besselJ(double order, double x): double", [MoiType.Double, MoiType.Double], MoiType.Double),
         ["besselY"] = new("besselY(int order, double x): double", [MoiType.Int, MoiType.Double], MoiType.Double),
+        // Matrices
+        ["identity"] = new("identity(int n): matrix", [MoiType.Int], MoiType.Matrix),
+        ["rows"] = new("rows(matrix A): int", [MoiType.Matrix], MoiType.Int),
+        ["columns"] = new("columns(matrix A): int", [MoiType.Matrix], MoiType.Int),
+        ["transpose"] = new("transpose(matrix A): matrix", [MoiType.Matrix], MoiType.Matrix),
+        ["trace"] = new("trace(matrix A): expr", [MoiType.Matrix], MoiType.Expr),
+        ["determinant"] = new("determinant(matrix A): expr", [MoiType.Matrix], MoiType.Expr),
+        ["inverse"] = new("inverse(matrix A): matrix", [MoiType.Matrix], MoiType.Matrix),
+        ["rank"] = new("rank(matrix A): int", [MoiType.Matrix], MoiType.Int),
+        ["rowEchelon"] = new("rowEchelon(matrix A): matrix", [MoiType.Matrix], MoiType.Matrix),
+        ["solveSystem"] =
+            new("solveSystem(expr[] left, expr[] right, symbol[] unknowns): expr[], which is empty if there are no solutions",
+                [new ArrayType(MoiType.Expr), new ArrayType(MoiType.Expr), new ArrayType(MoiType.Symbol)], new ArrayType(MoiType.Expr)),
+        ["characteristicPolynomial"] =
+            new("characteristicPolynomial(matrix A, symbol x): expr", [MoiType.Matrix, MoiType.Symbol], MoiType.Expr),
+        ["eigenvalues"] = new("eigenvalues(matrix A): expr[]", [MoiType.Matrix], new ArrayType(MoiType.Expr)),
+        ["eigenvectors"] =
+            new("eigenvectors(matrix A, expr value): expr[][]", [MoiType.Matrix, MoiType.Expr], new ArrayType(new ArrayType(MoiType.Expr))),
+        ["diagonalize"] = new("diagonalize(matrix A): matrix[], with P and D, where A = P*D*P**-1", [MoiType.Matrix], new ArrayType(MoiType.Matrix)),
+
         ["expandLog"] = new("expandLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["combineLog"] = new("combineLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["conditions"] = new("conditions(expr f): string[]", [MoiType.Expr], new ArrayType(MoiType.String)),
@@ -251,6 +271,9 @@ public sealed partial class TypeChecker
             ("fourierCoefficients(expr f, symbol x, expr from, expr to, symbol k): expr[], with a0, ak and bk, where the interval is -pi, pi if missing; for several pieces: fourierCoefficients(expr[] pieces, symbol x, expr[] ends, symbol k)", 3, 5),
         ["fft"] = ("fft(complex[] v): complex[], where the list can have any numbers", 1, 1),
         ["inverseFft"] = ("inverseFft(complex[] v): complex[], where the list can have any numbers", 1, 1),
+        ["matrix"] = ("matrix(expr[][] rows): matrix", 1, 1),
+        ["solveMatrix"] =
+            ("solveMatrix(matrix A, matrix B): matrix, for A*X = B, or solveMatrix(matrix A, matrix B, matrix C), for A*X*B = C; the result is empty if there are no solutions", 2, 3),
         ["solveRecurrence"] =
             ("solveRecurrence(expr left, expr right, expr f, symbol n, int start, expr[] values): expr, where the values are f(start), f(start + 1) and so on; the start is 0 if missing, and without values all solutions are given", 4, 6),
         ["solveOde"] =
@@ -450,6 +473,19 @@ public sealed partial class TypeChecker
                 Expect(args[2], MoiType.Int);
                 return MoiType.Void;
 
+            case "matrix" or "solveMatrix":
+                foreach (var argument in args) Expect(argument, MoiType.Matrix);
+                return MoiType.Matrix;
+
+            case "exp" when IsRows(args[0]) || CheckNotNull(args[0]) is var power && (power == MoiType.Matrix || power is ArrayType && power.ConvertsTo(MoiType.Matrix)):
+                return RequireMatrix(args[0]);
+
+            case "diff" when IsRows(args[0]) || CheckNotNull(args[0]) == MoiType.Matrix:
+                Expect(args[0], MoiType.Matrix);
+                Expect(args[1], MoiType.Symbol);
+                if (args.Count == 3) Expect(args[2], MoiType.Int);
+                return MoiType.Matrix;
+
             case "div":
                 return CheckDivision(call);
 
@@ -555,8 +591,12 @@ public sealed partial class TypeChecker
     private MoiType CheckFixedFunction(CallExpr call, FixedFunction function)
     {
         if (call.Arguments.Count != function.Parameters.Length) throw Error(call, Messages.Usage(function.Signature));
-        for (var i = 0; i < function.Parameters.Length; i++) Expect(call.Arguments[i], function.Parameters[i]);
-        return function.Result;
+
+        // These also work on each element of a matrix
+        var isForMatrix = call.Function is "simplify" or "expand" or "substitute" && (IsRows(call.Arguments[0]) || CheckNotNull(call.Arguments[0]) == MoiType.Matrix);
+        if (isForMatrix) Expect(call.Arguments[0], MoiType.Matrix);
+        for (var i = isForMatrix ? 1 : 0; i < function.Parameters.Length; i++) Expect(call.Arguments[i], function.Parameters[i]);
+        return isForMatrix ? MoiType.Matrix : function.Result;
     }
 
     private MoiType CheckDivision(CallExpr call)

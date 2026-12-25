@@ -257,6 +257,29 @@ internal static class Steps
         $"separate the variables: the derivative of {unknown} is {InProduct(withTime)} multiplied by {Solver.Replace(withUnknown, new Symbol($"{((UnknownFunction)unknown).Name}'0"), unknown)}";
     public static string Integrated(Formula left, Formula right) => $"integrate both sides: {left} = {right}";
 
+    // Matrices
+    public const string NoMorePivots = "a column has only zeros where a pivot is needed, so the determinant is 0";
+    public const string FirstUnknownMatrix = "let Y = X*B, so A*Y = C:";
+    public const string SecondUnknownMatrix = "now X*B = Y, which is the same as transpose(B)*transpose(X) = transpose(Y):";
+
+    public static string SwapRows(int first, int second, string rows) => $"swap row {first + 1} and row {second + 1}: {rows}";
+    public static string DivideRow(int row, Formula pivot, string rows) => $"divide row {row + 1} by {pivot}: {rows}";
+    public static string SubtractRow(int row, Formula times, int pivotRow, string rows) =>
+        times is Number { Sign: < 0 }
+            ? $"row {row + 1} plus {Times(Algebra.Negate(times))}row {pivotRow + 1}: {rows}"
+            : $"row {row + 1} minus {Times(times)}row {pivotRow + 1}: {rows}";
+    private static string Times(Formula number) => number is Number { IsOne: true } ? "" : $"{InProduct(number)}*";
+    public static string SmallDeterminant(Formula a, Formula b, Formula c, Formula d, Formula result) =>
+        $"{InProduct(a)}*{InProduct(d)} - {InProduct(b)}*{InProduct(c)} = {result}";
+    public static string DeterminantFromPivots(Formula result) =>
+        $"the determinant is the product on the diagonal, with a changed sign for each swap: {result}";
+    public static string ExpandDeterminant(Formula result) => $"expanding the determinant gives {result}";
+    public static string WithDeterminant(Formula determinant) => $"the determinant is {determinant}, so there is one solution when this is not 0";
+    public static string FewPivots(int pivots, int unknowns) => $"there are only {pivots} pivots for {unknowns} unknowns, so there are infinitely many solutions";
+    public static string CharacteristicPolynomial(Formula symbol, Formula polynomial) => $"the determinant of {symbol}*I - A is {polynomial}";
+    public static string EigenvectorSystem(Formula value, string rows) => $"for the eigenvalue {value}, solve (A - {InProduct(value)}*I)*v = 0: {rows}";
+    public static string EigenvaluesFor(IEnumerable<Formula> values) => $"the eigenvalues are {string.Join(", ", values)}, and e**A is a polynomial in A that fits e**x there";
+
     // Special functions
     public static string Gamma(Formula argument, Formula factors, Formula last, Formula value) =>
         $"gamma(x + 1) = x*gamma(x), so gamma({argument}) = {InProduct(factors)}*gamma({last}), and gamma({last}) = {value}";

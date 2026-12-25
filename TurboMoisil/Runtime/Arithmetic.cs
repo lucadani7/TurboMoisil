@@ -42,6 +42,7 @@ public static class Arithmetic
     /// <summary>Changes a number or a formula to int, rational, double, complex or expr.</summary>
     public static object Convert(object number, string type) => type switch
     {
+        "matrix" => Matrix.From(number),
         "expr" => Expression.From(number),
         _ when number is Expression formula => formula.ToNumber(type),
         "int" => ToInt(number),
@@ -89,6 +90,7 @@ public static class Arithmetic
         (TokenType.Minus, double d) => -d,
         (TokenType.Minus, Complex c) => -c,
         (TokenType.Minus, Expression f) => -f,
+        (TokenType.Minus, Matrix m) => -m,
         _ => throw new ArgumentException($"Unknown operator {op}")
     };
 
@@ -102,6 +104,12 @@ public static class Arithmetic
             case (TokenType.Pipe, BitSet x, BitSet y): return x | y;
             case (TokenType.Caret, BitSet x, BitSet y): return x ^ y;
             case (_, SortedSet<object?> x, SortedSet<object?> y): return Sets(op, x, y);
+            case (TokenType.Plus, Matrix x, Matrix y): return x + y;
+            case (TokenType.Minus, Matrix x, Matrix y): return x - y;
+            case (TokenType.Star, Matrix x, Matrix y): return x * y;
+            case (TokenType.StarStar, Matrix x, BigInteger n): return Matrix.Power(x, n);
+            case (TokenType.Star, Matrix x, _): return Expression.From(b) * x;
+            case (TokenType.Star, _, Matrix y): return Expression.From(a) * y;
             case (_, Expression, _) or (_, _, Expression): return Formulas(op, Expression.From(a), Expression.From(b));
             case (TokenType.StarStar, BigInteger or Rational, Rational): // 2 ** div(1, 2) is sqrt(2)
                 return Formulas(op, Expression.From(a), Expression.From(b));
