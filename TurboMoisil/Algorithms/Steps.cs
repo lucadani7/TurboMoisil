@@ -257,6 +257,14 @@ internal static class Steps
         $"separate the variables: the derivative of {unknown} is {InProduct(withTime)} multiplied by {Solver.Replace(withUnknown, new Symbol($"{((UnknownFunction)unknown).Name}'0"), unknown)}";
     public static string Integrated(Formula left, Formula right) => $"integrate both sides: {left} = {right}";
 
+    // The Z transform and recurrences
+    public static string ZTransformOf(Formula sequence, Formula result) => $"the table gives {result} for {sequence}";
+    public static string ZTransformTimes(Formula index, Formula variable, int count, Formula result) =>
+        $"{(count == 1 ? $"the factor {index} means a derivative" : $"the factor {index}**{count} means {count} derivatives, each")} multiplied by -{variable}: {result}";
+    public static string FirstValue(Formula index, int place, Formula value) => $"the formula is not good for {index} = {place}, where the value is {value}";
+    public static string TransformedRecurrence(Formula polynomial, string unknown, Formula variable, Formula right) =>
+        $"with {unknown} as the Z transform of the solution, the recurrence is {InProduct(polynomial)}*{unknown}({variable}) = {right}";
+
     // Fourier
     public static string Symmetry(Formula symbol, bool isEven) => isEven
         ? $"f(-{symbol}) = f({symbol}), so there are no sines"

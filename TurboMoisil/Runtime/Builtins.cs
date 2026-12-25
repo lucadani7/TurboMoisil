@@ -12,6 +12,7 @@ public static class Builtins
     private const int MaxListSize = 100_000_000;
     private const int MaxGraphSize = 10_000_000;
     private const int MaxDerivatives = 100;
+    private const int MaxPlace = 1000;
 
     /// <summary>Calls a function. Step receives a description of each step of an algorithm, or is null when nobody listens.</summary>
     public static object? Call(string function, object?[] args, Action<string>? step)
@@ -135,6 +136,13 @@ public static class Builtins
                 var samples = ((List<object?>)args[0]!).ConvertAll(value => (Complex)Arithmetic.Convert(value!, "complex"));
                 var transformed = function == "fft" ? FourierTransform.Transform(samples, step) : FourierTransform.Inverse(samples, step);
                 return transformed.ConvertAll(value => (object?)value);
+            case "zTransform": return FormulaOf(args[0]).ZTransform(FormulaOf(args[1]), FormulaOf(args[2]), step);
+            case "inverseZTransform": return FormulaOf(args[0]).InverseZTransform(FormulaOf(args[1]), FormulaOf(args[2]), step);
+            case "solveRecurrence":
+                var place = args.Length == 6 ? Int(args[4]) : 0;
+                if (BigInteger.Abs(place) > MaxPlace) throw new RuntimeException(Messages.MustBeBetween("start", -MaxPlace, MaxPlace));
+                (int, List<Expression>)? firstValues = args.Length == 4 ? null : ((int)place, ((List<object?>)args[^1]!).ConvertAll(FormulaOf));
+                return FormulaOf(args[0]).SolveRecurrence(FormulaOf(args[1]), FormulaOf(args[2]), FormulaOf(args[3]), firstValues, step);
             case "solveOde":
                 (Expression, List<Expression>)? start = args.Length == 4
                     ? null

@@ -184,6 +184,17 @@ public static class Messages
     public static string NeedsImpulse(string formula) =>
         $"No ordinary function has the Laplace transform {formula}, because it does not go to 0 at infinity";
     public static string PolesNotFound(string formula) => $"The poles of {formula} cannot be written exactly: for approximate ones, write a number as a double, like 1.0";
+    public static string NoZTransform(string formula) => $"I did not find the Z transform of {formula}";
+    public static string NoInverseZTransform(string formula) => $"I did not find a sequence whose Z transform is {formula}";
+    public static string NeedsNegativePlaces(string formula) =>
+        $"No sequence that starts at n = 0 has the Z transform {formula}, because it grows without end when z does";
+    public static string OnlyNearPlaces(string name, string index, string found) =>
+        $"A recurrence can have only values like {name}({index} + 1) or {name}({index} - 2), not {found}";
+    public static string NotRecurrence(string name, string index) => $"A recurrence needs at least two different values, like {name}({index} + 1) and {name}({index})";
+    public static string WrongFirstValues(int needed, int given) =>
+        $"This recurrence needs {needed} first value{(needed == 1 ? "" : "s")}, but there {(given == 1 ? "is" : "are")} {given}";
+    public static string ValuesDepend(string index) => $"The first values cannot depend on {index}";
+    public static string CannotSolveRecurrence(string equation) => $"I do not know how to solve the recurrence {equation}";
     public static string WrongEndCount(int pieces, int ends) =>
         $"A function with {pieces} piece{(pieces == 1 ? "" : "s")} needs {pieces + 1} ends, but there {(ends == 1 ? "is" : "are")} {ends}";
     public static string EndsNotInOrder(string first, string second) => $"The ends must grow, but {second} comes after {first}";
@@ -192,7 +203,7 @@ public static class Messages
     public const string TransformNeedsNumbers = "This function needs a list of numbers";
 
     public static string NotSymbol(string name) => $"{name} is not a symbol. For an unknown function write: symbol t; symbol y(t);";
-    public static string FunctionNotKnown(string function) => $"{function} is an unknown function: find it first with solveOde";
+    public static string FunctionNotKnown(string function) => $"{function} is an unknown function: find it first with solveOde or solveRecurrence";
     public static string NotUnknownFunction(string formula, string time) =>
         $"{formula} is not an unknown function of {time}. Declare it like this: symbol y({time});";
     public static string NoDerivative(string function) => $"The equation has no derivative of {function}, so it is not a differential equation";

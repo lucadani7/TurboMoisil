@@ -1,4 +1,3 @@
-using System.Numerics;
 using TurboMoisil.Algorithms;
 using TurboMoisil.Language;
 using TurboMoisil.Runtime;
@@ -245,21 +244,11 @@ internal sealed class Laplace(Symbol time, Symbol variable, Action<string>? step
         if (Univariate.Coefficients(top, variable) is not { } above || Univariate.Coefficients(bottom, variable) is not { } below) return null;
         if (above.Count >= below.Count) throw new RuntimeException(Messages.NeedsImpulse(formula.ToString()));
 
-        List<Formula> poles;
-        try
-        {
-            poles = Solver.Solve(bottom, [], variable, NumberSet.Complex, null, null).Solutions;
-        }
-        catch (RuntimeException)
-        {
-            throw new RuntimeException(Messages.PolesNotFound(formula.ToString()));
-        }
-
-        var fraction = Algebra.Divide(top, bottom);
+        var poles = new Poles(top, bottom, variable, formula);
         var results = new List<Formula>();
         var isReal = !formula.HasImaginaryUnit;
         var known = new List<Formula>();
-        foreach (var pole in poles)
+        foreach (var pole in poles.Find())
         {
             // The poles a + b*i and a - b*i give the same real function together
             if (isReal && pole.HasImaginaryUnit)
@@ -268,13 +257,13 @@ internal sealed class Laplace(Symbol time, Symbol variable, Action<string>? step
                 var other = Algebra.Subtract(real, Algebra.Multiply(imaginary, Constant.I));
                 if (known.Exists(item => Simplifier.IsZero(Algebra.Subtract(item, other)) == true)) continue;
                 known.Add(pole);
-                if (PartAt(pole) is not { } coefficients || PairOfPoles(coefficients, real, imaginary) is not { } pair) return null;
+                if (poles.PartAt(pole) is not { } coefficients || PairOfPoles(coefficients, real, imaginary) is not { } pair) return null;
                 step?.Invoke(Steps.TwoPoles(variable, other, pole, pair));
                 results.Add(pair);
             }
             else
             {
-                if (PartAt(pole) is not { } coefficients) return null;
+                if (poles.PartAt(pole) is not { } coefficients) return null;
                 var part = Algebra.Multiply(Algebra.Add([.. coefficients.Select((coefficient, i) => Algebra.Multiply(coefficient, PowerOfTime(i)))]),
                     Algebra.Raise(Constant.E, Algebra.Multiply(pole, time)));
                 step?.Invoke(Steps.OnePole(variable, pole, coefficients.Count, part));
@@ -282,17 +271,6 @@ internal sealed class Laplace(Symbol time, Symbol variable, Action<string>? step
             }
         }
         return Algebra.Add([.. results]);
-
-        List<Formula>? PartAt(Formula pole)
-        {
-            if (!bottom.HasDecimals && !pole.HasDecimals) return Laurent.PrincipalPart(fraction, variable, pole) is { Count: < MaxPower } part ? part : null;
-
-            // An approximate pole is never exactly a zero of the bottom, so divide by the derivative of the bottom there
-            var slope = Simplifier.Substitute(Differentiator.Differentiate(bottom, variable, null), variable.Name, pole);
-            if (slope.HasSymbols || Complex.Abs(Evaluator.ToComplex(slope)) < 1e-6) return null;
-            var value = Evaluator.ToComplex(Algebra.Divide(Simplifier.Substitute(top, variable.Name, pole), slope));
-            return [Algebra.Add(new Number(value.Real), Algebra.Multiply(new Number(value.Imaginary), Constant.I))];
-        }
     }
 
     // t**k/k!

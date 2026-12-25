@@ -164,7 +164,7 @@ internal sealed partial class DifferentialEquation
     // ---------- Linear equations ----------
 
     // a0*y + a1*y' + a2*y'' = right, or null if y appears in another way
-    private static (List<Formula> Coefficients, Formula Right)? SplitLinear(Formula formula, List<Symbol> symbols)
+    public static (List<Formula> Coefficients, Formula Right)? SplitLinear(Formula formula, List<Symbol> symbols)
     {
         var coefficients = symbols.ConvertAll(_ => new List<Formula>());
         var right = new List<Formula>();

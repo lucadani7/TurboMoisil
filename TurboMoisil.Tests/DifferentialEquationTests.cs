@@ -57,7 +57,7 @@ public class DifferentialEquationTests
     [InlineData("solveOde(diff(y, t, 2) + y, 0, y, t, [1])",
         "An equation of order 2 needs 2 values at the start: the function and its derivative, but there is 1")]
     [InlineData("solveOde(diff(y, t) + div(y, t), 0, y, t, [1])", "The values at t = 0 do not give one solution, so use another point")]
-    [InlineData("integral(y, t)", "y(t) is an unknown function: find it first with solveOde")]
+    [InlineData("integral(y, t)", "y(t) is an unknown function: find it first with solveOde or solveRecurrence")]
     [InlineData("diff(t, y)", "Expected symbol, but this is expr")]
     public void Reports_errors(string expression, string message) => Assert.Equal(message, Error(expression));
 

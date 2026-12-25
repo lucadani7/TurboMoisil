@@ -166,6 +166,19 @@ public class ExampleTests
         """
         [1, 2, 5, 7, 9]
         """)]
+    [InlineData("recurrences",
+        """
+        -sqrt(5)*(1/2 - sqrt(5)/2)**n/5 + sqrt(5)*(1/2 + sqrt(5)/2)**n/5
+        832040
+        C1*cos(pi*n/2) + C2*sin(pi*n/2)
+        2**n - 1
+        z/(z - 2), for |z| > 2
+        -z/(a - z), for |z| > |a|
+        z*(2*z - 1)/(2*(z**2 - z + 1)), for |z| > 1
+        n
+        2**n/2, for n ≠ 0
+        -2**n + 3**n
+        """)]
     [InlineData("sieve",
         """
         [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]

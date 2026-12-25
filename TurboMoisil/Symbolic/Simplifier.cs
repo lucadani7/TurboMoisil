@@ -258,7 +258,11 @@ public static class Simplifier
         {
             // Too large to work out, but a value may still help
         }
-        return IsNotZeroSomewhere(formula, attempts: 8, Evaluator.MaxBits) ? false : null;
+        if (IsNotZeroSomewhere(formula, attempts: 8, Evaluator.MaxBits)) return false;
+
+        // i under a line hides that something is 0, so look at the real and the imaginary part
+        if (!formula.HasImaginaryUnit || Complexes.Split(Complexes.TakeOut(formula)) is not var (real, imaginary)) return null;
+        return IsZero(real) == true && IsZero(imaginary) == true ? true : null;
     }
 
     private static bool? Any(IEnumerable<bool?> values)

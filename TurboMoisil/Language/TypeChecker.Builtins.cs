@@ -64,6 +64,9 @@ public sealed partial class TypeChecker
         ["laplace"] = new("laplace(expr f, symbol t, symbol s): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Symbol], MoiType.Expr),
         ["inverseLaplace"] =
             new("inverseLaplace(expr f, symbol s, symbol t): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Symbol], MoiType.Expr),
+        ["zTransform"] = new("zTransform(expr f, symbol n, symbol z): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Symbol], MoiType.Expr),
+        ["inverseZTransform"] =
+            new("inverseZTransform(expr f, symbol z, symbol n): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Symbol], MoiType.Expr),
         ["expandLog"] = new("expandLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["combineLog"] = new("combineLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["conditions"] = new("conditions(expr f): string[]", [MoiType.Expr], new ArrayType(MoiType.String)),
@@ -244,6 +247,8 @@ public sealed partial class TypeChecker
             ("fourierCoefficients(expr f, symbol x, expr from, expr to, symbol k): expr[], with a0, ak and bk, where the interval is -pi, pi if missing; for several pieces: fourierCoefficients(expr[] pieces, symbol x, expr[] ends, symbol k)", 3, 5),
         ["fft"] = ("fft(complex[] v): complex[], where the list can have any numbers", 1, 1),
         ["inverseFft"] = ("inverseFft(complex[] v): complex[], where the list can have any numbers", 1, 1),
+        ["solveRecurrence"] =
+            ("solveRecurrence(expr left, expr right, expr f, symbol n, int start, expr[] values): expr, where the values are f(start), f(start + 1) and so on; the start is 0 if missing, and without values all solutions are given", 4, 6),
         ["solveOde"] =
             ("solveOde(expr left, expr right, expr y, symbol t, expr point, expr[] values): expr, where the values are y, y', y'' and so on at the point; the point is 0 if missing, and without values all solutions are given", 4, 6),
         ["diff"] = ("diff(expr f, symbol x, int times): expr, where times is optional", 2, 3),
@@ -489,6 +494,15 @@ public sealed partial class TypeChecker
             case "fft" or "inverseFft":
                 if (CheckListArgument(args[0]).Element is not { } sample || !sample.IsNumber && sample != MoiType.Expr) throw Error(args[0], Messages.TransformNeedsNumbers);
                 return new ArrayType(MoiType.Complex);
+
+            case "solveRecurrence":
+                for (var i = 0; i < args.Count; i++)
+                {
+                    if (i == 3) Expect(args[i], MoiType.Symbol);
+                    else if (i > 3) Expect(args[i], i == args.Count - 1 ? new ArrayType(MoiType.Expr) : MoiType.Int);
+                    else Expect(args[i], MoiType.Expr);
+                }
+                return MoiType.Expr;
 
             case "solveOde":
                 for (var i = 0; i < args.Count; i++)

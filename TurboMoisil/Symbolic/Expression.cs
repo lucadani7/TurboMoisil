@@ -184,6 +184,35 @@ public sealed class Expression
         return WithoutSymbol(Symbolic.Laplace.FindInverse(Formula, (Symbol)variable.Formula, (Symbol)time.Formula, step), variable, []);
     }
 
+    public Expression ZTransform(Expression index, Expression variable, Action<string>? step)
+    {
+        RequireKnown();
+        RequireFinite(this);
+        var (result, conditions) = Symbolic.ZTransform.Find(Formula, (Symbol)index.Formula, (Symbol)variable.Formula, step);
+        return WithoutSymbol(result, index, conditions);
+    }
+
+    public Expression InverseZTransform(Expression variable, Expression index, Action<string>? step)
+    {
+        RequireKnown();
+        RequireFinite(this);
+        var (result, exceptions) = Symbolic.ZTransform.FindInverse(Formula, (Symbol)variable.Formula, (Symbol)index.Formula, step);
+
+        // The formula for 1/(z - 2) is 2**n/2, but the first value is 0
+        var excluded = exceptions.Select(exception => new Condition(Algebra.Subtract(index.Formula, Number.Of(exception.Place)), Relation.NotZero)).ToList();
+        return new Expression(result, WithoutSymbol(result, variable, excluded)._conditions, excluded);
+    }
+
+    /// <summary>The sequence that solves the recurrence this = other. The start has the first place and the values from there on.</summary>
+    public Expression SolveRecurrence(Expression other, Expression unknown, Expression index, (int Place, List<Expression> Values)? start, Action<string>? step)
+    {
+        var equation = this - other;
+        if (start is var (_, all)) RequireFinite([.. all]);
+        (int, IReadOnlyList<Formula>)? values = start is null ? null : (start.Value.Place, start.Value.Values.ConvertAll(value => value.Formula));
+        return new Expression(Recurrence.Solve(equation.Formula, unknown.Formula, (Symbol)index.Formula, values, step), equation._conditions.Where(condition =>
+            !condition.Formula.Contains(part => part is UnknownFunction) && !Univariate.Depends(condition.Formula, (Symbol)index.Formula)));
+    }
+
     // The residue of 1/x at a is 0 only for a ≠ 0. What fails at the point is the singularity itself.
     private IEnumerable<Condition> NearPoint(Expression symbol, Expression point)
     {

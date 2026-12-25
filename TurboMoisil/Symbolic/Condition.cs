@@ -3,12 +3,31 @@ using TurboMoisil.Runtime;
 
 namespace TurboMoisil.Symbolic;
 
-public enum Relation { NotZero, Positive, NotNegative, Integer }
+public enum Relation { NotZero, Positive, NotNegative, Integer, Outside }
 
-/// <summary>What a formula needs to make sense: something must be different from 0, positive, at least 0, or a whole number.</summary>
+/// <summary>
+/// What a formula needs to make sense: something must be different from 0, positive, at least 0, a whole number,
+/// or outside a circle, like |z| > 2.
+/// </summary>
 public sealed record Condition(Formula Formula, Relation Relation)
 {
     public bool IsPositive => Relation == Relation.Positive;
+
+    /// <summary>For |z| > 2 it is 2, and for the other relations it is not used.</summary>
+    public Formula Radius { get; private init; } = Number.Zero;
+
+    /// <summary>|formula| > |radius|, where both can be complex.</summary>
+    public static Condition Outside(Formula formula, Formula radius)
+    {
+        if (!radius.HasSymbols && Complexes.Split(radius) is var (real, imaginary))
+        {
+            radius = Simplifier.Simplify(Algebra.SquareRoot(Simplifier.Expand(Algebra.Add(Algebra.Multiply(real, real), Algebra.Multiply(imaginary, imaginary)))));
+        }
+        return new Condition(formula, Relation.Outside) { Radius = radius };
+    }
+
+    // |z| > 2, |z| > |a|
+    private string PrintOutside() => $"|{Formula}| > {(Radius.HasSymbols ? $"|{Radius}|" : Radius)}";
 
     // Larger polynomials are not split into factors, because this is done for each division
     private const int MaxDegree = 12;
@@ -111,6 +130,8 @@ public sealed record Condition(Formula Formula, Relation Relation)
             Relation.NotZero => IsGreater(Formula) || IsGreater(Algebra.Negate(Formula)),
             Relation.NotNegative => IsGreater(Formula),
             Relation.Integer => false,
+            Relation.Outside => !Radius.HasSymbols && others.Any(other => other.Relation == Relation.Outside && other != this && other.Formula.Equals(Formula)
+                && !other.Radius.HasSymbols && Evaluator.Sign(Algebra.Subtract(other.Radius, Radius)) > 0),
             _ => IsGreater(Formula) || Formula is Product { Coefficient.IsOne: true } product &&
                 product.Factors.All(factor => others.Contains(new Condition(factor, Relation.Positive)))
         };
@@ -145,6 +166,11 @@ public sealed record Condition(Formula Formula, Relation Relation)
     {
         if (IsBrokenBy(symbol, value)) throw new RuntimeException(Messages.ExcludedValue(symbol, value.ToString(), ToString()));
         var changed = Simplifier.Substitute(Formula, symbol, value);
+        if (Relation == Relation.Outside)
+        {
+            var radius = Simplifier.Substitute(Radius, symbol, value);
+            return changed.HasSymbols || radius.HasSymbols ? [Outside(changed, radius)] : [];
+        }
         return Relation switch
         {
             Relation.NotZero => NotZero(changed),
@@ -158,6 +184,12 @@ public sealed record Condition(Formula Formula, Relation Relation)
     public bool IsBrokenBy(string symbol, Formula value)
     {
         var changed = Simplifier.Substitute(Formula, symbol, value);
+        if (Relation == Relation.Outside)
+        {
+            var radius = Simplifier.Substitute(Radius, symbol, value);
+            return !changed.HasSymbols && !radius.HasSymbols
+                && System.Numerics.Complex.Abs(Evaluator.ToComplex(changed)) <= System.Numerics.Complex.Abs(Evaluator.ToComplex(radius));
+        }
         if (Relation == Relation.Integer) return !changed.HasSymbols && changed is not Number { Integer: not null };
         if (Relation != Relation.NotNegative && Simplifier.IsZero(changed) == true) return true;
         return Relation != Relation.NotZero && !changed.HasSymbols && Evaluator.Sign(changed) < 0;
@@ -167,6 +199,7 @@ public sealed record Condition(Formula Formula, Relation Relation)
     public override string ToString()
     {
         if (Relation == Relation.Integer) return $"{Formula} in Z";
+        if (Relation == Relation.Outside) return PrintOutside();
         foreach (var term in Algebra.TermsOf(Formula))
         {
             var withSymbols = Algebra.FactorsOf(term).Where(factor => factor.HasSymbols).ToList();

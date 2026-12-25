@@ -188,6 +188,10 @@ public static class Functions
     {
         RequireBetweenMinusOneAndOne("arccos", value);
         if (StartsWithMinus(value)) return Algebra.Subtract(Constant.Pi, ArcCos(Algebra.Negate(value)));
+
+        // arccos(cos(1)) is 1, because 1 is between 0 and pi
+        if (value is FunctionCall { Name: "cos", Argument: { HasSymbols: false, HasImaginaryUnit: false } angle }
+            && Evaluator.Sign(angle) >= 0 && Evaluator.Sign(Algebra.Subtract(Constant.Pi, angle)) >= 0) return angle;
         return ArcSin(value) is FunctionCall
             ? new FunctionCall("arccos", value)
             : Algebra.Subtract(OfPi(new Rational(1, 2)), ArcSin(value));

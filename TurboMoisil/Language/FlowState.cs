@@ -7,6 +7,9 @@ public sealed class Variable(string name, MoiType type)
 {
     public string Name { get; } = name;
     public MoiType Type { get; } = type;
+
+    /// <summary>For symbol y(t) it is t, and for other variables it is null.</summary>
+    public string? Argument { get; init; }
 }
 
 /// <summary>What is known about variables at one point of a function.</summary>

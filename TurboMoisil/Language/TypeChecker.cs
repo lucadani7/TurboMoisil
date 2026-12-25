@@ -1,7 +1,7 @@
 namespace TurboMoisil.Language;
 
 /// <summary>The conversions are expressions whose number must be widened, for example the 5 in double x = 5;</summary>
-public sealed record CheckedProgram(ProgramNode Program, IReadOnlyDictionary<Expr, MoiType> Conversions, IReadOnlySet<Expr> Constants);
+public sealed record CheckedProgram(ProgramNode Program, IReadOnlyDictionary<Expr, MoiType> Conversions, IReadOnlySet<Expr> Constants, IReadOnlyDictionary<Expr, string> Applications);
 
 /// <summary>Finds type errors before the program runs. Stops at the first error.</summary>
 public sealed partial class TypeChecker
@@ -17,6 +17,9 @@ public sealed partial class TypeChecker
 
     // Names like pi and i, when they are not variables
     private readonly HashSet<Expr> _constants = new(ReferenceEqualityComparer.Instance);
+
+    // Calls like f(n + 1), where f is an unknown function of n. The value is the name n.
+    private readonly Dictionary<Expr, string> _applications = new(ReferenceEqualityComparer.Instance);
     private readonly Stack<Dictionary<string, Variable>> _scopes = new();
     private readonly Stack<Loop> _loops = new();
     private FlowState _state = FlowState.Start;
@@ -28,7 +31,7 @@ public sealed partial class TypeChecker
     {
         var checker = new TypeChecker();
         checker.CheckProgram(program);
-        return new CheckedProgram(program, checker._conversions, checker._constants);
+        return new CheckedProgram(program, checker._conversions, checker._constants, checker._applications);
     }
 
     // ---------- Functions ----------
@@ -99,10 +102,10 @@ public sealed partial class TypeChecker
 
     // ---------- Variables ----------
 
-    private Variable Declare(string name, MoiType type, int line, int column)
+    private Variable Declare(string name, MoiType type, int line, int column, string? argument = null)
     {
         if (FindVariable(name) is not null) throw Error(line, column, Messages.DuplicateVariable(name));
-        var variable = new Variable(name, type);
+        var variable = new Variable(name, type) { Argument = argument };
         _scopes.Peek().Add(name, variable);
         return variable;
     }
@@ -173,7 +176,7 @@ public sealed partial class TypeChecker
                 if (CheckExpr(s.Argument) != MoiType.Symbol) throw Error(s.Argument, Messages.NotSymbol(s.Argument.Name));
                 declared = MoiType.Expr;
             }
-            _state = _state.Assign(Declare(s.Name, declared, s.Line, s.Column), notNull: true);
+            _state = _state.Assign(Declare(s.Name, declared, s.Line, s.Column, s.Argument?.Name), notNull: true);
             return;
         }
 

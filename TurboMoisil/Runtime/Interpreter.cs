@@ -313,6 +313,12 @@ public sealed class Interpreter
         var arguments = new object?[e.Arguments.Count];
         for (var i = 0; i < arguments.Length; i++) arguments[i] = Evaluate(e.Arguments[i]);
 
+        // f(n + 1), where f is an unknown function of n
+        if (_program.Applications.TryGetValue(e, out var argument))
+        {
+            return At(e, () => ((Expression)_variables[e.Function]!).Substitute(Expression.SymbolNamed(argument), (Expression)arguments[0]!));
+        }
+
         if (_functions.TryGetValue(e.Function, out var function))
         {
             return CallFunction(function, arguments, e.Line, e.Column);

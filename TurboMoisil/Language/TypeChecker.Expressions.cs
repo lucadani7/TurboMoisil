@@ -130,7 +130,14 @@ public sealed partial class TypeChecker
     private MoiType CheckCall(CallExpr call, MoiType? expected)
     {
         // Functions of the program come first, so any built-in one can be rewritten
-        if (!_functions.TryGetValue(call.Function, out var function)) return CheckBuiltin(call, expected);
+        if (!_functions.TryGetValue(call.Function, out var function))
+        {
+            if (FindVariable(call.Function) is not { Argument: { } argument }) return CheckBuiltin(call, expected);
+            if (call.Arguments.Count != 1) throw Error(call, Messages.WrongArgumentCount(call.Function, 1, call.Arguments.Count));
+            Expect(call.Arguments[0], MoiType.Expr);
+            _applications[call] = argument;
+            return MoiType.Expr;
+        }
 
         if (call.Arguments.Count != function.Parameters.Count)
         {
