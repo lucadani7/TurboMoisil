@@ -1,0 +1,21 @@
+function main(): void {
+    symbol t;
+    symbol s;
+
+    // The condition says where the integral has a value
+    print(laplace(t ** 2, t, s));
+    print(laplace(exp(2 * t), t, s));
+    print(laplace(sin(3 * t), t, s));
+    print(laplace(div(sin(t), t), t, s));
+
+    // And back
+    print(inverseLaplace(div(1, s * (s + 1)), s, t));
+    print(inverseLaplace(div(1, (s ** 2 + 1) ** 2), s, t));
+
+    // y'' + y = 1, with y(0) = 0 and y'(0) = 0: s**2*Y + Y = 1/s
+    print(inverseLaplace(div(laplace(1, t, s), s ** 2 + 1), s, t));
+
+    showSteps();
+    print(laplace(t * exp(2 * t) * sin(t), t, s));
+    print(inverseLaplace(div(s + 3, s * (s ** 2 + 2 * s + 5)), s, t));
+}

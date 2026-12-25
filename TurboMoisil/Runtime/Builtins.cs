@@ -129,10 +129,15 @@ public static class Builtins
             case "limit" or "limitLeft" or "limitRight":
                 var side = function switch { "limit" => Side.Both, "limitLeft" => Side.Left, _ => Side.Right };
                 return FormulaOf(args[0]).Limit(FormulaOf(args[1]), FormulaOf(args[2]), side, step);
-            case "taylor":
+            case "taylor" or "laurent":
                 var degree = Int(args[3]);
                 if (degree.Sign < 0 || degree > MaxDerivatives) throw new RuntimeException(Messages.MustBeBetween("degree", 0, MaxDerivatives));
-                return FormulaOf(args[0]).Taylor(FormulaOf(args[1]), FormulaOf(args[2]), (int)degree, step);
+                return function == "taylor"
+                    ? FormulaOf(args[0]).Taylor(FormulaOf(args[1]), FormulaOf(args[2]), (int)degree, step)
+                    : FormulaOf(args[0]).Laurent(FormulaOf(args[1]), FormulaOf(args[2]), (int)degree, step);
+            case "residue": return FormulaOf(args[0]).Residue(FormulaOf(args[1]), FormulaOf(args[2]), step);
+            case "laplace": return FormulaOf(args[0]).Laplace(FormulaOf(args[1]), FormulaOf(args[2]), step);
+            case "inverseLaplace": return FormulaOf(args[0]).InverseLaplace(FormulaOf(args[1]), FormulaOf(args[2]), step);
             case "integral":
                 return args.Length == 2
                     ? FormulaOf(args[0]).Integrate(FormulaOf(args[1]), step)

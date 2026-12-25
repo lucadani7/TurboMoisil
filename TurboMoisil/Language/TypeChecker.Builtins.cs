@@ -58,6 +58,12 @@ public sealed partial class TypeChecker
         ["limitRight"] = new("limitRight(expr f, symbol x, expr point): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Expr], MoiType.Expr),
         ["taylor"] =
             new("taylor(expr f, symbol x, expr point, int degree): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Expr, MoiType.Int], MoiType.Expr),
+        ["laurent"] =
+            new("laurent(expr f, symbol x, expr point, int degree): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Expr, MoiType.Int], MoiType.Expr),
+        ["residue"] = new("residue(expr f, symbol x, expr point): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Expr], MoiType.Expr),
+        ["laplace"] = new("laplace(expr f, symbol t, symbol s): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Symbol], MoiType.Expr),
+        ["inverseLaplace"] =
+            new("inverseLaplace(expr f, symbol s, symbol t): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Symbol], MoiType.Expr),
         ["expandLog"] = new("expandLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["combineLog"] = new("combineLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["conditions"] = new("conditions(expr f): string[]", [MoiType.Expr], new ArrayType(MoiType.String)),

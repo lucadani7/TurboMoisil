@@ -308,6 +308,9 @@ public static class Algebra
             // e**(2*ln(x)) is x**2
             Constant { Name: "e" } when FindLogarithm(exponent) is var (term, logarithm) => Multiply(
                 Raise(logarithm.Argument, Divide(term, logarithm)), Raise(@base, Subtract(exponent, term))),
+            // e**(pi*I) is -1
+            Constant { Name: "e" } when exponent.HasImaginaryUnit && FindTurn(exponent) is var (turn, value) => Multiply(
+                value, Raise(@base, Subtract(exponent, turn))),
             Number { Value: double } decimalBase when ToDecimal(exponent) is { } value => new Number(
                 Arithmetic.Binary(TokenType.StarStar, decimalBase.Value, value.Value)),
             // 2**(x + 1) is 2 * 2**x
@@ -316,6 +319,19 @@ public static class Algebra
                 Raise(@base, constant), Raise(@base, Subtract(sum, constant))),
             _ => new Power(@base, exponent)
         };
+    }
+
+    // A term like pi*I/2, where the sine and the cosine have exact values
+    private static (Formula Term, Formula Value)? FindTurn(Formula formula)
+    {
+        foreach (var term in TermsOf(formula))
+        {
+            if (term is not Product { Factors: { Count: 2 } factors, Coefficient.Fraction: not null } || !factors.Contains(Constant.Pi) || !factors.Contains(Constant.I)) continue;
+            var angle = Divide(term, Constant.I);
+            var value = Add(Functions.Apply("cos", angle), Multiply(Functions.Apply("sin", angle), Constant.I));
+            if (!value.Contains(part => part is FunctionCall)) return (term, value);
+        }
+        return null;
     }
 
     // A term with ln as a factor

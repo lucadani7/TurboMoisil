@@ -200,6 +200,41 @@ internal static class Steps
         _ => $"derivative {order} at {point} is {derivative}, and divided by {order}! it is {coefficient}"
     };
 
+    // Laurent series and residues
+    public static string NoPole(Formula symbol, Formula point) => $"{symbol} = {point} is not a pole: there are no negative powers";
+    public static string Pole(Formula symbol, Formula point, int order) => $"{symbol} = {point} is a pole of order {order}";
+    public static string EssentialSingularity(Formula symbol, Formula point) =>
+        $"{symbol} = {point} is an essential singularity: the negative powers never end";
+    public static string ResidueAtPole(Formula symbol, Formula point, int order, Formula residue)
+    {
+        var product = $"{InPower(Algebra.Subtract(symbol, point))}{(order == 1 ? "" : $"**{order}")}*f({symbol})";
+        return order switch
+        {
+            1 => $"the residue is the limit of {product}, which is {residue}",
+            2 => $"the residue is the limit of ({product})', which is {residue}",
+            _ => $"the residue is the limit of derivative {order - 1} of {product}, divided by {order - 1}!, which is {residue}"
+        };
+    }
+    public static string ResidueFromSeries(Formula symbol, Formula point, Formula residue) =>
+        $"the coefficient of {Algebra.Raise(Algebra.Subtract(symbol, point), Number.MinusOne)} in the Laurent series is {residue}";
+    public static string ResidueAtInfinity(Formula symbol, Formula changed) =>
+        $"at infinity, replace {symbol} with 1/{symbol} and multiply by -1/{symbol}**2: the residue at 0 of {changed}";
+
+    // Laplace
+    public static string LaplaceOf(Formula formula, Formula result) => $"the transform of {formula} is {result}";
+    public static string LaplaceShift(Formula factor, Formula transform, Formula variable, Formula moved) =>
+        $"the factor {factor} changes {variable} into {moved} in {transform}";
+    public static string LaplaceTimes(Formula time, int count, Formula result) =>
+        $"{(count == 1 ? $"the factor {time} is a derivative with the sign changed" : $"the factor {time}**{count} means {count} derivatives, each with the sign changed")}: {result}";
+    public static string LaplaceDivided(Formula formula, Formula transform, Formula variable, Formula result) =>
+        $"dividing by the time means the integral of {transform} from {variable} to infinity, so the transform of {formula} is {result}";
+    public static string OnePole(Formula variable, Formula pole, int order, Formula part) =>
+        $"the pole {variable} = {pole}{(order == 1 ? "" : $" of order {order}")} gives {part}";
+    public static string TwoPoles(Formula variable, Formula first, Formula second, Formula part) =>
+        $"the poles {variable} = {first} and {variable} = {second} give {part}";
+    public static string InverseByDerivative(Formula formula, Formula derivative, Formula time) =>
+        $"the derivative of {formula} is {derivative}, and its inverse transform is -{time}*f({time})";
+
     // Integrals
     public const string SwapEnds = "the ends are in reverse order, so change them and the sign";
 

@@ -93,8 +93,7 @@ public sealed class Expression
     {
         RequireFinite(value, @base);
         var divisor = Functions.Ln(@base.Formula);
-        if (divisor is Number { IsZero: true }) throw new RuntimeException(Messages.LogBaseOne);
-        return Divide(Function("ln", value), new Expression(divisor, @base._conditions), null);
+        return divisor is Number { IsZero: true } ? throw new RuntimeException(Messages.LogBaseOne) : Divide(Function("ln", value), new Expression(divisor, @base._conditions), null);
     }
 
     public Expression Expand() => new(Simplifier.Expand(Formula), _conditions);
@@ -118,9 +117,7 @@ public sealed class Expression
     public Expression Integrate(Expression symbol, Action<string>? step)
     {
         var result = Integrator.Integrate(Formula, (Symbol)symbol.Formula, step);
-        return result is not null
-            ? new Expression(result, _conditions)
-            : throw new RuntimeException(Messages.NoAntiderivative(Formula.ToString()));
+        return result is not null ? new Expression(result, _conditions) : throw new RuntimeException(Messages.NoAntiderivative(Formula.ToString()));
     }
 
     /// <summary>The integral between two numbers.</summary>
@@ -147,6 +144,40 @@ public sealed class Expression
         return new Expression(Symbolic.Taylor.Find(Formula, unknown, point.Formula, degree, step),
             point._conditions.Concat(_conditions.Where(condition => !Univariate.Depends(condition.Formula, unknown))));
     }
+
+    /// <summary>The series with negative powers too, up to the given degree.</summary>
+    public Expression Laurent(Expression symbol, Expression point, int degree, Action<string>? step) =>
+        WithoutSymbol(Symbolic.Laurent.Find(Formula, (Symbol)symbol.Formula, point.Formula, degree, step), symbol, NearPoint(symbol, point));
+
+    public Expression Residue(Expression symbol, Expression point, Action<string>? step) =>
+        WithoutSymbol(Symbolic.Laurent.Residue(Formula, (Symbol)symbol.Formula, point.Formula, step), symbol, NearPoint(symbol, point));
+
+    public Expression Laplace(Expression time, Expression variable, Action<string>? step)
+    {
+        RequireFinite(this);
+        var (result, conditions) = Symbolic.Laplace.Find(Formula, (Symbol)time.Formula, (Symbol)variable.Formula, step);
+        return WithoutSymbol(result, time, conditions);
+    }
+
+    public Expression InverseLaplace(Expression variable, Expression time, Action<string>? step)
+    {
+        RequireFinite(this);
+        return WithoutSymbol(Symbolic.Laplace.FindInverse(Formula, (Symbol)variable.Formula, (Symbol)time.Formula, step), variable, []);
+    }
+
+    // The residue of 1/x at a is 0 only for a ≠ 0. What fails at the point is the singularity itself.
+    private IEnumerable<Condition> NearPoint(Expression symbol, Expression point)
+    {
+        if (point.IsInfinite || !point.Formula.HasSymbols) return point._conditions;
+        var name = ((Symbol)symbol.Formula).Name;
+        return point._conditions.Concat(_conditions
+            .Where(condition => Univariate.Depends(condition.Formula, (Symbol)symbol.Formula) && !condition.IsBrokenBy(name, point.Formula))
+            .SelectMany(condition => condition.Substitute(name, point.Formula)));
+    }
+
+    // The symbol has disappeared from the result, so its conditions do too
+    private Expression WithoutSymbol(Formula result, Expression symbol, IEnumerable<Condition> conditions) =>
+        new(result, conditions.Concat(_conditions.Where(condition => !Univariate.Depends(condition.Formula, (Symbol)symbol.Formula))));
 
     public Expression Substitute(Expression symbol, Expression value)
     {
@@ -177,11 +208,7 @@ public sealed class Expression
         {
             if (end.HasSymbols || end.HasImaginaryUnit || end.Contains(Constant.Infinity.Equals)) throw new RuntimeException(Messages.EndNotReal(end.ToString()));
         }
-        if (Evaluator.Sign(Algebra.Subtract(to.Formula, from.Formula)) < 0)
-        {
-            throw new RuntimeException(Messages.IntervalBackwards(from.ToString(), to.ToString()));
-        }
-        return (from.Formula, to.Formula);
+        return Evaluator.Sign(Algebra.Subtract(to.Formula, from.Formula)) < 0 ? throw new RuntimeException(Messages.IntervalBackwards(from.ToString(), to.ToString())) : (from.Formula, to.Formula);
     }
 
     public Expression Factor() => new(Univariate.Factor(Formula), _conditions);
@@ -218,8 +245,13 @@ public sealed class Expression
     private void RequireNotZero()
     {
         var isZero = Simplifier.IsZero(Formula);
-        if (isZero == true) throw new RuntimeException(Messages.DivisionByZero);
-        if (isZero is null && !Formula.HasSymbols) throw new RuntimeException(Messages.CannotDecideZero(Formula.ToString()));
+        switch (isZero)
+        {
+            case true:
+                throw new RuntimeException(Messages.DivisionByZero);
+            case null when !Formula.HasSymbols:
+                throw new RuntimeException(Messages.CannotDecideZero(Formula.ToString()));
+        }
     }
 
     /// <summary>True if the two are always equal, where both have a meaning.</summary>
@@ -248,11 +280,7 @@ public sealed class Expression
         }
 
         if (Formula.HasImaginaryUnit) throw new RuntimeException(Messages.NotReal(Formula.ToString()));
-        if (Evaluator.ToRational(Formula) is not { } approximation)
-        {
-            throw new RuntimeException(Messages.NoValueFound(Formula.ToString()));
-        }
-        return Arithmetic.Convert(approximation, type);
+        return Evaluator.ToRational(Formula) is not { } approximation ? throw new RuntimeException(Messages.NoValueFound(Formula.ToString())) : Arithmetic.Convert(approximation, type);
     }
 
     // ---------- Conditions ----------

@@ -169,6 +169,18 @@ public static class Messages
     public static string LimitNotFound(string formula) => $"I did not find the limit of {formula}";
     public static string NoTaylorSeries(string formula, string symbol, string point) =>
         $"{formula} has no Taylor series at {symbol} = {point}, because it does not have all derivatives there";
+    public static string NoLaurentSeries(string formula, string symbol, string point) =>
+        $"I did not find a Laurent series of {formula} at {symbol} = {point}: the function jumps there, or has too many singularities nearby";
+    public static string LaurentAtInfinity(string symbol) => $"For a series at infinity, replace {symbol} with 1/{symbol} and use the point 0";
+    public static string PointDepends(string point, string symbol) => $"The point cannot depend on {symbol}, but it is {point}";
+    public static string NeedsNewSymbol(string symbol) => $"The result needs another symbol, because {symbol} is already used in the function";
+    public static string NoLaplace(string formula) => $"I did not find the Laplace transform of {formula}";
+    public static string LaplaceDiverges(string formula, string symbol) =>
+        $"{formula} has no Laplace transform, because it is too large near {symbol} = 0";
+    public static string NoInverseLaplace(string formula) => $"I did not find a function whose Laplace transform is {formula}";
+    public static string NeedsImpulse(string formula) =>
+        $"No ordinary function has the Laplace transform {formula}, because it does not go to 0 at infinity";
+    public static string PolesNotFound(string formula) => $"The poles of {formula} cannot be written exactly: for approximate ones, write a number as a double, like 1.0";
     public static string NoAntiderivative(string formula) =>
         $"I did not find a function whose derivative is {formula}. For an approximate integral, write a number as a double, like 1.0";
     public static string NoExactIntegral(string formula) =>

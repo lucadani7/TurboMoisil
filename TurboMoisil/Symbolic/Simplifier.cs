@@ -28,14 +28,20 @@ public static class Simplifier
                 return Algebra.Distribute(factors);
             case Power power:
                 var @base = Expand(power.Base);
-                if (@base is Sum terms && power.Exponent is Number { Integer: { Sign: > 0 } exponent }) return ExpandPower(terms, exponent);
-                if (@base is Sum inside && power.Exponent is Number { Fraction: { Denominator.IsOne: false } fraction } && fraction.Numerator > fraction.Denominator)
+                switch (@base)
                 {
-                    // (x + 1)**(5/2) is (x + 1)**2 * sqrt(x + 1), and the first part can be worked out
-                    var whole = Radicals.Floor(fraction);
-                    return Algebra.Distribute([ExpandPower(inside, whole), Algebra.Raise(inside, new Number(fraction - new Rational(whole, 1)))]);
+                    case Sum terms when power.Exponent is Number { Integer: { Sign: > 0 } exponent }:
+                        return ExpandPower(terms, exponent);
+                    case Sum inside when power.Exponent is Number { Fraction: { Denominator.IsOne: false } fraction } && fraction.Numerator > fraction.Denominator:
+                    {
+                        // (x + 1)**(5/2) is (x + 1)**2 * sqrt(x + 1), and the first part can be worked out
+                        var whole = Radicals.Floor(fraction);
+                        return Algebra.Distribute([ExpandPower(inside, whole), Algebra.Raise(inside, new Number(fraction - new Rational(whole, 1)))]);
+                    }
+                    default:
+                        return Algebra.Raise(@base, Expand(power.Exponent));
                 }
-                return Algebra.Raise(@base, Expand(power.Exponent));
+
             case FunctionCall call:
                 return Functions.Apply(call.Name, Expand(call.Argument));
             default:
@@ -173,11 +179,10 @@ public static class Simplifier
         if (denominator is Number || numerator is Number) return (numerator, denominator);
 
         var variables = new List<Formula>();
-        if (Polynomial.From(numerator, variables) is not { } a || Polynomial.From(denominator, variables) is not { } b)
+        if (Polynomial.From(numerator, variables) is not { } a || Polynomial.From(denominator, variables) is not { } b || a.IsZero || b.IsZero || a.TermCount > MaxTermsForGcd || b.TermCount > MaxTermsForGcd)
         {
             return (numerator, denominator);
         }
-        if (a.IsZero || b.IsZero || a.TermCount > MaxTermsForGcd || b.TermCount > MaxTermsForGcd) return (numerator, denominator);
 
         (a, b) = (a.WithVariables(variables.Count), b.WithVariables(variables.Count));
         if (Polynomial.Gcd(a, b) is not { IsNumber: false } gcd) return (numerator, denominator);
@@ -311,10 +316,7 @@ public static class Simplifier
         if (!constant.HasImaginaryUnit) return Evaluator.Sign(constant, maxBits) is not (null or 0);
 
         // a + b*I is 0 only when both parts are
-        var parts = Algebra.TermsOf(Expand(constant)).ToLookup(term => Algebra.FactorsOf(term).Contains(Constant.I));
-        var real = Algebra.Add(parts[false]);
-        var imaginary = Algebra.Divide(Algebra.Add(parts[true]), Constant.I);
-        if (!real.HasImaginaryUnit && !imaginary.HasImaginaryUnit) return IsNotZero(real, maxBits) || IsNotZero(imaginary, maxBits);
+        if (Complexes.Split(Complexes.TakeOut(constant)) is var (real, imaginary)) return IsNotZero(real, maxBits) || IsNotZero(imaginary, maxBits);
 
         // I inside a root or a function. A double has about 16 digits, so only a value far from 0 is a proof.
         if (constant.Contains(part => part is FunctionCall)) return false;

@@ -1,0 +1,19 @@
+function main(): void {
+    symbol x;
+    symbol a;
+    symbol b;
+
+    // Series with negative powers, up to the given degree
+    print(laurent(div(exp(x), x ** 3), x, 0, 2));
+    print(laurent(div(1, x ** 2 + 1), x, I, 1));
+    print(laurent(exp(div(1, x)), x, 0, 3));
+
+    // Residues, also at infinity or with other symbols
+    print(residue(div(1, x), x, infinity));
+    print(residue(div(1, (x - a) * (x - b)), x, a));
+    print(residue(div(1, exp(x) + 1), x, pi * I));
+
+    showSteps();
+    print(residue(div(exp(x), (x - 1) ** 2), x, 1));
+    print(residue(x ** 2 * exp(div(1, x)), x, 0));
+}

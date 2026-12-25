@@ -102,6 +102,29 @@ public class ExampleTests
         -x**2*cos(x) + 2*x*sin(x) + 2*cos(x)
         -1/2 + e/2
         """)]
+    [InlineData("laplace",
+        """
+        2/s**3, for s > 0
+        1/(s - 2), for s > 2
+        3/(s**2 + 9), for s > 0
+        -arctan(s) + pi/2, for s > 0
+        -e**(-t) + 1
+        -t*cos(t)/2 + sin(t)/2
+        -cos(t) + 1
+        2*(s - 2)/((s - 2)**2 + 1)**2, for s > 2
+        -(3*cos(2*t) - sin(2*t))*e**(-t)/5 + 3/5
+        """)]
+    [InlineData("laurent",
+        """
+        x**2/120 + x/24 + 1/6 + 1/(2*x) + 1/x**2 + 1/x**3
+        I*(x - I)/8 + 1/4 - I/(2*(x - I))
+        1 + 1/x + 1/(2*x**2) + 1/(6*x**3)
+        -1
+        1/(a - b)
+        -1
+        e
+        1/6
+        """)]
     [InlineData("limits",
         """
         1

@@ -1,6 +1,4 @@
-using System.Numerics;
 using TurboMoisil.Algorithms;
-using TurboMoisil.Runtime;
 
 namespace TurboMoisil.Symbolic;
 
@@ -31,16 +29,24 @@ internal sealed partial class Integrator
     // sin(x)**2 is 1/2 - cos(2*x)/2, which is easy to integrate
     private Formula? FindWithSums(Formula formula)
     {
+        var changed = WithSums(formula);
+        if (changed.Equals(Simplifier.Expand(formula))) return null;
+        _steps.Add(Steps.Equality(formula, changed));
+        return FindNext(changed);
+    }
+
+    /// <summary>Products of sines and cosines of a*x + b become sums, and everything else is expanded.</summary>
+    public static Formula ProductsToSums(Formula formula, Symbol symbol) => new Integrator(symbol, [], [0], 0).WithSums(formula);
+
+    private Formula WithSums(Formula formula)
+    {
         var changed = Simplifier.Expand(formula);
         while (true)
         {
             var next = Simplifier.Expand(Algebra.Add([.. Algebra.TermsOf(changed).Select(CombineTwo)]));
-            if (next.Equals(changed)) break;
+            if (next.Equals(changed)) return changed;
             changed = next;
         }
-        if (changed.Equals(Simplifier.Expand(formula))) return null;
-        _steps.Add(Steps.Equality(formula, changed));
-        return FindNext(changed);
     }
 
     // sin(a)*sin(b) = (cos(a - b) - cos(a + b))/2, and the same for the others

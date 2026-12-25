@@ -11,21 +11,18 @@ internal static class Taylor
     {
         if (point.HasImaginaryUnit || Univariate.Depends(point, symbol)) throw new RuntimeException(Messages.PointNotReal(point.ToString()));
 
-        var small = new Symbol(symbol.Name + "'");
-        var shifted = Simplifier.Substitute(formula, symbol.Name, Algebra.Add(point, small));
         PowerSeries series;
         try
         {
-            series = SeriesBuilder.WithEnoughTerms(small, null, degree + 1, builder =>
-                builder.Build(shifted) is var result && (result.Order is not { } order || order.CompareTo(new Rational(degree, 1)) > 0) ? result : null);
+            series = SeriesNearPoint.Find(formula, symbol, point, degree);
         }
         catch (RuntimeException error) when (error.Message != Messages.TooManyTerms)
         {
             throw new RuntimeException(Messages.NoTaylorSeries(formula.ToString(), symbol.Name, point.ToString()));
         }
 
-        // Negative powers or roots mean that the derivatives do not exist there
-        if (series.Terms.Any(term => !term.Power.Denominator.IsOne || term.Power.Numerator.Sign < 0))
+        // Negative powers mean that the derivatives do not exist there
+        if (series.Terms.Any(term => term.Power.Numerator.Sign < 0))
         {
             throw new RuntimeException(Messages.NoTaylorSeries(formula.ToString(), symbol.Name, point.ToString()));
         }
@@ -36,7 +33,7 @@ internal static class Taylor
         for (var k = 0; k <= degree; k++)
         {
             if (k > 0) factorial = Algebra.Multiply(factorial, Number.Of(k));
-            var coefficient = series.Terms.FirstOrDefault(term => term.Power.Equals(new Rational(k, 1))).Coefficient ?? Number.Zero;
+            var coefficient = SeriesNearPoint.Coefficient(series, k);
             step?.Invoke(Steps.TaylorTerm(k, point, Simplifier.Expand(Algebra.Multiply(coefficient, factorial)), coefficient));
             terms.Add(Algebra.Multiply(coefficient, Algebra.Raise(difference, Number.Of(k))));
         }
