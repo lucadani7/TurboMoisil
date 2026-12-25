@@ -184,6 +184,10 @@ public static class Messages
     public static string NeedsImpulse(string formula) =>
         $"No ordinary function has the Laplace transform {formula}, because it does not go to 0 at infinity";
     public static string PolesNotFound(string formula) => $"The poles of {formula} cannot be written exactly: for approximate ones, write a number as a double, like 1.0";
+    public static string GammaPole(string value) => $"gamma({value}) does not exist: gamma has no value for 0, -1, -2 and so on";
+    public static string GammaNotExact(string value) =>
+        $"gamma({value}) cannot be written simply: gamma is exact for whole numbers and halves, and approximate for a double, like 1.0";
+    public static string BesselNeedsPositive(string function, string value) => $"This value of {function} needs a positive x, not {value}";
     public static string NoZTransform(string formula) => $"I did not find the Z transform of {formula}";
     public static string NoInverseZTransform(string formula) => $"I did not find a sequence whose Z transform is {formula}";
     public static string NeedsNegativePlaces(string formula) =>

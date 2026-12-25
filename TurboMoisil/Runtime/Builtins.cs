@@ -107,6 +107,19 @@ public static class Builtins
 
             case "exp" or "ln" or "sin" or "cos" or "tan" or "arcsin" or "arccos" or "arctan":
                 return Arithmetic.Function(function, args[0]!);
+            case "gamma":
+                return args[0] switch
+                {
+                    double real => SpecialFunctions.Gamma(real),
+                    Complex z => SpecialFunctions.Gamma(z),
+                    _ => Expression.Gamma(Expression.From(args[0]!), step)
+                };
+            case "legendre":
+                var polynomialDegree = Int(args[0]);
+                if (polynomialDegree.Sign < 0 || polynomialDegree > MaxPlace) throw new RuntimeException(Messages.MustBeBetween("n", 0, 200));
+                return Expression.Legendre((int)polynomialDegree, FormulaOf(args[1]), step);
+            case "besselJ": return SpecialFunctions.BesselJ((double)args[0]!, (double)args[1]!);
+            case "besselY": return SpecialFunctions.BesselY(Int(args[0]), (double)args[1]!);
             case "log": return Arithmetic.Logarithm(args[0]!, args[1]!);
 
             // Formulas

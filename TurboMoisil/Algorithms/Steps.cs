@@ -257,6 +257,11 @@ internal static class Steps
         $"separate the variables: the derivative of {unknown} is {InProduct(withTime)} multiplied by {Solver.Replace(withUnknown, new Symbol($"{((UnknownFunction)unknown).Name}'0"), unknown)}";
     public static string Integrated(Formula left, Formula right) => $"integrate both sides: {left} = {right}";
 
+    // Special functions
+    public static string Gamma(Formula argument, Formula factors, Formula last, Formula value) =>
+        $"gamma(x + 1) = x*gamma(x), so gamma({argument}) = {InProduct(factors)}*gamma({last}), and gamma({last}) = {value}";
+    public static string Legendre(int degree, Formula polynomial) => $"P{degree} = {polynomial}";
+
     // The Z transform and recurrences
     public static string ZTransformOf(Formula sequence, Formula result) => $"the table gives {result} for {sequence}";
     public static string ZTransformTimes(Formula index, Formula variable, int count, Formula result) =>

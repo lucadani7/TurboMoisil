@@ -96,6 +96,18 @@ public sealed class Expression
             name == "exp" ? Algebra.Raise(Constant.E, value.Formula) : Functions.Apply(name, value.Formula), value._conditions);
     }
 
+    public static Expression Gamma(Expression value, Action<string>? step)
+    {
+        RequireFinite(value);
+        return new Expression(ExactGamma.Find(value.Formula, step), value._conditions);
+    }
+
+    public static Expression Legendre(int degree, Expression value, Action<string>? step)
+    {
+        RequireFinite(value);
+        return new Expression(Symbolic.Legendre.Find(degree, value.Formula, step), value._conditions);
+    }
+
     public static Expression Logarithm(Expression value, Expression @base)
     {
         RequireFinite(value, @base);

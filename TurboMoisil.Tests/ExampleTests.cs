@@ -183,6 +183,15 @@ public class ExampleTests
         """
         [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]
         """)]
+    [InlineData("special",
+        """
+        24 sqrt(pi) 15*sqrt(pi)/8
+        24.0
+        3*x**2/2 - 1/2
+        0 2/5
+        true true
+        35*x**4/8 - 15*x**2/4 + 3/8
+        """)]
     [InlineData("statements",
         """
         22

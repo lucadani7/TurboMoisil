@@ -135,16 +135,8 @@ internal sealed class Laplace(Symbol time, Symbol variable, Action<string>? step
     }
 
     /// <summary>gamma(n) is (n - 1)!, and gamma(1/2) is sqrt(pi). Null for other fractions.</summary>
-    private static Formula? Gamma(Rational value)
-    {
-        if (value.Numerator.Sign <= 0 || value.CompareTo(new Rational(MaxPower, 1)) > 0) return null;
-        Formula result = Number.One;
-        if (value.Denominator == 2) result = Algebra.SquareRoot(Constant.Pi);
-        else if (!value.Denominator.IsOne) return null;
-        var one = new Rational(1, 1);
-        for (var x = value - one; x.Numerator.Sign > 0; x -= one) result = Algebra.Multiply(result, new Number(x));
-        return result;
-    }
+    private static Formula? Gamma(Rational value) =>
+        value.Numerator.Sign <= 0 || value.Denominator > 2 || value.CompareTo(new Rational(MaxPower, 1)) > 0 ? null : ExactGamma.Find(new Number(value), null);
 
     // If F is the transform of f, then the transform of f/t is the integral of F from s to infinity
     private Formula? TransformDivided(Formula formula)

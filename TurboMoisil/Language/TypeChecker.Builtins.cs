@@ -67,6 +67,9 @@ public sealed partial class TypeChecker
         ["zTransform"] = new("zTransform(expr f, symbol n, symbol z): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Symbol], MoiType.Expr),
         ["inverseZTransform"] =
             new("inverseZTransform(expr f, symbol z, symbol n): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Symbol], MoiType.Expr),
+        ["legendre"] = new("legendre(int n, expr x): expr", [MoiType.Int, MoiType.Expr], MoiType.Expr),
+        ["besselJ"] = new("besselJ(double order, double x): double", [MoiType.Double, MoiType.Double], MoiType.Double),
+        ["besselY"] = new("besselY(int order, double x): double", [MoiType.Int, MoiType.Double], MoiType.Double),
         ["expandLog"] = new("expandLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["combineLog"] = new("combineLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["conditions"] = new("conditions(expr f): string[]", [MoiType.Expr], new ArrayType(MoiType.String)),
@@ -234,6 +237,7 @@ public sealed partial class TypeChecker
         ["log"] = ("log(x, base): expr, or double for a double", 1, 2),
         ["sin"] = ("sin(x): expr, or double for a double", 1, 1),
         ["cos"] = ("cos(x): expr, or double for a double", 1, 1),
+        ["gamma"] = ("gamma(x): expr, or double for a double", 1, 1),
         ["tan"] = ("tan(x): expr, or double for a double", 1, 1),
         ["solve"] =
             ("solve(expr f, expr g, symbol x, set): expr[], where g is optional and set is N, Z, Q, R or C, or the two ends of an interval", 2, 5),
@@ -456,7 +460,7 @@ public sealed partial class TypeChecker
                 return MoiType.Int;
 
             // Exact until a double appears
-            case "sqrt" or "exp" or "ln" or "sin" or "cos" or "tan" or "arcsin" or "arccos" or "arctan":
+            case "sqrt" or "gamma" or "exp" or "ln" or "sin" or "cos" or "tan" or "arcsin" or "arccos" or "arctan":
                 return ExactOrDecimal(CheckNumeric(args[0], call));
 
             case "log":

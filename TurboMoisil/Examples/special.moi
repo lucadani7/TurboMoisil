@@ -1,0 +1,18 @@
+function main(): void {
+    symbol x;
+
+    // Exact for whole numbers and halves, and approximate for doubles
+    print(gamma(5), gamma(div(1, 2)), gamma(div(7, 2)));
+    print(gamma(5.0));
+
+    // Legendre's polynomials are orthogonal between -1 and 1
+    expr p2 = legendre(2, x);
+    print(p2);
+    print(integral(p2 * legendre(3, x), x, -1, 1), integral(p2 ** 2, x, -1, 1));
+
+    // Bessel's functions have only approximate values. The first zero of J0 is close to 2.4048.
+    print(besselJ(0, 2.4048) > 0, besselJ(0, 2.4049) < 0);
+
+    showSteps();
+    print(legendre(4, x));
+}
