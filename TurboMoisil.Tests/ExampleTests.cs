@@ -52,7 +52,7 @@ public class ExampleTests
     [InlineData("equations",
         """
         [-5, 2]
-        [] [-I, I]
+        [] [-i, i]
         [3] [1/2, 3] [-sqrt(2), 1/2, sqrt(2), 3]
         [0, 1] [2] [3]
         [1.1673039782614187]
@@ -69,6 +69,18 @@ public class ExampleTests
         true
         2
         found
+        """)]
+    [InlineData("fourier",
+        """
+        2*sin(x) - sin(2*x) + 2*sin(3*x)/3 - sin(4*x)/2
+        [0, 0, (-2*(-1)**k/k, for k in Z)]
+        [2*pi**2/3, (4*(-1)**k/k**2, for k in Z), 0]
+        4*sin(x)/pi + 4*sin(3*x)/(3*pi) + 4*sin(5*x)/(5*pi)
+        [0, 0, (-2*((-1)**k - 1)/(pi*k), for k in Z)]
+        -sin(2*pi*x)/pi - sin(4*pi*x)/(2*pi) + 1/2
+        [0, (0, for k ≠ 2), (0, for k ≠ 2)]
+        [10+0i, -2+2i, -2+0i, -2-2i]
+        [1+0i, 2+0i, 3+0i, 4+0i]
         """)]
     [InlineData("geometry",
         """
@@ -117,7 +129,7 @@ public class ExampleTests
     [InlineData("laurent",
         """
         x**2/120 + x/24 + 1/6 + 1/(2*x) + 1/x**2 + 1/x**3
-        I*(x - I)/8 + 1/4 - I/(2*(x - I))
+        i*(x - i)/8 + 1/4 - i/(2*(x - i))
         1 + 1/x + 1/(2*x**2) + 1/(6*x**3)
         -1
         1/(a - b)
@@ -172,8 +184,8 @@ public class ExampleTests
         """)]
     [InlineData("symbolic",
         """
-        2*sqrt(2) sqrt(6) 2*I
-        -1 + sqrt(2) 5 + I
+        2*sqrt(2) sqrt(6) 2*i
+        -1 + sqrt(2) 5 + i
         3.141592653589793 1.4142135623730951
         2*sqrt(5)
         x**2 + 3*x - 10 0

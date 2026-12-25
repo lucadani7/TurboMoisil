@@ -328,7 +328,7 @@ public static class Simplifier
         if (constant is Number number) return !number.IsZero;
         if (!constant.HasImaginaryUnit) return Evaluator.Sign(constant, maxBits) is not (null or 0);
 
-        // a + b*I is 0 only when both parts are
+        // a + b*i is 0 only when both parts are
         if (Complexes.Split(Complexes.TakeOut(constant)) is var (real, imaginary)) return IsNotZero(real, maxBits) || IsNotZero(imaginary, maxBits);
 
         // I inside a root or a function. A double has about 16 digits, so only a value far from 0 is a proof.

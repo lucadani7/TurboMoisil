@@ -119,6 +119,22 @@ public static class Builtins
                 var other = unknown == 2 ? FormulaOf(args[1]) : Expression.From(BigInteger.Zero);
                 (Expression, Expression)? interval = numbers is null ? (FormulaOf(args[^2]), FormulaOf(args[^1])) : null;
                 return ToFormulas(FormulaOf(args[0]).Solve(other, FormulaOf(args[unknown]), numbers ?? NumberSet.Real, interval, step));
+            case "fourierSeries" or "fourierCoefficients":
+                List<Expression> pieces = args.Length == 4 ? ((List<object?>)args[0]!).ConvertAll(FormulaOf) : [FormulaOf(args[0])];
+                List<Expression> ends = args.Length switch
+                {
+                    3 => [-Expression.ConstantNamed("pi"), Expression.ConstantNamed("pi")],
+                    4 => ((List<object?>)args[2]!).ConvertAll(FormulaOf),
+                    _ => [FormulaOf(args[2]), FormulaOf(args[3])]
+                };
+                if (function == "fourierCoefficients") return ToFormulas(Expression.FourierCoefficients(pieces, FormulaOf(args[1]), ends, FormulaOf(args[^1]), step));
+                var count = Int(args[^1]);
+                if (count.Sign < 0 || count > MaxDerivatives) throw new RuntimeException(Messages.MustBeBetween("n", 0, MaxDerivatives));
+                return Expression.FourierSeries(pieces, FormulaOf(args[1]), ends, (int)count, step);
+            case "fft" or "inverseFft":
+                var samples = ((List<object?>)args[0]!).ConvertAll(value => (Complex)Arithmetic.Convert(value!, "complex"));
+                var transformed = function == "fft" ? FourierTransform.Transform(samples, step) : FourierTransform.Inverse(samples, step);
+                return transformed.ConvertAll(value => (object?)value);
             case "solveOde":
                 (Expression, List<Expression>)? start = args.Length == 4
                     ? null

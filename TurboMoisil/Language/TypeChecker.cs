@@ -1,7 +1,7 @@
 namespace TurboMoisil.Language;
 
 /// <summary>The conversions are expressions whose number must be widened, for example the 5 in double x = 5;</summary>
-public sealed record CheckedProgram(ProgramNode Program, IReadOnlyDictionary<Expr, MoiType> Conversions);
+public sealed record CheckedProgram(ProgramNode Program, IReadOnlyDictionary<Expr, MoiType> Conversions, IReadOnlySet<Expr> Constants);
 
 /// <summary>Finds type errors before the program runs. Stops at the first error.</summary>
 public sealed partial class TypeChecker
@@ -14,6 +14,9 @@ public sealed partial class TypeChecker
 
     private readonly Dictionary<string, FunctionNode> _functions = [];
     private readonly Dictionary<Expr, MoiType> _conversions = new(ReferenceEqualityComparer.Instance);
+
+    // Names like pi and i, when they are not variables
+    private readonly HashSet<Expr> _constants = new(ReferenceEqualityComparer.Instance);
     private readonly Stack<Dictionary<string, Variable>> _scopes = new();
     private readonly Stack<Loop> _loops = new();
     private FlowState _state = FlowState.Start;
@@ -25,7 +28,7 @@ public sealed partial class TypeChecker
     {
         var checker = new TypeChecker();
         checker.CheckProgram(program);
-        return new CheckedProgram(program, checker._conversions);
+        return new CheckedProgram(program, checker._conversions, checker._constants);
     }
 
     // ---------- Functions ----------

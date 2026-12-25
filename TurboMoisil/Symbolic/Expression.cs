@@ -221,6 +221,31 @@ public sealed class Expression
             conditions.Concat(equation._conditions.SelectMany(condition => condition.Substitute(unknown.Name, solution)))));
     }
 
+    /// <summary>The first terms of the Fourier series of a function with one or more pieces.</summary>
+    public static Expression FourierSeries(List<Expression> pieces, Expression symbol, List<Expression> ends, int count, Action<string>? step)
+    {
+        var series = SeriesOf(pieces, symbol, ends, step);
+        return new Expression(series.Sum(count), ConditionsWithout(symbol, pieces));
+    }
+
+    /// <summary>The coefficients a0, ak and bk, where k is any positive whole number.</summary>
+    public static List<Expression> FourierCoefficients(List<Expression> pieces, Expression symbol, List<Expression> ends, Expression index, Action<string>? step)
+    {
+        var (first, cosine, sine, excluded) = SeriesOf(pieces, symbol, ends, step).General((Symbol)index.Formula);
+        var conditions = ConditionsWithout(symbol, pieces).ToList();
+        return [new Expression(first, conditions), new Expression(cosine, conditions.Concat(excluded), excluded), new Expression(sine, conditions.Concat(excluded), excluded)];
+    }
+
+    private static FourierSeries SeriesOf(List<Expression> pieces, Expression symbol, List<Expression> ends, Action<string>? step)
+    {
+        foreach (var piece in pieces) piece.RequireKnown();
+        RequireFinite([.. pieces]);
+        return new FourierSeries(pieces.ConvertAll(piece => piece.Formula), (Symbol)symbol.Formula, ends.ConvertAll(end => end.Formula), step);
+    }
+
+    private static IEnumerable<Condition> ConditionsWithout(Expression symbol, List<Expression> pieces) =>
+        pieces.SelectMany(piece => piece._conditions).Where(condition => !Univariate.Depends(condition.Formula, (Symbol)symbol.Formula));
+
     /// <summary>
     /// The function that solves the differential equation this = other. The start has the values of the function
     /// and its derivatives at a point.

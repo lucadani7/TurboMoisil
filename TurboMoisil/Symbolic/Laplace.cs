@@ -261,7 +261,7 @@ internal sealed class Laplace(Symbol time, Symbol variable, Action<string>? step
         var known = new List<Formula>();
         foreach (var pole in poles)
         {
-            // The poles a + b*I and a - b*I give the same real function together
+            // The poles a + b*i and a - b*i give the same real function together
             if (isReal && pole.HasImaginaryUnit)
             {
                 if (Complexes.Split(pole) is not var (real, imaginary)) return null;
@@ -298,7 +298,7 @@ internal sealed class Laplace(Symbol time, Symbol variable, Action<string>? step
     // t**k/k!
     private Formula PowerOfTime(int k) => Algebra.Divide(Algebra.Raise(time, Number.Of(k)), Gamma(new Rational(k + 1, 1))!);
 
-    // c*e**((a + b*I)*t) and its conjugate have the sum 2*e**(a*t)*(p*cos(b*t) - q*sin(b*t)), where c = p + q*I
+    // c*e**((a + b*i)*t) and its conjugate have the sum 2*e**(a*t)*(p*cos(b*t) - q*sin(b*t)), where c = p + q*i
     private Formula? PairOfPoles(List<Formula> coefficients, Formula real, Formula imaginary)
     {
         var angle = Algebra.Multiply(imaginary, time);

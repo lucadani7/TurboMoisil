@@ -200,8 +200,8 @@ public static class Algebra
         {
             case Number number:
                 return RaiseNumber(number, exponent);
-            case Constant { Name: "I" }:
-                // I**2 is -1, so the powers repeat after 4 steps
+            case Constant { Name: "i" }:
+                // i**2 is -1, so the powers repeat after 4 steps
                 return (int)(((exponent % 4) + 4) % 4) switch
                 {
                     0 => Number.One,
@@ -251,7 +251,7 @@ public static class Algebra
 
         if (!@base.HasSymbols && Evaluator.Sign(@base) < 0)
         {
-            // sqrt(-8) is sqrt(8) * I
+            // sqrt(-8) is sqrt(8) * i
             var fraction = exponent.Fraction!.Value;
             if (fraction.Denominator != 2) throw new RuntimeException(Messages.NotRealPower);
             return Multiply(Raise(Constant.I, Number.Of(fraction.Numerator)), Raise(Negate(@base), exponent));
@@ -308,7 +308,7 @@ public static class Algebra
             // e**(2*ln(x)) is x**2
             Constant { Name: "e" } when FindLogarithm(exponent) is var (term, logarithm) => Multiply(
                 Raise(logarithm.Argument, Divide(term, logarithm)), Raise(@base, Subtract(exponent, term))),
-            // e**(pi*I) is -1
+            // e**(pi*i) is -1
             Constant { Name: "e" } when exponent.HasImaginaryUnit && FindTurn(exponent) is var (turn, value) => Multiply(
                 value, Raise(@base, Subtract(exponent, turn))),
             Number { Value: double } decimalBase when ToDecimal(exponent) is { } value => new Number(
@@ -321,7 +321,7 @@ public static class Algebra
         };
     }
 
-    // A term like pi*I/2, where the sine and the cosine have exact values
+    // A term like pi*i/2, where the sine and the cosine have exact values
     private static (Formula Term, Formula Value)? FindTurn(Formula formula)
     {
         foreach (var term in TermsOf(formula))

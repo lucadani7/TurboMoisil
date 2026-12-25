@@ -5,6 +5,7 @@ public enum TokenType
     // Values
     Identifier,
     IntegerLiteral,
+    ImaginaryLiteral,
     DoubleLiteral,
     StringLiteral,
     True,

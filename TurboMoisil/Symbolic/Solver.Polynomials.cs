@@ -105,7 +105,7 @@ internal sealed partial class Solver
             : Algebra.Raise(factor.Base, Algebra.Divide(factor.Exponent, Number.Of(2)))));
     }
 
-    // sqrt(a + b*I) = sqrt((r + a)/2) + sqrt((r - a)/2)*I, where r is the distance to 0 and b is positive
+    // sqrt(a + b*i) = sqrt((r + a)/2) + sqrt((r - a)/2)*i, where r is the distance to 0 and b is positive
     private static Formula ComplexRoot(Formula value)
     {
         if (!value.HasImaginaryUnit) return Algebra.SquareRoot(value);

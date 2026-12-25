@@ -256,6 +256,7 @@ public sealed class Interpreter
     {
         switch (expr)
         {
+            case ImaginaryExpr e: return Expression.From(Evaluate(e.Value)!) * Expression.ConstantNamed("i");
             case IntegerExpr e: return e.Value;
             case DoubleExpr e: return e.Value;
             case StringExpr e: return e.Value;
@@ -265,9 +266,9 @@ public sealed class Interpreter
             case CallExpr e: return EvaluateCall(e);
             case BinaryExpr e: return EvaluateBinary(e);
 
-            // The checker knows all variables, so any other name is a constant like pi
+            // After a loop with the counter i, the name i is the imaginary unit again
             case NameExpr e:
-                return _variables.TryGetValue(e.Name, out var value) ? value : NumberSet.Named(e.Name) ?? (object)Expression.ConstantNamed(e.Name);
+                return _program.Constants.Contains(e) ? NumberSet.Named(e.Name) ?? (object)Expression.ConstantNamed(e.Name) : _variables[e.Name];
 
             case IndexExpr e:
                 var container = Evaluate(e.Target)!;

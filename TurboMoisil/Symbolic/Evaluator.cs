@@ -47,7 +47,7 @@ public static class Evaluator
     public static int? Sign(Formula formula, int maxBits = MaxBits) => formula switch
     {
         Number number => number.Sign,
-        Constant constant => constant.Name == "I" ? null : 1,
+        Constant constant => constant.Name == "i" ? null : 1,
         Power { Base: Number { Sign: > 0 }, Exponent: Number } => 1,
         _ => ToRational(formula, maxBits)?.Numerator.Sign
     };

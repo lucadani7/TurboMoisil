@@ -9,8 +9,8 @@ public class SymbolicTests
     [Theory]
     [InlineData("sqrt(8)", "2*sqrt(2)")]
     [InlineData("sqrt(4)", "2")]
-    [InlineData("sqrt(-1)", "I")]
-    [InlineData("sqrt(-12)", "2*sqrt(3)*I")]
+    [InlineData("sqrt(-1)", "i")]
+    [InlineData("sqrt(-12)", "2*sqrt(3)*i")]
     [InlineData("sqrt(div(1, 2))", "sqrt(2)/2")]
     [InlineData("sqrt(2) * sqrt(3)", "sqrt(6)")]
     [InlineData("sqrt(2) * sqrt(2)", "2")]
@@ -19,16 +19,20 @@ public class SymbolicTests
     [InlineData("4 ** div(1, 2)", "2")]
     [InlineData("8 ** div(-2, 3)", "1/4")]
     [InlineData("12 ** div(2, 3)", "2*18**(1/3)")]
-    [InlineData("I ** 3", "-I")]
-    [InlineData("(2 + 3 * I) * (1 - I)", "5 + I")]
-    [InlineData("div(1, 2 + I)", "2/5 - I/5")]
+    [InlineData("i ** 3", "-i")]
+    [InlineData("2i ** 2", "-4")]
+    [InlineData("(1 + 2i) * (3 - 1i)", "5 + 5*i")]
+    [InlineData("0.5i", "0.5*i")]
+    [InlineData("complex(-2+2i)", "-2+2i")]
+    [InlineData("(2 + 3 * i) * (1 - i)", "5 + i")]
+    [InlineData("div(1, 2 + i)", "2/5 - i/5")]
     [InlineData("div(1, 1 + sqrt(2))", "-1 + sqrt(2)")]
     [InlineData("(1 + sqrt(2)) ** 3", "7 + 5*sqrt(2)")]
-    [InlineData("sqrt(1 - sqrt(2))", "I*sqrt(-1 + sqrt(2))")]
+    [InlineData("sqrt(1 - sqrt(2))", "i*sqrt(-1 + sqrt(2))")]
     [InlineData("2 * pi + pi", "3*pi")]
     [InlineData("0.5 + sqrt(2)", "1.9142135623730951")]
     [InlineData("2.0 * sqrt(2)", "2.8284271247461903")]
-    [InlineData("expr(complex(1, 2))", "1.0 + 2.0*I")]
+    [InlineData("expr(complex(1, 2))", "1.0 + 2.0*i")]
     [InlineData("distance(point(0, 0), point(1, 1))", "sqrt(2)")]
     public void Exact_numbers(string expression, string expected) => Assert.Equal(expected, Eval(expression));
 
@@ -86,7 +90,7 @@ public class SymbolicTests
     [InlineData("double(sqrt(10 ** 20 + 1) - 10 ** 10)", "5e-11")]
     [InlineData("int(100 * pi)", "314")]
     [InlineData("rational(sqrt(4))", "2")]
-    [InlineData("complex(1 + sqrt(2) * I)", "1+1.4142135623730951i")]
+    [InlineData("complex(1 + sqrt(2) * i)", "1+1.4142135623730951i")]
     public void Converts_to_numbers(string expression, string expected) => Assert.Equal(expected, Eval(expression));
 
     [Theory]
@@ -97,7 +101,7 @@ public class SymbolicTests
     [InlineData("div(x, (x + 1) ** 2 - x ** 2 - 2 * x - 1)", "Division by zero")]
     [InlineData("double(x + 1)", "x + 1 contains symbols, so it cannot be converted to double: give them values with substitute()")]
     [InlineData("rational(pi)", "pi is not a fraction, use double(...) for an approximate value")]
-    [InlineData("double(2 + I)", "2 + I is not a real number, use complex(...)")]
+    [InlineData("double(2 + i)", "2 + i is not a real number, use complex(...)")]
     [InlineData("(-8) ** div(1, 3)", "This power is not a real number, use complex(...)")]
     [InlineData("expand((x + 1) ** 100000)", "The result has too many terms")]
     public void Reports_errors(string expression, string message) =>
@@ -129,4 +133,15 @@ public class SymbolicTests
             Assert.Equal("true true", Eval($"div(expand({a} * {c}), expand({b} * {c})) == div({a}, {b}), expand({a} * {c}) == {a} * {c}"));
         }
     }
+
+    // A variable called i hides the imaginary unit, but 1i is always the same
+    [Fact]
+    public void Loop_counters_have_priority() => Assert.Equal("0 i\n1 1 + i\ni", Moi.Run("for (int i = 0; i < 2; i += 1) { print(i, i + 1i); } print(i);"));
+
+    [Theory]
+    [InlineData("print(2 + 3 * I);", "The imaginary unit is i, and numbers can be written like 2i")]
+    [InlineData("complex z = 2 + 3i;", "Expected complex, but this is expr: write complex(...) to convert it")]
+    [InlineData("print(2in);", "'2in' is not a number, and names cannot start with a digit")]
+    public void Imaginary_numbers_report_errors(string code, string message) =>
+        Assert.Equal(message, Assert.Throws<LanguageException>(() => Moi.Run(code)).Message);
 }

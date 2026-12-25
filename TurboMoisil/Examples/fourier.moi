@@ -1,0 +1,26 @@
+function main(): void {
+    symbol x;
+    symbol k;
+
+    // The first terms of the series on (-pi, pi)
+    print(fourierSeries(x, x, 4));
+
+    // The general formulas of a0, ak and bk
+    print(fourierCoefficients(x, x, k));
+    print(fourierCoefficients(x ** 2, x, k));
+
+    // A square wave has two pieces
+    print(fourierSeries([-1, 1], x, [-pi, 0, pi], 5));
+    print(fourierCoefficients([-1, 1], x, [-pi, 0, pi], k));
+
+    // Another interval
+    print(fourierSeries(x, x, 0, 1, 2));
+
+    showSteps();
+    print(fourierCoefficients(sin(2 * x), x, k));
+
+    // The fast Fourier transform, and back
+    print(fft([1, 2, 3, 4]));
+    hideSteps();
+    print(inverseFft(fft([1, 2, 3, 4])));
+}

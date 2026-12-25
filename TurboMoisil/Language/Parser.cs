@@ -494,6 +494,17 @@ public sealed class Parser
         return target;
     }
 
+    private static IntegerExpr ParseInteger(string text, Token token) =>
+        new(BigInteger.Parse(text, CultureInfo.InvariantCulture), token.Line, token.Column);
+
+    private static DoubleExpr ParseDouble(string text, Token token)
+    {
+        var value = double.Parse(text, CultureInfo.InvariantCulture);
+        return double.IsInfinity(value)
+            ? throw new LanguageException(Messages.DoubleTooLarge(text), token.Line, token.Column)
+            : new DoubleExpr(value, token.Line, token.Column);
+    }
+
     private Expr ParsePrimary()
     {
         var token = Current;
@@ -501,13 +512,16 @@ public sealed class Parser
         {
             case TokenType.IntegerLiteral:
                 Advance();
-                return new IntegerExpr(BigInteger.Parse(token.Text, CultureInfo.InvariantCulture), token.Line, token.Column);
+                return ParseInteger(token.Text, token);
 
             case TokenType.DoubleLiteral:
-                var value = double.Parse(token.Text, CultureInfo.InvariantCulture);
-                if (double.IsInfinity(value)) throw ErrorHere(Messages.DoubleTooLarge(token.Text));
                 Advance();
-                return new DoubleExpr(value, token.Line, token.Column);
+                return ParseDouble(token.Text, token);
+
+            case TokenType.ImaginaryLiteral:
+                Advance();
+                var number = token.Text[..^1]; // without i
+                return new ImaginaryExpr(number.All(char.IsAsciiDigit) ? ParseInteger(number, token) : ParseDouble(number, token), token.Line, token.Column);
 
             case TokenType.StringLiteral:
                 Advance();

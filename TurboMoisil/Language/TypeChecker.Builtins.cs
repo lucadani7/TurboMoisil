@@ -238,6 +238,12 @@ public sealed partial class TypeChecker
         ["arccos"] = ("arccos(x): expr, or double for a double", 1, 1),
         ["arctan"] = ("arctan(x): expr, or double for a double", 1, 1),
         ["integral"] = ("integral(expr f, symbol x, expr from, expr to): expr, where from and to are optional together", 2, 4),
+        ["fourierSeries"] =
+            ("fourierSeries(expr f, symbol x, expr from, expr to, int n): expr, where the interval is -pi, pi if missing; for several pieces: fourierSeries(expr[] pieces, symbol x, expr[] ends, int n)", 3, 5),
+        ["fourierCoefficients"] =
+            ("fourierCoefficients(expr f, symbol x, expr from, expr to, symbol k): expr[], with a0, ak and bk, where the interval is -pi, pi if missing; for several pieces: fourierCoefficients(expr[] pieces, symbol x, expr[] ends, symbol k)", 3, 5),
+        ["fft"] = ("fft(complex[] v): complex[], where the list can have any numbers", 1, 1),
+        ["inverseFft"] = ("inverseFft(complex[] v): complex[], where the list can have any numbers", 1, 1),
         ["solveOde"] =
             ("solveOde(expr left, expr right, expr y, symbol t, expr point, expr[] values): expr, where the values are y, y', y'' and so on at the point; the point is 0 if missing, and without values all solutions are given", 4, 6),
         ["diff"] = ("diff(expr f, symbol x, int times): expr, where times is optional", 2, 3),
@@ -469,6 +475,20 @@ public sealed partial class TypeChecker
                 Expect(args[1], MoiType.Symbol);
                 foreach (var argument in args.Where((_, i) => i != 1)) Expect(argument, MoiType.Expr);
                 return MoiType.Expr;
+
+            case "fourierSeries" or "fourierCoefficients":
+                // Three or five arguments for one formula, and four for several pieces
+                var isInPieces = args.Count == 4;
+                var formulas = isInPieces ? new ArrayType(MoiType.Expr) : MoiType.Expr;
+                Expect(args[0], formulas);
+                Expect(args[1], MoiType.Symbol);
+                for (var i = 2; i < args.Count - 1; i++) Expect(args[i], formulas);
+                Expect(args[^1], call.Function == "fourierSeries" ? MoiType.Int : MoiType.Symbol);
+                return call.Function == "fourierSeries" ? MoiType.Expr : new ArrayType(MoiType.Expr);
+
+            case "fft" or "inverseFft":
+                if (CheckListArgument(args[0]).Element is not { } sample || !sample.IsNumber && sample != MoiType.Expr) throw Error(args[0], Messages.TransformNeedsNumbers);
+                return new ArrayType(MoiType.Complex);
 
             case "solveOde":
                 for (var i = 0; i < args.Count; i++)

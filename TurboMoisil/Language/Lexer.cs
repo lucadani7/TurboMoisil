@@ -132,6 +132,13 @@ public sealed class Lexer
             SkipDigits();
         }
 
+        // 2i and 0.5i
+        if (Current == 'i' && !IsIdentifierPart(Next))
+        {
+            type = TokenType.ImaginaryLiteral;
+            Advance();
+        }
+
         if (IsIdentifierPart(Current))
         {
             while (IsIdentifierPart(Current)) Advance();

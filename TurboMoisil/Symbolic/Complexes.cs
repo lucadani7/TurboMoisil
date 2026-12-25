@@ -3,7 +3,7 @@ namespace TurboMoisil.Symbolic;
 /// <summary>The real and the imaginary part of a formula. Symbols are real.</summary>
 internal static class Complexes
 {
-    /// <summary>a + b*I, or null if the imaginary unit is hidden inside a root or a function.</summary>
+    /// <summary>a + b*i, or null if the imaginary unit is hidden inside a root or a function.</summary>
     public static (Formula Real, Formula Imaginary)? Split(Formula formula)
     {
         var (real, imaginary) = (new List<Formula>(), new List<Formula>());
@@ -22,7 +22,7 @@ internal static class Complexes
     }
 
     /// <summary>
-    /// Takes the imaginary unit out of functions: e**(a + b*I) is e**a*(cos(b) + sin(b)*I). The result is longer,
+    /// Takes the imaginary unit out of functions: e**(a + b*i) is e**a*(cos(b) + sin(b)*i). The result is longer,
     /// so this is used only for comparing.
     /// </summary>
     public static Formula TakeOut(Formula formula)
@@ -41,12 +41,12 @@ internal static class Complexes
                 var inside = TakeOut(power.Base);
                 if (exponent.Sign > 0 || Split(inside) is not var (c, d)) return Algebra.Raise(inside, power.Exponent);
 
-                // 1/(c + d*I) is (c - d*I)/(c**2 + d**2)
+                // 1/(c + d*i) is (c - d*i)/(c**2 + d**2)
                 var size = Algebra.Add(Algebra.Raise(c, Number.Of(2)), Algebra.Raise(d, Number.Of(2)));
                 var inverse = Algebra.Divide(Algebra.Subtract(c, Algebra.Multiply(d, Constant.I)), size);
                 return Algebra.Raise(inverse, Number.Of(-exponent));
             case FunctionCall { Name: "sin" or "cos" } call when Split(call.Argument) is var (a, b):
-                // The cosine of b*I is (e**b + e**(-b))/2, and its sine is I*(e**b - e**(-b))/2
+                // The cosine of b*i is (e**b + e**(-b))/2, and its sine is i*(e**b - e**(-b))/2
                 var (plus, minus) = (Algebra.Raise(Constant.E, b), Algebra.Raise(Constant.E, Algebra.Negate(b)));
                 var cosine = Algebra.Multiply(Number.Half, Algebra.Add(plus, minus));
                 var sine = Algebra.Multiply(Number.Half, Constant.I, Algebra.Subtract(plus, minus));

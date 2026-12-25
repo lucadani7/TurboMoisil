@@ -284,7 +284,7 @@ internal sealed partial class DifferentialEquation
                 continue;
             }
 
-            // The roots a + b*I and a - b*I give e**(a*x)*cos(b*x) and e**(a*x)*sin(b*x)
+            // The roots a + b*i and a - b*i give e**(a*x)*cos(b*x) and e**(a*x)*sin(b*x)
             if (Complexes.Split(root) is not var (real, imaginary)) throw new RuntimeException(Messages.RootsNotFound($"{polynomial} = 0"));
             var other = Algebra.Subtract(real, Algebra.Multiply(imaginary, Constant.I));
             if (known.Exists(item => IsSame(item, other))) continue;

@@ -85,6 +85,9 @@ public static class Messages
                     : $"The type of null is not clear, write it: int? {name} = null";
     public static string SymbolHasNoValue(string name) => $"{name} is a symbol, so it cannot have a value";
 
+    public static string ImaginaryUnitHere(MoiType expected) =>
+        $"Expected {expected}, but there is no variable i here, so i is the imaginary unit";
+    public const string UseSmallI = "The imaginary unit is i, and numbers can be written like 2i";
     public static string UnknownName(string name) => $"Unknown variable {name}";
     public static string UnknownFunction(string name) => $"Unknown function {name}";
     public static string UsedBeforeValue(string name) => $"{name} is used before it has a value";
@@ -181,6 +184,13 @@ public static class Messages
     public static string NeedsImpulse(string formula) =>
         $"No ordinary function has the Laplace transform {formula}, because it does not go to 0 at infinity";
     public static string PolesNotFound(string formula) => $"The poles of {formula} cannot be written exactly: for approximate ones, write a number as a double, like 1.0";
+    public static string WrongEndCount(int pieces, int ends) =>
+        $"A function with {pieces} piece{(pieces == 1 ? "" : "s")} needs {pieces + 1} ends, but there {(ends == 1 ? "is" : "are")} {ends}";
+    public static string EndsNotInOrder(string first, string second) => $"The ends must grow, but {second} comes after {first}";
+    public static string NoGeneralCoefficient(string formula) =>
+        $"I did not find a general formula for the integral of {formula}. The first coefficients may still be found with fourierSeries";
+    public const string TransformNeedsNumbers = "This function needs a list of numbers";
+
     public static string NotSymbol(string name) => $"{name} is not a symbol. For an unknown function write: symbol t; symbol y(t);";
     public static string FunctionNotKnown(string function) => $"{function} is an unknown function: find it first with solveOde";
     public static string NotUnknownFunction(string formula, string time) =>

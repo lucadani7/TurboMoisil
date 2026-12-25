@@ -257,6 +257,21 @@ internal static class Steps
         $"separate the variables: the derivative of {unknown} is {InProduct(withTime)} multiplied by {Solver.Replace(withUnknown, new Symbol($"{((UnknownFunction)unknown).Name}'0"), unknown)}";
     public static string Integrated(Formula left, Formula right) => $"integrate both sides: {left} = {right}";
 
+    // Fourier
+    public static string Symmetry(Formula symbol, bool isEven) => isEven
+        ? $"f(-{symbol}) = f({symbol}), so there are no sines"
+        : $"f(-{symbol}) = -f({symbol}), so there are only sines";
+    public static string FourierCoefficient(string name, Formula index, Formula value) => $"{name}{index} = {value}";
+    public static string OtherCoefficients(Formula symbol, Formula index, Formula cosine, Formula sine) =>
+        $"the formulas are not good for {symbol} = {index}, where a{index} = {cosine} and b{index} = {sine}";
+    public static string SplitForFourier(IEnumerable<Complex> values, int parts) => parts == 2
+        ? $"split {ListOf(values)} into the values at even places and at odd places"
+        : $"split {ListOf(values)} into {parts} parts, each with every value number {parts}";
+    public static string FourierOf(IEnumerable<Complex> values, IEnumerable<Complex> result) => $"the transform of {ListOf(values)} is {ListOf(result)}";
+    public static string DivideByLength(int length) => $"divide everything by {length}";
+
+    private static string ListOf(IEnumerable<Complex> values) => $"[{string.Join(", ", values.Select(value => value.Imaginary == 0 ? Values.Format(value.Real) : Values.Format(value)))}]";
+
     // Integrals
     public const string SwapEnds = "the ends are in reverse order, so change them and the sign";
 

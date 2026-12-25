@@ -20,14 +20,15 @@ public sealed partial class TypeChecker
         if (from != to && from.IsNumber && (to.IsNumber || to == MoiType.Expr)) _conversions[expr] = to;
     }
 
-    private static void RequireConversion(MoiType actual, MoiType expected, Expr expr)
+    private void RequireConversion(MoiType actual, MoiType expected, Expr expr)
     {
         if (actual.ConvertsTo(expected)) return;
         if (actual is OptionalType && actual != MoiType.Null && actual.WithoutNull.ConvertsTo(expected))
         {
             throw Error(expr, MayBeNull(expr));
         }
-        var canConvertByHand = expected.IsRealNumber && (actual.IsRealNumber || actual == MoiType.Expr);
+        if (actual == MoiType.Expr && expr is NameExpr { Name: "i" } && FindVariable("i") is null) throw Error(expr, Messages.ImaginaryUnitHere(expected));
+        var canConvertByHand = expected.IsRealNumber && actual.IsRealNumber || expected.IsNumber && actual == MoiType.Expr;
         throw Error(expr, canConvertByHand ? Messages.NeedsConversion(expected, actual) : Messages.WrongType(expected, actual));
     }
 
@@ -52,6 +53,7 @@ public sealed partial class TypeChecker
     // The expected type only helps lists, conditionals and new sets: double[] v = [1, 2];
     private MoiType CheckExpr(Expr expr, MoiType? expected = null) => expr switch
     {
+        ImaginaryExpr => MoiType.Expr,
         IntegerExpr => MoiType.Int,
         DoubleExpr => MoiType.Double,
         StringExpr => MoiType.String,
@@ -92,12 +94,14 @@ public sealed partial class TypeChecker
     {
         if (FindVariable(name.Name) is not { } variable)
         {
-            // Constants give way to variables. The imaginary unit is I, because i is usually a loop counter.
+            // Constants give way to variables. In a loop with the counter i, the imaginary unit is 1i.
             // N, Z, Q, R and C are the sets of numbers.
+            _constants.Add(name);
             return name.Name switch
             {
-                "pi" or "e" or "I" or "infinity" => MoiType.Expr,
+                "pi" or "e" or "i" or "infinity" => MoiType.Expr,
                 "N" or "Z" or "Q" or "R" or "C" => MoiType.NumberSet,
+                "I" => throw Error(name, Messages.UseSmallI),
                 _ => throw Error(name, Messages.UnknownName(name.Name))
             };
         }

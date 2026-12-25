@@ -8,6 +8,8 @@ public abstract record Expr(int Line, int Column);
 // Literals
 public sealed record IntegerExpr(BigInteger Value, int Line, int Column) : Expr(Line, Column);
 public sealed record DoubleExpr(double Value, int Line, int Column) : Expr(Line, Column);
+/// <summary>2i or 0.5i. The value is the number in front of i.</summary>
+public sealed record ImaginaryExpr(Expr Value, int Line, int Column) : Expr(Line, Column);
 public sealed record StringExpr(string Value, int Line, int Column) : Expr(Line, Column);
 public sealed record BoolExpr(bool Value, int Line, int Column) : Expr(Line, Column);
 public sealed record NullExpr(int Line, int Column) : Expr(Line, Column);

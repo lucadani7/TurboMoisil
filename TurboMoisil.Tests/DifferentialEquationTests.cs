@@ -70,7 +70,7 @@ public class DifferentialEquationTests
     public void Laplace_is_explained() => Assert.Equal(
         """
         solveOde: with Y as the Laplace transform of the solution, the equation is (s**2 + 1)*Y(s) = 1/s
-        solveOde: the poles s = I and s = -I give -cos(t)
+        solveOde: the poles s = i and s = -i give -cos(t)
         solveOde: the pole s = 0 gives 1
         """, Moi.Steps($"{Symbols} solveOde(diff(y, t, 2) + y, 1, y, t, [0, 0]);"), ignoreLineEndingDifferences: true);
 }

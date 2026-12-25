@@ -84,7 +84,7 @@ public static class Radicals
     public static bool IsAlgebraic(Formula formula) => formula switch
     {
         Number number => number.Value is Rational,
-        Constant constant => constant.Name == "I",
+        Constant constant => constant.Name == "i",
         Power power => power is { Base: Number { Value: Rational }, Exponent: Number { Value: Rational } },
         _ => formula is Product or Sum && formula.Parts.All(IsAlgebraic)
     };
@@ -110,7 +110,7 @@ public static class Radicals
         return Algebra.Multiply(numerator, Algebra.Raise(denominator, Number.MinusOne));
     }
 
-    // A square root, or I, that appears in the sum and does not appear under other roots
+    // A square root, or i, that appears in the sum and does not appear under other roots
     private static Formula? FindSquareRoot(Sum sum)
     {
         var roots = sum.Terms.SelectMany(Algebra.FactorsOf).Where(factor => factor is not Number).Distinct().ToList();

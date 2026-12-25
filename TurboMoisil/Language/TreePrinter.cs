@@ -82,6 +82,7 @@ public static class TreePrinter
 
     private static Node Describe(Expr expr) => expr switch
     {
+        ImaginaryExpr e => new Node("* i", Describe(e.Value)),
         IntegerExpr e => new Node(e.Value.ToString(CultureInfo.InvariantCulture)),
         DoubleExpr e => new Node(e.Value.ToString(CultureInfo.InvariantCulture) + " (double)"),
         StringExpr e => new Node($"\"{e.Value}\""),

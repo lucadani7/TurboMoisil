@@ -47,7 +47,7 @@ public class TypeCheckerTests
     [InlineData("var m = [[1, 2], [3]]; int z = m[0][1]; m[0][1] = 5; m[0] = [7];")]
     [InlineData("var a = true ? 1 : 2.5; double b = a;")]
     [InlineData("var a = 1; a += 1; a -= 1; a *= 2; a %= 2;")]
-    [InlineData("int a = ~5; double b = -2.5; expr c = -pi; expr d = 2 + 3 * I;")]
+    [InlineData("int a = ~5; double b = -2.5; expr c = -pi; expr d = 2 + 3 * i;")]
     [InlineData("int[]? v = null; if (v != null) { print(v[0]); }")]
     [InlineData("int i = 5; int e = 2; int k = i + e; print(pi);")]
     public void Accepts_statements(string statements) => Moi.Check(Moi.InMain(statements));
@@ -94,7 +94,7 @@ public class TypeCheckerTests
     [InlineData("equals([1], [\"a\"]);", "Expected int[], but this is string[]")]
     [InlineData("var a = 1; if (true) { var a = 2; }", "There is already a variable named a")]
     [InlineData("if (true) { var a = 2; } print(a);", "Unknown variable a")]
-    [InlineData("for (var i = 0; i < 1; i += 1) { } int k = i;", "Unknown variable i")]
+    [InlineData("for (var i = 0; i < 1; i += 1) { } int k = i;", "Expected int, but there is no variable i here, so i is the imaginary unit")]
     [InlineData("if (5) { }", "Expected bool, but this is int")]
     [InlineData("while (\"a\") { }", "Expected bool, but this is string")]
     [InlineData("return 5;", "main is void, so it cannot return a value")]
