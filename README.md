@@ -45,6 +45,13 @@ To build it from the source code, you need the [.NET 11 SDK](https://dotnet.micr
 - macOS and Linux: `./install.sh`
 - Windows: `powershell -ExecutionPolicy Bypass -File install.ps1`
 
+To remove everything, the program and the VS Code extension:
+
+- macOS and Linux: `./uninstall.sh`
+- Windows: `powershell -ExecutionPolicy Bypass -File uninstall.ps1`
+
+Your own programs are not deleted. Without the source code, follow the steps from the release page.
+
 There is also an [extension for VS Code](vscode/README.md), with colors, errors while you type, completion and a Run button.
 
 ## The language in five minutes

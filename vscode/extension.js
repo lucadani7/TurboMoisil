@@ -10,6 +10,9 @@ const { formsOf, functionsIn, wordsIn, isInsideText, findCall } = require('./sou
 
 const LANGUAGE = 'moi';
 const TASK_SOURCE = 'Turbo Moisil';
+const RELEASES = 'https://github.com/lucadani7/TurboMoisil/releases';
+const DOWNLOAD = 'Download';
+const OPEN_SETTINGS = 'Open Settings';
 const CHECK_DELAY = 300; // milliseconds after the last key
 const CHECK_TIMEOUT = 10000;
 const KEYWORDS = [
@@ -105,8 +108,11 @@ async function warnMissing(chosen) {
     hasWarned = true;
     const message = chosen
         ? `There is no program at ${chosen}. Check the setting turboMoisil.path.`
-        : `The program moisil was not found. Run ${process.platform === 'win32' ? 'install.ps1' : 'install.sh'}, or give its path in the settings.`;
-    if (await vscode.window.showWarningMessage(message, 'Open Settings')) {
+        : 'The extension needs the program moisil, which was not found. Download it, or give its path in the settings.';
+    const answer = await vscode.window.showWarningMessage(message, ...(chosen ? [] : [DOWNLOAD]), OPEN_SETTINGS);
+    if (answer === DOWNLOAD) {
+        await vscode.env.openExternal(vscode.Uri.parse(RELEASES));
+    } else if (answer === OPEN_SETTINGS) {
         await vscode.commands.executeCommand('workbench.action.openSettings', 'turboMoisil.path');
     }
 }

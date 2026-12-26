@@ -1,19 +1,36 @@
 # Turbo Moisil for VS Code
 
-Colors, errors while you type, completion, signatures and a Run button (F5) for `.moi` programs.
+[Turbo Moisil](https://github.com/lucadani7/TurboMoisil) is a programming language with the classic algorithms and exact mathematics already built in, for pupils, students and contests.
 
-## Installing
+This extension adds, for `.moi` programs:
 
-The GitHub releases have ready-made programs and this extension as `turbo-moisil.vsix`. To install from the source code instead:
+- colors
+- errors while you type
+- completion and signatures for all the functions, the built-in ones and yours
+- a Run button, or F5
 
-1. In the main folder of the repository, build and install the program `moisil`. This needs the .NET SDK.
-   - macOS and Linux: `./install.sh`
-   - Windows: `powershell -ExecutionPolicy Bypass -File install.ps1`
-2. In VS Code, open the Command Palette, choose **Developer: Install Extension from Location...** and pick this folder.
-3. Open a `.moi` file.
+## Getting started
 
-If the extension does not find `moisil`, write its full path in the setting `turboMoisil.path`.
+1. Download the program `moisil` for Windows, macOS or Linux from [Releases](https://github.com/lucadani7/TurboMoisil/releases), and follow the steps from there. You do not need .NET.
+2. Open or create a file whose name ends with `.moi`:
+
+   ```
+   function main(): void {
+       symbol x;
+       print(solve(x ** 2 - 5 * x + 6, 0, x, R));
+   }
+   ```
+
+3. Press F5. The answer is `[2, 3]`.
+
+Without `moisil`, only the colors, the snippets and the words of the program work. If it is installed but not found, write its full path in the setting `turboMoisil.path`.
+
+The [documentation](https://github.com/lucadani7/TurboMoisil/tree/main/docs) explains the language and all its functions, with examples.
+
+## From the source code
+
+In the main folder of the [repository](https://github.com/lucadani7/TurboMoisil), `./install.sh` (macOS and Linux) or `powershell -ExecutionPolicy Bypass -File install.ps1` (Windows) builds and installs `moisil`. This needs the .NET SDK. Then open the Command Palette, choose **Developer: Install Extension from Location...** and pick the folder `vscode`.
 
 ## Colors in Rider
 
-In **Settings | Editor | TextMate Bundles**, add this folder.
+In **Settings | Editor | TextMate Bundles**, add the folder `vscode`.

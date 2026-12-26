@@ -26,3 +26,9 @@ To run a program: `~/.local/bin/moisil program.moi`, or just `moisil program.moi
 ## VS Code extension
 
 Download `turbo-moisil.vsix`. In VS Code, open the Command Palette and choose **Extensions: Install from VSIX...**.
+
+## Uninstalling
+
+- **Windows:** delete the folder `%LOCALAPPDATA%\Programs\TurboMoisil`, and remove it from `Path` if you added it.
+- **Mac and Linux:** `rm ~/.local/bin/moisil`
+- **VS Code extension:** in the Extensions view, find Turbo Moisil and choose **Uninstall**.

@@ -1,10 +1,11 @@
 {
   "name": "turbo-moisil",
   "displayName": "Turbo Moisil",
-  "description": "Colors, errors, completion and a Run button for Turbo Moisil programs",
+  "description": "Colors, errors, completion and a Run button for Turbo Moisil, a language with classic algorithms and exact mathematics built in",
+  "icon": "icon.png",
+  "keywords": ["turbo moisil", "moi", "algorithms", "mathematics", "education"],
   "version": "0.1.0",
   "publisher": "lucadani7",
-  "private": true,
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
