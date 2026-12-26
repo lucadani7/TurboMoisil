@@ -1,0 +1,2 @@
+# GitHub does not know Turbo Moisil yet, so it colors the programs like C#, without counting them as C#
+*.moi linguist-language=C# linguist-detectable=false
