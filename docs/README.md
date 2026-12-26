@@ -5,6 +5,7 @@
 - **[All the functions](functions.md)**, by domain, each with an example
 - **The language**, on this page:
   [the program](#the-program) ·
+  [how a program runs](#how-a-program-runs) ·
   [variables and types](#variables-and-types) ·
   [operators](#operators) ·
   [conditions](#conditions) ·
@@ -37,6 +38,19 @@ Hello World
 - `main` takes no arguments, returns `void`, and stays outside classes.
 - Around it there can be other functions and classes, in any order.
 - Braces are mandatory, and simple statements end with a semicolon.
+
+## How a program runs
+
+Turbo Moisil is an **interpreted** language, but the whole program is checked before it starts:
+
+1. The **lexer** splits the text into words and signs.
+2. The **parser** builds a tree of the program from them.
+3. The **type checker** looks for mistakes in the whole tree. If there is one, the program does not start.
+4. The **interpreter** goes through the tree and runs each statement.
+
+- There is nothing to compile: `moisil program.moi` checks and runs the program, and creates no other file.
+- Wrong types and unknown names are found before the start, even in a function that is never called. Mistakes that depend on values, like a division by a variable that is 0, appear while it runs.
+- A long loop is slower than in a compiled language. The built-in algorithms, like `sort` and `dijkstra`, are compiled as a part of `moisil`, so prefer them.
 
 ## Variables and types
 
