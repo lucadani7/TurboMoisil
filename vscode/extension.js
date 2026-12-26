@@ -1,0 +1,240 @@
+// @ts-check
+'use strict';
+
+const vscode = require('vscode');
+const { execFile } = require('child_process');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { formsOf, functionsIn, wordsIn, isInsideText, findCall } = require('./source');
+
+const LANGUAGE = 'moi';
+const TASK_SOURCE = 'Turbo Moisil';
+const CHECK_DELAY = 300; // milliseconds after the last key
+const CHECK_TIMEOUT = 10000;
+const KEYWORDS = [
+    'var', 'function', 'int', 'rational', 'double', 'complex', 'expr', 'bool', 'bitset', 'graph', 'point', 'string',
+    'symbol', 'void', 'if', 'else', 'while', 'for', 'in', 'break', 'continue', 'switch', 'case', 'default', 'return',
+    'swap', 'true', 'false', 'null'
+];
+
+/** The built-in functions: name -> signature. @type {Map<string, string>} */
+let builtins = new Map();
+let hasWarned = false;
+
+/** @param {vscode.ExtensionContext} context */
+function activate(context) {
+    const problems = vscode.languages.createDiagnosticCollection(LANGUAGE);
+    /** @type {Map<string, NodeJS.Timeout>} */
+    const timers = new Map();
+
+    /** @param {vscode.TextDocument} document @param {number} delay */
+    const checkLater = (document, delay) => {
+        if (document.languageId !== LANGUAGE) return;
+        const key = document.uri.toString();
+        clearTimeout(timers.get(key));
+        timers.set(key, setTimeout(() => {
+            timers.delete(key);
+            check(document, problems);
+        }, delay));
+    };
+    const start = () => {
+        loadFunctions();
+        for (const document of vscode.workspace.textDocuments) checkLater(document, 0);
+    };
+
+    context.subscriptions.push(
+        problems,
+        vscode.commands.registerCommand('turboMoisil.run', run),
+        vscode.workspace.onDidOpenTextDocument(document => checkLater(document, 0)),
+        vscode.workspace.onDidChangeTextDocument(event => checkLater(event.document, CHECK_DELAY)),
+        vscode.workspace.onDidCloseTextDocument(document => {
+            const key = document.uri.toString();
+            clearTimeout(timers.get(key));
+            timers.delete(key);
+            problems.delete(document.uri);
+        }),
+        vscode.workspace.onDidChangeConfiguration(event => {
+            if (!event.affectsConfiguration('turboMoisil.path')) return;
+            hasWarned = false;
+            start();
+        }),
+        vscode.languages.registerCompletionItemProvider(LANGUAGE, { provideCompletionItems }),
+        vscode.languages.registerSignatureHelpProvider(LANGUAGE, { provideSignatureHelp }, '(', ','),
+        vscode.languages.registerHoverProvider(LANGUAGE, { provideHover })
+    );
+    start();
+}
+
+/** The path of the moisil program, or undefined after telling the user that it is missing. */
+function findProgram() {
+    const chosen = vscode.workspace.getConfiguration('turboMoisil').get('path', '').trim();
+    const isWindows = process.platform === 'win32';
+    const name = isWindows ? 'moisil.exe' : 'moisil';
+    // The place used by install.sh and install.ps1
+    const installed = isWindows
+        ? path.join(process.env.LOCALAPPDATA ?? path.join(os.homedir(), 'AppData', 'Local'), 'Programs', 'TurboMoisil')
+        : path.join(os.homedir(), '.local', 'bin');
+    const folders = (process.env.PATH ?? '').split(path.delimiter).filter(folder => path.isAbsolute(folder));
+    const candidates = chosen ? [chosen] : [...folders, installed].map(folder => path.join(folder, name));
+    const found = candidates.find(isProgram);
+    if (!found) warnMissing(chosen);
+    return found;
+}
+
+/** @param {string} file */
+function isProgram(file) {
+    try {
+        fs.accessSync(file, fs.constants.X_OK);
+        return fs.statSync(file).isFile();
+    } catch {
+        return false;
+    }
+}
+
+/** @param {string} chosen */
+async function warnMissing(chosen) {
+    if (hasWarned) return;
+    hasWarned = true;
+    const message = chosen
+        ? `There is no program at ${chosen}. Check the setting turboMoisil.path.`
+        : `The program moisil was not found. Run ${process.platform === 'win32' ? 'install.ps1' : 'install.sh'}, or give its path in the settings.`;
+    if (await vscode.window.showWarningMessage(message, 'Open Settings')) {
+        await vscode.commands.executeCommand('workbench.action.openSettings', 'turboMoisil.path');
+    }
+}
+
+function loadFunctions() {
+    const program = findProgram();
+    if (!program) return;
+    execFile(program, ['--functions'], { timeout: CHECK_TIMEOUT }, (error, output) => {
+        if (error) return showFailure(error);
+        builtins = new Map(JSON.parse(output).map((/** @type {{ name: string, signature: string }} */ f) => [f.name, f.signature]));
+    });
+}
+
+/** @param {vscode.TextDocument} document @param {vscode.DiagnosticCollection} problems */
+function check(document, problems) {
+    const program = document.isClosed ? undefined : findProgram();
+    if (!program) return;
+    const version = document.version;
+    const child = execFile(program, ['--check'], { timeout: CHECK_TIMEOUT }, (error, output) => {
+        if (document.isClosed || document.version !== version) return; // a newer check follows
+        if (error) return showFailure(error);
+        problems.set(document.uri, JSON.parse(output).map((/** @type {{ line: number, column: number, message: string }} */ problem) => {
+            const range = rangeOf(document, new vscode.Position(problem.line - 1, problem.column - 1));
+            const diagnostic = new vscode.Diagnostic(range, problem.message, vscode.DiagnosticSeverity.Error);
+            diagnostic.source = TASK_SOURCE;
+            return diagnostic;
+        }));
+    });
+    child.stdin?.on('error', () => { }); // the program stopped early, and the callback reports it
+    child.stdin?.end(document.getText());
+}
+
+/** @param {Error} error */
+function showFailure(error) {
+    if (hasWarned) return;
+    hasWarned = true;
+    vscode.window.showErrorMessage(`Turbo Moisil could not check the program: ${error.message}`);
+}
+
+/** The word at a position, or one character. At the end of a line, the character before. @param {vscode.TextDocument} document @param {vscode.Position} position */
+function rangeOf(document, position) {
+    const start = document.validatePosition(position);
+    const word = document.getWordRangeAtPosition(start);
+    if (word) return word;
+    return start.character < document.lineAt(start.line).text.length || start.character === 0
+        ? new vscode.Range(start, start.translate(0, 1))
+        : new vscode.Range(start.translate(0, -1), start);
+}
+
+async function run() {
+    const document = vscode.window.activeTextEditor?.document;
+    if (document?.languageId !== LANGUAGE) return;
+    if ((document.isDirty || document.isUntitled) && !await document.save()) return;
+    // A new file gets its name only when it is saved, and then it is another document
+    const file = document.isUntitled ? vscode.window.activeTextEditor?.document.uri.fsPath : document.uri.fsPath;
+    hasWarned = false;
+    const program = findProgram();
+    if (!program || !file) return;
+
+    for (const execution of vscode.tasks.taskExecutions) {
+        if (execution.task.source === TASK_SOURCE) execution.terminate();
+    }
+    const task = new vscode.Task(
+        { type: 'process' },
+        vscode.workspace.getWorkspaceFolder(vscode.Uri.file(file)) ?? vscode.TaskScope.Global,
+        path.basename(file),
+        TASK_SOURCE,
+        new vscode.ProcessExecution(program, [file], { cwd: path.dirname(file) }),
+        []);
+    task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, clear: true, showReuseMessage: false };
+    await vscode.tasks.executeTask(task);
+}
+
+/** The signatures that can be used here. The functions of the program hide the built-in ones. @param {vscode.TextDocument} document */
+const signaturesFor = document => new Map([...builtins, ...functionsIn(document.getText())]);
+
+/** @param {vscode.TextDocument} document @param {vscode.Position} position */
+const textBefore = (document, position) => document.getText(new vscode.Range(new vscode.Position(0, 0), position));
+
+/** @param {vscode.TextDocument} document @param {vscode.Position} position */
+function provideCompletionItems(document, position) {
+    if (isInsideText(textBefore(document, position))) return [];
+    const word = document.getWordRangeAtPosition(position);
+    const next = document.lineAt(position.line).text[(word?.end ?? position).character];
+    const signatures = signaturesFor(document);
+
+    const functions = [...signatures].map(([name, signature]) => {
+        const item = new vscode.CompletionItem(name, vscode.CompletionItemKind.Function);
+        item.detail = signature;
+        if (next === '(') return item;
+        const isWithoutArguments = signature.startsWith(`${name}()`);
+        item.insertText = new vscode.SnippetString(isWithoutArguments ? `${name}()` : `${name}($0)`);
+        if (!isWithoutArguments) item.command = { command: 'editor.action.triggerParameterHints', title: 'Show parameters' };
+        return item;
+    });
+    const keywords = KEYWORDS
+        .filter(keyword => !signatures.has(keyword))
+        .map(keyword => new vscode.CompletionItem(keyword, vscode.CompletionItemKind.Keyword));
+
+    // The word being typed is not a suggestion, unless it also appears somewhere else
+    const words = wordsIn(document.getText());
+    const typed = word ? document.getText(word) : '';
+    const names = [...words]
+        .filter(([name, count]) => !signatures.has(name) && !KEYWORDS.includes(name) && (name !== typed || count > 1))
+        .map(([name]) => new vscode.CompletionItem(name, vscode.CompletionItemKind.Variable));
+    return [...functions, ...keywords, ...names];
+}
+
+/** @param {vscode.TextDocument} document @param {vscode.Position} position */
+function provideSignatureHelp(document, position) {
+    const call = findCall(textBefore(document, position));
+    const signature = call && signaturesFor(document).get(call.name);
+    if (!call || !signature) return undefined;
+
+    const forms = formsOf(call.name, signature);
+    const help = new vscode.SignatureHelp();
+    help.signatures = forms.map(form => {
+        const information = new vscode.SignatureInformation(form.label);
+        information.parameters = form.parameters.map(place => new vscode.ParameterInformation(place));
+        return information;
+    });
+    const fitting = forms.findIndex(form => call.argument < form.parameters.length);
+    help.activeSignature = fitting < 0 ? 0 : fitting;
+    // In print(values...), each argument belongs to the last parameter
+    help.activeParameter = Math.min(call.argument, Math.max(0, forms[help.activeSignature].parameters.length - 1));
+    return help;
+}
+
+/** @param {vscode.TextDocument} document @param {vscode.Position} position */
+function provideHover(document, position) {
+    const word = document.getWordRangeAtPosition(position);
+    if (!word || isInsideText(textBefore(document, position))) return undefined;
+    const signature = signaturesFor(document).get(document.getText(word));
+    const isCall = document.lineAt(word.end.line).text.slice(word.end.character).trimStart().startsWith('(');
+    return signature && isCall ? new vscode.Hover(new vscode.MarkdownString().appendCodeblock(signature, LANGUAGE), word) : undefined;
+}
+
+module.exports = { activate };

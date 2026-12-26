@@ -344,5 +344,13 @@ public static class Messages
         $"The range from {from} to {to} does not fit in a list with {count} elements";
     public static string InvalidBitIndex(BigInteger index) => $"{index} cannot be an index in a bitset";
 
+    public const string CommandLine =
+        """
+        Turbo Moisil
+          moisil program.moi    runs a program
+          moisil --check        finds the errors of the program from the standard input, as JSON
+          moisil --functions    lists the built-in functions, as JSON
+        """;
+
     public static string AtPosition(int line, int column, string message) => $"Line {line}, column {column}: {message}";
 }

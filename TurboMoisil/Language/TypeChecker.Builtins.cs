@@ -316,6 +316,13 @@ public sealed partial class TypeChecker
         ["expr"] = ("expr(x): expr", 1, 1)
     };
 
+    /// <summary>The name and the signature of each built-in function.</summary>
+    public static IEnumerable<(string Name, string Signature)> Signatures =>
+    [
+        .. FixedFunctions.Select(pair => (pair.Key, pair.Value.Signature)),
+        .. Builtins.Select(pair => (pair.Key, pair.Value.Signature))
+    ];
+
     private MoiType CheckBuiltin(CallExpr call, MoiType? expected)
     {
         if (FixedFunctions.TryGetValue(call.Function, out var function)) return CheckFixedFunction(call, function);

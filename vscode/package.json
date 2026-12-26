@@ -1,0 +1,68 @@
+{
+  "name": "turbo-moisil",
+  "displayName": "Turbo Moisil",
+  "description": "Colors, errors, completion and a Run button for Turbo Moisil programs",
+  "version": "0.1.0",
+  "publisher": "lucadani7",
+  "private": true,
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/lucadani7/TurboMoisil.git",
+    "directory": "vscode"
+  },
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Programming Languages", "Snippets"],
+  "main": "./extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": true },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "moi",
+        "aliases": ["Turbo Moisil"],
+        "extensions": [".moi"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      { "language": "moi", "scopeName": "source.moi", "path": "./syntaxes/moi.tmLanguage.json" }
+    ],
+    "snippets": [
+      { "language": "moi", "path": "./snippets/moi.json" }
+    ],
+    "commands": [
+      {
+        "command": "turboMoisil.run",
+        "title": "Run Program",
+        "category": "Turbo Moisil",
+        "icon": "$(play)",
+        "enablement": "editorLangId == moi"
+      }
+    ],
+    "menus": {
+      "editor/title/run": [
+        { "command": "turboMoisil.run", "when": "editorLangId == moi", "group": "navigation" }
+      ]
+    },
+    "keybindings": [
+      { "command": "turboMoisil.run", "key": "f5", "when": "editorTextFocus && editorLangId == moi && !inDebugMode" }
+    ],
+    "configuration": {
+      "title": "Turbo Moisil",
+      "properties": {
+        "turboMoisil.path": {
+          "type": "string",
+          "default": "",
+          "scope": "machine",
+          "markdownDescription": "The full path of the `moisil` program. When empty, it is searched in `PATH` and in the place where the install script puts it."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "[moi]": { "editor.tabSize": 4, "editor.insertSpaces": true }
+    }
+  }
+}

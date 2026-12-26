@@ -11,15 +11,38 @@ class Program
 
     static int Main(string[] args)
     {
-        // Without arguments, run the bundled example
-        var path = args.Length > 0 ? args[0] : Path.Combine(AppContext.BaseDirectory, "Examples", "texts.moi");
         Console.OutputEncoding = Encoding.UTF8;
 
         var exitCode = 0;
-        var thread = new Thread(() => exitCode = RunFile(path), StackSize);
+        var thread = new Thread(() => exitCode = Run(args), StackSize);
         thread.Start();
         thread.Join();
         return exitCode;
+    }
+
+    private static int Run(string[] args)
+    {
+        // Without arguments, run the bundled example. The installed program has no examples.
+        var example = Path.Combine(AppContext.BaseDirectory, "Examples", "texts.moi");
+        switch (args)
+        {
+            case [] when File.Exists(example):
+                return RunFile(example);
+            case ["--check"]:
+                using (var input = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8))
+                {
+                    Console.WriteLine(EditorSupport.Check(input.ReadToEnd()));
+                }
+                return 0;
+            case ["--functions"]:
+                Console.WriteLine(EditorSupport.Functions());
+                return 0;
+            case [var path] when !path.StartsWith("--"):
+                return RunFile(path);
+            default:
+                Console.Error.WriteLine(Messages.CommandLine);
+                return 1;
+        }
     }
 
     private static void ShowStep(string algorithm, string description) =>
