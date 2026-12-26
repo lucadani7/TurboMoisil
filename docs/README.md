@@ -412,6 +412,30 @@ function main(): void {
 - An equation is solved on a set that you always write: `N`, `Z`, `Q`, `R` or `C`.
 - A symbol is declared without a value. `symbol y(t);` is an unknown function, for differential equations and recurrences.
 
+The set matters, because the same equation can have other solutions on each of them:
+
+```moi
+function main(): void {
+    symbol x;
+    var f = expand((x - 1) * (x + 2) * (2 * x - 1) * (x ** 2 - 2) * (x ** 2 + 1));
+    print("N:", solve(f, 0, x, N));
+    print("Z:", solve(f, 0, x, Z));
+    print("Q:", solve(f, 0, x, Q));
+    print("R:", solve(f, 0, x, R));
+    print("C:", solve(f, 0, x, C));
+}
+```
+
+```
+N: [1]
+Z: [-2, 1]
+Q: [-2, 1/2, 1]
+R: [-2, -sqrt(2), 1/2, 1, sqrt(2)]
+C: [-2, -sqrt(2), -i, i, 1/2, 1, sqrt(2)]
+```
+
+Each larger set brings new solutions: the negative one, the fraction, the square roots, and then those with `i`. The degree is 7, so there are 7 solutions on `C`.
+
 ## Nondeterministic algorithms
 
 ```moi
