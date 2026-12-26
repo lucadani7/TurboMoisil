@@ -52,7 +52,7 @@ To remove everything, the program and the VS Code extension:
 
 Your own programs are not deleted. Without the source code, follow the steps from the release page.
 
-There is also an [extension for VS Code](vscode/README.md), with colors, errors while you type, completion and a Run button.
+The [extension for VS Code](https://marketplace.visualstudio.com/items?itemName=lucadani7.turbo-moisil) adds colors, errors while you type, completion and a Run button. In VS Code, search for **Turbo Moisil** in the Extensions view.
 
 ## The language in five minutes
 
