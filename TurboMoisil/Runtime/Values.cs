@@ -1,13 +1,15 @@
 using System.Globalization;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 using TurboMoisil.Algorithms;
+using TurboMoisil.Language;
 using TurboMoisil.Symbolic;
 
 namespace TurboMoisil.Runtime;
 
 /// <summary>
 /// Values are plain objects: BigInteger, Rational, double, Complex, bool, string,
-/// List&lt;object?&gt;, BitSet, Graph, Point, Expression, Matrix, NumberSet, or null. Other collections are those of .NET,
+/// List&lt;object?&gt;, BitSet, Graph, Point, Expression, Matrix, NumberSet, MoiObject, or null. Other collections are those of .NET,
 /// with the order given by Compare.
 /// </summary>
 public static class Values
@@ -19,15 +21,20 @@ public static class Values
         null => "null",
         bool b => b ? "true" : "false",
         double d => FormatDouble(d),
+        Rational r => r.ToShortText(),
         Complex c => FormatComplex(c),
         SortedSet<object?> set => $"{{{string.Join(", ", set.Select(FormatElement))}}}",
         Trie trie => $"{{{string.Join(", ", trie.WordsWithPrefix("", null).Select(FormatElement))}}}",
         SortedDictionary<object, object?> map =>
             $"{{{string.Join(", ", map.Select(pair => $"{FormatElement(pair.Key)}: {FormatElement(pair.Value)}"))}}}",
+        MoiObject item => item.ToText(FormatElement),
         _ when Items(value) is { } items => $"[{string.Join(", ", items.Select(FormatElement))}]",
         IFormattable number => number.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString()!
     };
+
+    /// <summary>In formulas, fractions stay fractions: x**2/2 and not 0.5*x**2.</summary>
+    public static string FormatInFormula(object number) => number is Rational fraction ? fraction.ToString() : Format(number);
 
     /// <summary>
     /// The elements of a collection, or null for other values. A stack goes from bottom to top,
@@ -72,6 +79,7 @@ public static class Values
 
     public static bool AreEqual(object? a, object? b)
     {
+        if (!RuntimeHelpers.TryEnsureSufficientExecutionStack()) throw new RuntimeException(Messages.TooManyCalls);
         switch (a, b)
         {
             case (null, _) or (_, null):
@@ -80,6 +88,8 @@ public static class Values
                 return AreEqual(x.Keys.ToList<object?>(), y.Keys.ToList<object?>()) && AreEqual(x.Values.ToList(), y.Values.ToList());
             case (SegmentTree x, SegmentTree y) when x.Kind != y.Kind:
                 return false;
+            case (MoiObject x, MoiObject y):
+                return x.HasSameValues(y);
             case (Matrix x, Matrix y):
                 return x.HasSameValues(y);
             case var _ when Items(a) is { } x && Items(b) is { } y:

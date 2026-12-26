@@ -11,9 +11,8 @@ public static class TreePrinter
     public static string Print(ProgramNode program)
     {
         var output = new StringBuilder();
-        foreach (var function in program.Functions)
+        foreach (var root in program.Classes.Select(Describe).Concat(program.Functions.Select(Describe)))
         {
-            var root = Describe(function);
             output.AppendLine(root.Label);
             PrintChildren(root, "", output);
             output.AppendLine();
@@ -31,6 +30,10 @@ public static class TreePrinter
             PrintChildren(child, indent + (isLast ? "    " : "|   "), output);
         }
     }
+
+    private static Node Describe(ClassNode type) => new(
+        $"{(type.IsOpen ? "open" : "final")} class {type.Name}",
+        [.. type.Fields.Select(field => new Node($"{field.Type} {field.Name}")), .. type.Functions.Select(Describe)]);
 
     private static Node Describe(FunctionNode function)
     {
@@ -51,7 +54,13 @@ public static class TreePrinter
         ExpressionStmt s => Describe(s.Expression),
         IfStmt s => DescribeIf(s),
         SwitchStmt s => DescribeSwitch(s),
+        SearchStmt { Else: { } otherwise } s =>
+            new Node(s.IsAll ? "search all" : "search", new Node("do", Body(s.Body)), new Node("else", Body(otherwise))),
+        SearchStmt s => new Node(s.IsAll ? "search all" : "search", new Node("do", Body(s.Body))),
+        SuccessStmt => new Node("success"),
+        FailureStmt => new Node("failure"),
         WhileStmt s => new Node("while", Describe(s.Condition), new Node("do", Body(s.Body))),
+        DoWhileStmt s => new Node("do while", new Node("do", Body(s.Body)), Describe(s.Condition)),
         ForStmt s => new Node("for", Describe(s.Initializer), Describe(s.Condition), Describe(s.Step), new Node("do", Body(s.Body))),
         ForEachStmt s => new Node($"for {s.Name} in", Describe(s.Source), new Node("do", Body(s.Body))),
         BreakStmt => new Node("break"),
@@ -89,9 +98,15 @@ public static class TreePrinter
         BoolExpr e => new Node(e.Value ? "true" : "false"),
         NullExpr => new Node("null"),
         ListExpr e => new Node("list", [.. e.Items.Select(Describe)]),
+        ListRuleExpr { Condition: { } condition } e =>
+            new Node($"list for {e.Name} in", Describe(e.Source), new Node("if", Describe(condition)), new Node("value", Describe(e.Value))),
+        ListRuleExpr e => new Node($"list for {e.Name} in", Describe(e.Source), new Node("value", Describe(e.Value))),
         NameExpr e => new Node(e.Name),
         CallExpr e => new Node($"call {e.Function}", [.. e.Arguments.Select(Describe)]),
         IndexExpr e => new Node("index", Describe(e.Target), Describe(e.Index)),
+        HelpExpr e => new Node($"help {e.Function}"),
+        FieldExpr e => new Node($"field {e.Name}", Describe(e.Target)),
+        MethodCallExpr e => new Node($"call .{e.Function}", [Describe(e.Target), .. e.Arguments.Select(Describe)]),
         UnaryExpr e => new Node($"unary {e.Operator.Text}", Describe(e.Operand)),
         BinaryExpr e => new Node(e.Operator.Text, Describe(e.Left), Describe(e.Right)),
         ConditionalExpr e => new Node("? :", Describe(e.Condition), Describe(e.Then), Describe(e.Else)),

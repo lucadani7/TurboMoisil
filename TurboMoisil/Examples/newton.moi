@@ -1,0 +1,31 @@
+// Newton's binomial formula: (a + b) ** n
+function main(): void {
+    symbol x;
+    symbol a;
+    symbol b;
+
+    // Everything together, or term by term
+    print(expand((a + b) ** 4));
+    showSteps();
+    print(binomialTerms(x, 2, 4));
+    hideSteps();
+
+    // The terms are numbered from 1, but the list starts from 0: this is term 4 of (2 * x - 3) ** 5
+    print(binomialTerms(2 * x, -3, 5)[3]);
+
+    // Which term of (x ** 2 + 1 / x) ** 9 has no x?
+    var terms = binomialTerms(x ** 2, x ** -1, 9);
+    for (var k = 0; k <= 9; k += 1) {
+        if (diff(terms[k], x) == 0) {
+            print("term", k + 1, "is", terms[k]);
+        }
+    }
+
+    // The sum of the coefficients of (1 + x) ** 10 is 2 ** 10
+    print(sum(binomialTerms(1, 1, 10)), 2 ** 10);
+
+    print(factorial(5), factorial(20), binomial(10, 3));
+    for (var n = 0; n <= 6; n += 1) {
+        print(n, bell(n), catalan(n));
+    }
+}

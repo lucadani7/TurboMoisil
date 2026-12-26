@@ -159,7 +159,7 @@ internal sealed partial class DifferentialEquation
     private static Formula NearPoint(Formula formula, Symbol symbol, Formula point) =>
         point.HasSymbols || point.HasImaginaryUnit ? formula : DefiniteIntegral.ForInterval(formula, symbol, Evaluator.ToComplex(point).Real);
 
-    private static Formula Shortest(params Formula[] forms) => forms.MinBy(form => $"{form}".Length)!;
+    private static Formula Shortest(params Formula[] forms) => forms.MinBy(form => form.PrintedLength)!;
 
     // ---------- Linear equations ----------
 

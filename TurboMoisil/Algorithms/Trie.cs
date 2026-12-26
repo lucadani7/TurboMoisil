@@ -45,6 +45,17 @@ public sealed class Trie
         return true;
     }
 
+    /// <summary>Returns what brings back the words of now.</summary>
+    public Action SaveWords()
+    {
+        var saved = WordsWithPrefix("", null).ToHashSet();
+        return () =>
+        {
+            foreach (var word in WordsWithPrefix("", null).Where(word => !saved.Contains(word))) Remove(word);
+            foreach (var word in saved) Add(word, null);
+        };
+    }
+
     /// <summary>Returns false if the word was not there.</summary>
     public bool Remove(string word)
     {

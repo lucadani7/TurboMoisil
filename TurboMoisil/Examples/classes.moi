@@ -1,0 +1,81 @@
+// An open class keeps some values together. Everyone can read and change them.
+open class Student {
+    string name;
+    int mark;
+}
+
+// An open class can also have functions, and it can refer to itself
+open class Node {
+    int value;
+    Node? next;
+
+    function length(): int {
+        var after = next;
+        return after == null ? 1 : 1 + after.length();
+    }
+}
+
+// A final class hides its fields. Only its functions can use them.
+final class Account {
+    int balance;
+
+    function deposit(int amount): void {
+        assert(amount > 0, "the amount must be positive");
+        balance += amount;
+    }
+
+    function transfer(Account other, int amount): bool {
+        if (amount > balance) {
+            return false;
+        }
+        balance -= amount;
+        other.deposit(amount);
+        return true;
+    }
+
+    function getBalance(): int {
+        return balance;
+    }
+}
+
+function best(Student[] students): Student {
+    var result = students[0];
+    for (student in students) {
+        if (student.mark > result.mark) {
+            result = student;
+        }
+    }
+    return result;
+}
+
+function main(): void {
+    var ana = Student("Ana", 10);
+    var dan = Student("Dan", 7);
+    dan.mark += 1;
+    print(ana, dan.mark);
+    print(best([dan, ana]).name);
+
+    // By name, and then by mark: students with the same mark stay in the order of their names
+    var students = [Student("Mia", 8), ana, dan];
+    sortBy(students, "name");
+    sortBy(students, "mark");
+    for (student in students) {
+        print(student.name, student.mark);
+    }
+
+    // Two variables can share an object, and copyOf makes another one
+    var same = ana;
+    var copy = copyOf(ana);
+    same.mark = 9;
+    print(ana.mark, copy.mark, equals(ana, copy));
+
+    // A linked list, from 3 to 1
+    var list = Node(3, Node(2, Node(1, null)));
+    print(list.length(), list);
+
+    var savings = Account(100);
+    var wallet = Account(0);
+    savings.deposit(50);
+    print(savings.transfer(wallet, 120), savings.transfer(wallet, 500));
+    print(savings.getBalance(), wallet.getBalance());
+}

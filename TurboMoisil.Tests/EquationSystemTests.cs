@@ -58,12 +58,12 @@ public class EquationSystemTests
     [InlineData("solveSystem([x ** 2 + y ** 2], [25], [x, y], N)",
         "The system has infinitely many real solutions, and I do not know how to choose those in N")]
     [InlineData("solveSystem([x * y, x], [1, 2], [x, y])",
-        "The equation x*y = 1 is not linear in these unknowns, so add a set of numbers: solveSystem(..., R)")]
-    [InlineData("solveSystem([2 ** x + 3 ** y, x - y], [5, 0], [x, y], R)", "I do not know how to solve 2**x + 3**x - 5 = 0")]
+        "The equation x * y = 1 is not linear in these unknowns, so add a set of numbers: solveSystem(..., R)")]
+    [InlineData("solveSystem([2 ** x + 3 ** y, x - y], [5, 0], [x, y], R)", "I do not know how to solve 2 ** x + 3 ** x - 5 = 0")]
     public void Reports_errors(string expression, string message) => Assert.Equal(message, Error(expression));
 
     [Theory]
-    [InlineData("solve(2 ** x, 3 ** (x + 1), x, R)", "[ln(3)/(ln(2) - ln(3))]")]
+    [InlineData("solve(2 ** x, 3 ** (x + 1), x, R)", "[ln(3) / (ln(2) - ln(3))]")]
     [InlineData("solve(2 ** x * 5 ** x, 100, x, R)", "[2]")]
     [InlineData("solve(2 ** x, -(3 ** x), x, R)", "[]")]
     public void Powers_with_different_bases(string expression, string expected) => Assert.Equal(expected, Eval(expression));
@@ -72,6 +72,6 @@ public class EquationSystemTests
     public void Substitution_is_explained() => Assert.Equal(
         """
         solveSystem: from x + y - 7 = 0 comes y = -x + 7, so put it in the other equations
-        solveSystem: 2*x**2 - 14*x + 24 = 0 gives x = 3 or x = 4
+        solveSystem: 2 * x ** 2 - 14 * x + 24 = 0 gives x = 3 or x = 4
         """, Moi.Steps("symbol x; symbol y; solveSystem([x ** 2 + y ** 2, x + y], [25, 7], [x, y], R);"), ignoreLineEndingDifferences: true);
 }

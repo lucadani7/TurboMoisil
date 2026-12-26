@@ -9,7 +9,7 @@ function main(): void {
     print(solveOde(diff(y, t, 2) + y, 1, y, t));
     print(solveOde(diff(y, t, 2) + y, 1, y, t, [0, 0]));
 
-    // y' = a*y with y(0) = 5
+    // y' = a * y with y(0) = 5
     print(solveOde(diff(y, t), a * y, y, t, [5]));
 
     // The values can also be given at another point, here y(1) = 4

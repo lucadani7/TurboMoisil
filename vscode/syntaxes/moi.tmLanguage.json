@@ -20,10 +20,19 @@
         "2": { "name": "entity.name.function.moi" }
       }
     },
+    {
+      "match": "\\b(open|final)\\s+(class)\\b(?:\\s+([\\p{L}_][\\p{L}0-9_]*))?",
+      "captures": {
+        "1": { "name": "storage.modifier.moi" },
+        "2": { "name": "storage.type.class.moi" },
+        "3": { "name": "entity.name.type.class.moi" }
+      }
+    },
     { "name": "constant.numeric.moi", "match": "(?<![\\p{L}0-9_])[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?i?(?![\\p{L}0-9_])" },
-    { "name": "keyword.control.moi", "match": "\\b(if|else|while|for|in|break|continue|switch|case|default|return)\\b" },
+    { "name": "keyword.control.moi", "match": "\\b(if|else|while|do|for|in|break|continue|switch|case|default|return)\\b" },
+    { "name": "keyword.control.moi", "match": "\\bsearch(\\s+all)?\\b(?=\\s*\\{)|\\b(success|failure)\\b(?=\\s*;)" },
     { "name": "constant.language.moi", "match": "\\b(true|false|null|pi|infinity)\\b" },
-    { "name": "storage.type.moi", "match": "\\b(var|function)\\b" },
+    { "name": "storage.type.moi", "match": "\\b(var|function|class)\\b" },
     { "name": "keyword.other.moi", "match": "\\bswap\\b" },
     {
       "name": "support.type.moi",
@@ -33,6 +42,7 @@
       "name": "support.type.moi",
       "match": "\\b(stack|queue|priorityQueue|set|map|segmentTree|fenwickTree)\\b(?=\\s*<)|\\b(trie|matrix)\\b(?=[\\[\\]?]*(\\s+[\\p{L}_]|\\s*\\{|>))"
     },
+    { "name": "entity.name.type.class.moi", "match": "\\b\\p{Lu}[\\p{L}0-9_]*(?=[\\[\\]?]*\\s+(?!in\\b)[\\p{L}_])" },
     { "name": "entity.name.function.call.moi", "match": "[\\p{L}_][\\p{L}0-9_]*(?=\\s*\\()" },
     { "name": "variable.other.moi", "match": "[\\p{L}_][\\p{L}0-9_]*" },
     { "name": "keyword.operator.moi", "match": "->|\\*\\*|\\?\\?|&&|\\|\\||<<|>>|[=!<>+\\-*%]=|[+\\-*%<>!&|^~?=]" },

@@ -10,23 +10,23 @@ public class FourierTests
     private static string Error(string expression) => Assert.Throws<LanguageException>(() => Eval(expression)).Message;
 
     [Theory]
-    [InlineData("x, x, 4", "2*sin(x) - sin(2*x) + 2*sin(3*x)/3 - sin(4*x)/2")]
-    [InlineData("x ** 2, x, 2", "-4*cos(x) + cos(2*x) + pi**2/3")]
-    [InlineData("[-1, 1], x, [-pi, 0, pi], 5", "4*sin(x)/pi + 4*sin(3*x)/(3*pi) + 4*sin(5*x)/(5*pi)")]
-    [InlineData("[-x, x], x, [-pi, 0, pi], 3", "-4*cos(x)/pi - 4*cos(3*x)/(9*pi) + pi/2")]
-    [InlineData("x, x, 0, 1, 2", "-sin(2*pi*x)/pi - sin(4*pi*x)/(2*pi) + 1/2")]
-    [InlineData("sin(2 * x) + cos(x) ** 2, x, 4", "cos(2*x)/2 + sin(2*x) + 1/2")]
-    [InlineData("a * x, x, 2", "2*a*sin(x) - a*sin(2*x)")]
+    [InlineData("x, x, 4", "2 * sin(x) - sin(2 * x) + 2 * sin(3 * x) / 3 - sin(4 * x) / 2")]
+    [InlineData("x ** 2, x, 2", "-4 * cos(x) + cos(2 * x) + pi ** 2 / 3")]
+    [InlineData("[-1, 1], x, [-pi, 0, pi], 5", "4 * sin(x) / pi + 4 * sin(3 * x) / (3 * pi) + 4 * sin(5 * x) / (5 * pi)")]
+    [InlineData("[-x, x], x, [-pi, 0, pi], 3", "-4 * cos(x) / pi - 4 * cos(3 * x) / (9 * pi) + pi / 2")]
+    [InlineData("x, x, 0, 1, 2", "-sin(2 * pi * x) / pi - sin(4 * pi * x) / (2 * pi) + 1/2")]
+    [InlineData("sin(2 * x) + cos(x) ** 2, x, 4", "cos(2 * x) / 2 + sin(2 * x) + 1/2")]
+    [InlineData("a * x, x, 2", "2 * a * sin(x) - a * sin(2 * x)")]
     [InlineData("5, x, 0", "5")]
     public void First_terms(string arguments, string expected) => Assert.Equal(expected, Eval($"fourierSeries({arguments})"));
 
     [Theory]
-    [InlineData("x, x, k", "[0, 0, (-2*(-1)**k/k, for k in Z)]")]
-    [InlineData("x ** 2, x, k", "[2*pi**2/3, (4*(-1)**k/k**2, for k in Z), 0]")]
-    [InlineData("[-1, 1], x, [-pi, 0, pi], k", "[0, 0, (-2*((-1)**k - 1)/(pi*k), for k in Z)]")]
-    [InlineData("x, x, 0, 2 * pi, k", "[2*pi, 0, (-2/k, for k in Z)]")]
+    [InlineData("x, x, k", "[0, 0, (-2 * (-1) ** k / k, for k in Z)]")]
+    [InlineData("x ** 2, x, k", "[2 * pi ** 2 / 3, (4 * (-1) ** k / k ** 2, for k in Z), 0]")]
+    [InlineData("[-1, 1], x, [-pi, 0, pi], k", "[0, 0, (-2 * ((-1) ** k - 1) / (pi * k), for k in Z)]")]
+    [InlineData("x, x, 0, 2 * pi, k", "[2 * pi, 0, (-2 / k, for k in Z)]")]
     [InlineData("sin(2 * x), x, k", "[0, (0, for k ≠ 2), (0, for k ≠ 2)]")]
-    [InlineData("[0, sin(x)], x, [-pi, 0, pi], k", "[2/pi, (-((-1)**k + 1)/(pi*(k**2 - 1)), for k in Z, k ≠ 1), (0, for k ≠ 1)]")]
+    [InlineData("[0, sin(x)], x, [-pi, 0, pi], k", "[2 / pi, (-((-1) ** k + 1) / (pi * (k ** 2 - 1)), for k in Z, k ≠ 1), (0, for k ≠ 1)]")]
     public void General_coefficients(string arguments, string expected) => Assert.Equal(expected, Eval($"fourierCoefficients({arguments})"));
 
     [Theory]

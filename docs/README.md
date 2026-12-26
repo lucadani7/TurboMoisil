@@ -1,0 +1,477 @@
+# Turbo Moisil: the documentation
+
+`readDocs()` opens this page in the browser. For a single function, `help(gcd)` answers without the Internet.
+
+- **[All the functions](functions.md)**, by domain, each with an example
+- **The language**, on this page:
+  [the program](#the-program) ·
+  [variables and types](#variables-and-types) ·
+  [operators](#operators) ·
+  [conditions](#conditions) ·
+  [loops](#loops) ·
+  [functions](#functions) ·
+  [lists](#lists) ·
+  [texts](#texts) ·
+  [collections](#collections) ·
+  [null](#null) ·
+  [classes](#classes) ·
+  [exact mathematics](#exact-mathematics) ·
+  [nondeterministic algorithms](#nondeterministic-algorithms) ·
+  [reading data](#reading-data) ·
+  [help and errors](#help-and-errors)
+
+## The program
+
+```moi
+// This is a comment, up to the end of the line
+function main(): void {
+    print("Hello World");
+}
+```
+
+```
+Hello World
+```
+
+- **`main` is mandatory**, and you have to write it yourself, in every program. The program starts with it.
+- `main` takes no arguments, returns `void`, and stays outside classes.
+- Around it there can be other functions and classes, in any order.
+- Braces are mandatory, and simple statements end with a semicolon.
+
+## Variables and types
+
+```moi
+function main(): void {
+    int count = 3;
+    var name = "Ana";
+    double height;
+    height = 1.65;
+    count += 1;
+    print(count, name, height);
+
+    var a = 1;
+    var b = 2;
+    swap(a, b);
+    print(a, b);
+}
+```
+
+```
+4 Ana 1.65
+2 1
+```
+
+`var` takes the type from the value. Without a value, the type must be written. A variable cannot be used before it has a value, and two variables that are visible in the same place cannot have the same name.
+
+| Type | What it keeps |
+|---|---|
+| `int` | an integer of any size |
+| `rational` | an exact fraction, like `1/3` |
+| `double` | an approximate number, like `0.1` |
+| `complex` | an approximate complex number |
+| `expr` | an exact formula, like `sqrt(2)` or `x ** 2 + 1` |
+| `symbol` | an unknown, like `x` |
+| `bool` | `true` or `false` |
+| `string` | a text |
+| `point`, `graph`, `matrix`, `bitset`, `trie` | what their names say |
+| `int[]`, `string[][]` | a list, and a list of lists |
+| `stack<int>`, `queue<int>`, `priorityQueue<int>`, `set<int>`, `map<string, int>` | collections |
+| `segmentTree<int>`, `fenwickTree<int>` | trees over a list of numbers |
+| `int?` | an `int` or `null` |
+
+An `int` becomes a `rational`, a `double` or an `expr` by itself where one is needed. In the other direction you have to ask: `int(2.7)` is `2`. There is no `bool[]`: use a `bitset`.
+
+## Operators
+
+```moi
+function main(): void {
+    print(7 + 2, 7 - 2, 7 * 2, 7 % 2, 7 ** 2);
+    print(div(7, 2), intdiv(7, 2));
+    print(6 & 3, 6 | 3, 6 ^ 3, ~6, 1 << 4, 16 >> 2);
+    print(1 < 2 && !(2 < 1), 1 == 2 || 1 != 2);
+    print(3 in [1, 2, 3], 5 > 3 ? "yes" : "no");
+}
+```
+
+```
+9 5 14 1 49
+3.5 3
+2 7 5 -7 16 4
+true true
+true yes
+```
+
+From those that bind the tightest to the loosest:
+
+| Operators | Meaning |
+|---|---|
+| `v[0]` `ana.mark` `f(x)` | an element, a field, a call |
+| `**` | power, from right to left |
+| `-x` `!x` `~x` | opposite, not, all the bits changed |
+| `*` `%` | multiplication and remainder |
+| `+` `-` | addition and subtraction; `+` also joins texts and lists |
+| `<<` `>>` | moving bits |
+| `&` `^` `\|` | and, xor, or for bits; also the common part, the difference both ways and the union of two sets |
+| `==` `!=` `<` `<=` `>` `>=` `in` | comparisons, which cannot be chained |
+| `&&` | and |
+| `\|\|` | or |
+| `a ?? b` | `b` if `a` is null |
+| `c ? a : b` | `a` if `c` is true, and `b` otherwise |
+
+- There is no `/`, because it means different things in different languages. Use `div` for the exact quotient and `intdiv` for the integer one.
+- There are no `++` and `--`: write `i += 1` and `i -= 1`.
+- `-` between two sets gives the elements that are only in the first one.
+
+## Conditions
+
+```moi
+function describe(int n): string {
+    if (n < 0) {
+        return "negative";
+    } else if (n == 0) {
+        return "zero";
+    } else {
+        return "positive";
+    }
+}
+
+function main(): void {
+    print(describe(-5), describe(0), describe(7));
+
+    var day = 6;
+    switch (day) {
+        case 6, 7 -> {
+            print("weekend");
+        }
+        default -> {
+            print("workday");
+        }
+    }
+}
+```
+
+```
+negative zero positive
+weekend
+```
+
+A `switch` runs a single block, so it needs no `break`.
+
+## Loops
+
+```moi
+function main(): void {
+    for (var i = 0; i < 3; i += 1) {
+        print("for", i);
+    }
+
+    for (letter in "abc") {
+        if (letter == "b") {
+            continue;
+        }
+        print(letter);
+    }
+
+    var n = 5;
+    while (n < 5) {
+        print("never");
+    }
+    do {
+        print("once");
+        n += 1;
+    } while (n < 5);
+}
+```
+
+```
+for 0
+for 1
+for 2
+a
+c
+once
+```
+
+- `for (x in v)` goes through a list, a text, a set, a trie or the keys of a map.
+- `while` tests before the body, so the body may never run. `do ... while` tests after it, so the body runs at least once.
+- `break` leaves the loop, and `continue` goes to its next step.
+
+## Functions
+
+```moi
+function power(int base, int exponent): int {
+    if (exponent == 0) {
+        return 1;
+    }
+    return base * power(base, exponent - 1);
+}
+
+function addAll(int[] target, int[] source): void {
+    for (x in source) {
+        append(target, x);
+    }
+}
+
+function main(): void {
+    print(power(2, 10));
+    int[] v = [1];
+    addAll(v, [2, 3]);
+    print(v);
+}
+```
+
+```
+1024
+[1, 2, 3]
+```
+
+- The types of the parameters and of the result are always written. `void` means that there is no result.
+- Lists, collections and objects are shared: a function that changes its parameter changes the original. `copyOf` makes a copy.
+- A function of yours can have the name of a built-in one, and then yours is used. Only `help` and `readDocs` cannot be declared again.
+
+## Lists
+
+```moi
+function main(): void {
+    int[] v = [5, 2, 8];
+    append(v, 1);
+    v[0] = 7;
+    print(v, len(v), v[2]);
+    sort(v);
+    print(v);
+    print([x ** 2 for (x in v) if (x > 1)]);
+}
+```
+
+```
+[7, 2, 8, 1] 4 8
+[1, 2, 7, 8]
+[4, 49, 64]
+```
+
+Positions start from 0. A list described by a rule, like the last one, is a new list, and its part with `if` is optional.
+
+## Texts
+
+```moi
+function main(): void {
+    var name = "Moisil";
+    print(len(name), name[0], substring(name, 0, 3));
+    print("Turbo " + name);
+    print(concat("n = ", 5));
+    print("a quote: \", and a backslash: \\");
+}
+```
+
+```
+6 M Moi
+Turbo Moisil
+n = 5
+a quote: ", and a backslash: \
+```
+
+`+` joins only texts. `concat` joins values of any type. `\n` is a new line and `\t` a tab.
+
+## Collections
+
+```moi
+function main(): void {
+    map<string, int> count = map();
+    for (word in ["ana", "are", "mere", "ana"]) {
+        count[word] = (count[word] ?? 0) + 1;
+    }
+    print(count);
+
+    var a = set([1, 2, 3]);
+    var b = set([3, 4]);
+    print(a | b, a & b, a - b);
+
+    stack<int> s = stack();
+    push(s, 1);
+    push(s, 2);
+    print(pop(s), s);
+}
+```
+
+```
+{"ana": 2, "are": 1, "mere": 1}
+{1, 2, 3, 4} {3} {1, 2}
+2 [1]
+```
+
+The values of a set and the keys of a map are kept in order.
+
+## Null
+
+```moi
+function main(): void {
+    int? position = binarySearch([1, 3, 5], 4);
+    print(position, position ?? -1);
+
+    var number = parseInt("42");
+    if (number != null) {
+        print(number + 1);
+    }
+}
+```
+
+```
+null -1
+43
+```
+
+A type with `?` can also be `null`, which means that there is no value. Such a value can be used only after a check with `!= null`, or with `??`.
+
+## Classes
+
+```moi
+open class Student {
+    string name;
+    int mark;
+
+    function hasPassed(): bool {
+        return mark >= 5;
+    }
+}
+
+final class Account {
+    int balance;
+
+    function deposit(int amount): void {
+        assert(amount > 0);
+        balance += amount;
+    }
+
+    function getBalance(): int {
+        return balance;
+    }
+}
+
+function main(): void {
+    var students = [Student("Ana", 10), Student("Dan", 4)];
+    students[1].mark += 2;
+    sortBy(students, "mark");
+    print(students[0], students[0].hasPassed());
+
+    var account = Account(100);
+    account.deposit(50);
+    print(account.getBalance(), account);
+}
+```
+
+```
+Student(name: "Dan", mark: 6) true
+150 Account(...)
+```
+
+- In an `open class`, everyone can use the fields. In a `final class`, only its functions can.
+- An object is created with a value for each field, in order, without `new`.
+- Inside a class, its fields and functions are used directly by name, without `this`.
+- Classes do not inherit from each other.
+- `main`, `help` and `readDocs` cannot be in a class.
+- `equals(a, b)` compares two objects, and `copyOf(a)` makes a copy.
+
+## Exact mathematics
+
+```moi
+function main(): void {
+    print(div(1, 2) + div(1, 3), sqrt(8), sin(div(pi, 6)));
+    print(double(sqrt(2)));
+
+    symbol x;
+    print(solve(x ** 2 + 1, 0, x, R), solve(x ** 2 + 1, 0, x, C));
+    print(diff(x ** 3, x), integral(x ** 2, x));
+    print(limit(sin(x) * x ** -1, x, 0));
+}
+```
+
+```
+5/6 2 * sqrt(2) 1/2
+1.4142135623730951
+[] [-i, i]
+3 * x ** 2 x ** 3 / 3
+1
+```
+
+- Results stay exact until you ask for a `double`.
+- `pi`, `e`, `infinity` and the imaginary unit `i` are known. A variable can use these names, and then they mean the variable.
+- An equation is solved on a set that you always write: `N`, `Z`, `Q`, `R` or `C`.
+- A symbol is declared without a value. `symbol y(t);` is an unknown function, for differential equations and recurrences.
+
+## Nondeterministic algorithms
+
+```moi
+function main(): void {
+    search {
+        var a = choose(range(1, 50));
+        var b = choose(range(a, 50));
+        if (a * b != 391) {
+            failure;
+        }
+        print(a, b);
+    } else {
+        print("no solution");
+    }
+
+    var count = 0;
+    search all {
+        var x = choose(range(1, 10));
+        if (x % 3 != 0) {
+            failure;
+        }
+        count += 1;
+    }
+    print(count);
+}
+```
+
+```
+17 23
+3
+```
+
+- `choose` takes a value so that the search succeeds. `failure;` goes back to the last choice, and everything becomes as it was there.
+- `success;`, or the end of the block, is a solution. `search` stops at the first one, and `search all` goes through all of them.
+- `else` runs when there is no solution.
+- In `search all`, what each solution builds is declared inside, and what they keep together, outside.
+
+## Reading data
+
+```moi
+function main(): void {
+    int n = readInt("n = ");
+    int[] v = readInts(n);
+    print(sum(v));
+}
+```
+
+`moisil program.moi` reads from the keyboard, and `moisil program.moi data.in` from a file. A question is shown only at the keyboard. Wrong data stops the program, with the line and the column where it is.
+
+## Help and errors
+
+```moi
+function main(): void {
+    help(gcd);
+    showSteps();
+    print(gcd(48, 18));
+}
+```
+
+```
+gcd(int a, int b): int
+The greatest common divisor of two integers, by Euclid's algorithm.
+Example:
+    print(gcd(48, 18));
+Result:
+    6
+  gcd: 48 % 18 = 12
+  gcd: 18 % 12 = 6
+  gcd: 12 % 6 = 0
+6
+```
+
+- `help(gcd)` tells what a function does. It always needs the name of a function, without quotes.
+- `readDocs()` opens this documentation in the browser. It takes no arguments and needs an Internet connection.
+- `showSteps()` makes the algorithms print what they do, and `hideSteps()` stops it.
+- Types, names and missing values are checked before the program starts. An error always has the line and the column where it is.
+- `Unknown function quikSort. Did you mean quickSort?` is how a wrong name is explained.

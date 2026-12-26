@@ -34,7 +34,14 @@ public static class ChangedVariables
                     foreach (var item in s.Cases) Collect(item.Body, names);
                     stmt = s.Default;
                     continue;
+                case SearchStmt s:
+                    Collect(s.Body, names);
+                    stmt = s.Else;
+                    continue;
                 case WhileStmt s:
+                    stmt = s.Body;
+                    continue;
+                case DoWhileStmt s:
                     stmt = s.Body;
                     continue;
                 case ForStmt s:

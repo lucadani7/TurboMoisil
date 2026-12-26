@@ -23,7 +23,7 @@ internal sealed class LimitRules(Symbol symbol, Formula point, Side side, List<s
     public LimitValue Find(Formula formula)
     {
         if (!Depends(formula)) return LimitValue.Of(formula);
-        if (_depth > MaxDepth || ++_calls > maxCalls || $"{formula}".Length > MaxLength) return LimitValue.Unknown;
+        if (_depth > MaxDepth || ++_calls > maxCalls || formula.PrintedLength > MaxLength) return LimitValue.Unknown;
         _depth++;
         try
         {
@@ -359,7 +359,7 @@ internal sealed class LimitRules(Symbol symbol, Formula point, Side side, List<s
         }
 
         // u**v is e**(v*ln(u))
-        var form = @base.IsKnown && exponent.IsKnown ? $"{InPower(@base)}**{InPower(exponent)}" : null;
+        var form = @base.IsKnown && exponent.IsKnown ? $"{InPower(@base)} ** {InPower(exponent)}" : null;
         var isIndeterminate = @base.IsZero && exponent.IsZero || @base.IsInfinite && exponent.IsZero;
         var logarithm = Algebra.Multiply(power.Exponent, Functions.Ln(power.Base));
         return Try(() =>

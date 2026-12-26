@@ -1,0 +1,51 @@
+// Loops with the test before or after the body, and changes inside a list
+function main(): void {
+    // while tests first, so its body may never run
+    var energy = 0;
+    while (energy > 0) {
+        print("while");
+        energy -= 1;
+    }
+
+    // do ... while tests last, so its body runs at least once
+    do {
+        print("do ... while");
+        energy -= 1;
+    } while (energy > 0);
+
+    // The number of digits: even 0 has one
+    print(digits(0), digits(2026));
+
+    // The test can use the variables of the body
+    var n = 27;
+    var steps = 0;
+    do {
+        var isEven = n % 2 == 0;
+        n = isEven ? intdiv(n, 2) : 3 * n + 1;
+        steps += 1;
+        var isDone = n == 1;
+    } while (!isDone);
+    print("Collatz:", steps, "steps");
+
+    // Positions start from 0
+    int[] v = [10, 20, 30, 20];
+    insert(v, 1, 15);
+    print(v);
+    print(removeAt(v, 0), v);
+    print(removeAll(v, 20), v);
+
+    // in works for lists, sets, maps, tries and strings
+    print(15 in v, 20 in v, "moi" in "Turbo moisil", !(3 in set([1, 2])));
+
+    // assert stops the program when something that must be true is not
+    assert(len(v) == 2, "15 and 30 must remain");
+}
+
+function digits(int n): int {
+    var count = 0;
+    do {
+        n = intdiv(n, 10);
+        count += 1;
+    } while (n != 0);
+    return count;
+}

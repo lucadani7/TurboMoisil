@@ -23,11 +23,12 @@ class Program
     private static int Run(string[] args)
     {
         // Without arguments, run the bundled example. The installed program has no examples.
-        var example = Path.Combine(AppContext.BaseDirectory, "Examples", "texts.moi");
+        var example = Path.Combine(AppContext.BaseDirectory, "Examples", "help.moi");
+        var exampleData = Path.ChangeExtension(example, ".in");
         switch (args)
         {
             case [] when File.Exists(example):
-                return RunFile(example);
+                return RunFile(example, File.Exists(exampleData) ? exampleData : null);
             case ["--check"]:
                 using (var input = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8))
                 {
@@ -37,23 +38,42 @@ class Program
             case ["--functions"]:
                 Console.WriteLine(EditorSupport.Functions());
                 return 0;
+            case ["--docs"]:
+                Console.Write(FunctionHelp.ToMarkdown());
+                return 0;
             case [var path] when !path.StartsWith("--"):
                 return RunFile(path);
+            case [var path, var data] when !path.StartsWith("--"):
+                return RunFile(path, data);
             default:
                 Console.Error.WriteLine(Messages.CommandLine);
                 return 1;
         }
     }
 
+    // The program cannot choose files by itself: only the user gives one, in the command
+    private static TextReader OpenData(string? path)
+    {
+        const int bufferSize = 1 << 16;
+        if (path is not null) return new StreamReader(path, Encoding.UTF8, true, bufferSize);
+        if (Console.IsInputRedirected) return new StreamReader(Console.OpenStandardInput(), Encoding.UTF8, true, bufferSize);
+
+        // Windows gives letters like ș from the keyboard only in this encoding
+        if (OperatingSystem.IsWindows()) Console.InputEncoding = Encoding.Unicode;
+        return Console.In;
+    }
+
     private static void ShowStep(string algorithm, string description) =>
         Console.WriteLine($"  {algorithm}: {description}");
 
-    private static int RunFile(string path)
+    private static int RunFile(string path, string? data = null)
     {
         try
         {
-            var program = Parser.Parse(File.ReadAllText(path));
-            Interpreter.Run(TypeChecker.Check(program), Console.WriteLine, ShowStep);
+            var program = TypeChecker.Check(Parser.Parse(File.ReadAllText(path)));
+            using var reader = OpenData(data);
+            var isKeyboard = data is null && !Console.IsInputRedirected;
+            Interpreter.Run(program, Console.WriteLine, ShowStep, new InputReader(reader, isKeyboard ? Console.Write : null));
             return 0;
         }
         catch (LanguageException error)

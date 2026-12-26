@@ -14,12 +14,14 @@ const CHECK_DELAY = 300; // milliseconds after the last key
 const CHECK_TIMEOUT = 10000;
 const KEYWORDS = [
     'var', 'function', 'int', 'rational', 'double', 'complex', 'expr', 'bool', 'bitset', 'graph', 'point', 'string',
-    'symbol', 'void', 'if', 'else', 'while', 'for', 'in', 'break', 'continue', 'switch', 'case', 'default', 'return',
-    'swap', 'true', 'false', 'null'
+    'symbol', 'void', 'if', 'else', 'while', 'do', 'for', 'in', 'break', 'continue', 'switch', 'case', 'default', 'return',
+    'swap', 'open', 'final', 'class', 'search', 'success', 'failure', 'true', 'false', 'null'
 ];
 
 /** The built-in functions: name -> signature. @type {Map<string, string>} */
 let builtins = new Map();
+/** Which moisil gave them. After install.sh, it is another one. */
+let builtinsSource = '';
 let hasWarned = false;
 
 /** @param {vscode.ExtensionContext} context */
@@ -39,7 +41,8 @@ function activate(context) {
         }, delay));
     };
     const start = () => {
-        loadFunctions();
+        const program = findProgram();
+        if (program) refreshFunctions(program);
         for (const document of vscode.workspace.textDocuments) checkLater(document, 0);
     };
 
@@ -53,6 +56,10 @@ function activate(context) {
             clearTimeout(timers.get(key));
             timers.delete(key);
             problems.delete(document.uri);
+        }),
+        // Coming back from a terminal, where moisil may have been installed again
+        vscode.window.onDidChangeWindowState(state => {
+            if (state.focused) start();
         }),
         vscode.workspace.onDidChangeConfiguration(event => {
             if (!event.affectsConfiguration('turboMoisil.path')) return;
@@ -104,11 +111,14 @@ async function warnMissing(chosen) {
     }
 }
 
-function loadFunctions() {
-    const program = findProgram();
-    if (!program) return;
+/** Reads the list of functions again, but only if the program has changed. @param {string} program */
+function refreshFunctions(program) {
+    const time = fs.statSync(program, { throwIfNoEntry: false })?.mtimeMs;
+    const source = `${program} ${time}`;
+    if (source === builtinsSource) return;
     execFile(program, ['--functions'], { timeout: CHECK_TIMEOUT }, (error, output) => {
         if (error) return showFailure(error);
+        builtinsSource = source;
         builtins = new Map(JSON.parse(output).map((/** @type {{ name: string, signature: string }} */ f) => [f.name, f.signature]));
     });
 }
@@ -117,10 +127,12 @@ function loadFunctions() {
 function check(document, problems) {
     const program = document.isClosed ? undefined : findProgram();
     if (!program) return;
+    refreshFunctions(program);
     const version = document.version;
     const child = execFile(program, ['--check'], { timeout: CHECK_TIMEOUT }, (error, output) => {
         if (document.isClosed || document.version !== version) return; // a newer check follows
         if (error) return showFailure(error);
+        hasWarned = false;
         problems.set(document.uri, JSON.parse(output).map((/** @type {{ line: number, column: number, message: string }} */ problem) => {
             const range = rangeOf(document, new vscode.Position(problem.line - 1, problem.column - 1));
             const diagnostic = new vscode.Diagnostic(range, problem.message, vscode.DiagnosticSeverity.Error);

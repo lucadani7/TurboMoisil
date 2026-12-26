@@ -36,6 +36,19 @@ public abstract class RangeTree(IEnumerable<object> items)
         ? (int)position
         : throw new RuntimeException(Messages.NoSuchIndex(position, Values.Length));
 
+    /// <summary>Returns what brings back the numbers of now.</summary>
+    public Action SaveValues()
+    {
+        var (values, nodes) = ((object[])Values.Clone(), (object?[])Nodes.Clone());
+        return () =>
+        {
+            values.CopyTo(Values, 0);
+            nodes.CopyTo(Nodes, 0);
+        };
+    }
+
+    // The answers kept for parts of the list
+    protected abstract object?[] Nodes { get; }
     protected abstract object FindAnswer(int from, int to, Action<string>? step);
     protected abstract void Change(int index, object value, Action<string>? step);
     public abstract RangeTree Copy();
@@ -53,6 +66,7 @@ public sealed class SegmentTree : RangeTree
     // The leaves start at _size, a power of 2. Those past the end of the list are null.
     private readonly object?[] _nodes;
     private readonly int _size = 1;
+    protected override object?[] Nodes => _nodes;
 
     public SegmentTree(string kind, IEnumerable<object> items) : base(items)
     {
@@ -123,6 +137,7 @@ public sealed class SegmentTree : RangeTree
 public sealed class FenwickTree : RangeTree
 {
     private readonly object[] _cells;
+    protected override object?[] Nodes => _cells;
 
     public FenwickTree(IEnumerable<object> items) : base(items)
     {

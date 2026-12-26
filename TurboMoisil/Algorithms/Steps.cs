@@ -68,6 +68,64 @@ internal static class Steps
     public static string Borders(string pattern, int[] border) => $"border lengths of \"{pattern}\": {List(border)}";
     public static string Found(int position) => $"found at position {position}";
     public static string TextRow(int[,] table, int row, char letter) => $"row for '{letter}': {List(Row(table, row))}";
+    public static string Postfix(IEnumerable<string> items) => $"the postfix form is {string.Join(" ", items)}";
+    public static string Operation(Rational left, string symbol, Rational right, Rational result) =>
+        $"{InParentheses(left)} {symbol} {InParentheses(right)} = {result.ToShortText()}";
+    private static string InParentheses(Rational value)
+    {
+        var text = value.ToShortText();
+        return text.StartsWith('-') || text.Contains('/') ? $"({text})" : text;
+    }
+    public static string SwapPlaces(int i, object? a, int j, object? b) =>
+        $"swap {Values.Format(a)} from position {i} with {Values.Format(b)} from position {j}";
+    public static string Generation(int number, long[] values, double result) =>
+        $"generation {number}: the best is [{string.Join(", ", values)}], with the value {(result % 1 == 0 && Math.Abs(result) < 1e15 ? $"{(long)result}" : Values.Format(result))}";
+    public static string EndOfEvolution(int generation) => $"nothing better after generation {generation}, so stop";
+    public static string Factorial(BigInteger n, BigInteger result)
+    {
+        const int maxShown = 10;
+        var factors = n <= maxShown ? string.Join(" * ", Enumerable.Range(1, (int)n)) : $"1 * 2 * 3 * ... * {n}";
+        return $"{n}! = {(n.IsZero ? "" : factors + " = ")}{result}";
+    }
+    public static string BellRow(int n, IEnumerable<BigInteger> row) => $"row {n} of the triangle: {List(row)}";
+    public static string Catalan(BigInteger n, BigInteger choices, BigInteger result) =>
+        $"binomial({2 * n}, {n}) / {n + 1} = {choices} / {n + 1} = {result}";
+    public static string BinomialTerm(int number, BigInteger n, int k, Expression a, Expression b, Expression term) =>
+        $"term {number}: binomial({n}, {k}) * {InPower(a.Formula)} ** {n - k} * {InPower(b.Formula)} ** {k} = {term.Formula}";
+    public static string InversionsBetween(int from, int middle, int to, long count) =>
+        $"{count} between positions {from}..{middle - 1} and {middle}..{to - 1}";
+    public static string Cycle(List<int> cycle) => cycle.Count == 1 ? $"{cycle[0]} stays in its place" : $"{string.Join(" -> ", cycle)} -> {cycle[0]}";
+    public static string PermutationSwaps(int count, int cycles, int swaps) =>
+        $"{count} elements in {cycles} cycles need {count} - {cycles} = {swaps} swaps, which is {(swaps % 2 == 0 ? "even" : "odd")}";
+    public static string SmallerAfter(int number, int count) => $"after {number}, there are {count} smaller numbers";
+    public static string TakeFree(int position, List<int> free) => $"take the number at position {position} from {List(free)}";
+    public static string CountArrangements(BigInteger n, BigInteger k, BigInteger result) => $"{n}! / {n - k}! = {result}";
+    public static string Multinomial(BigInteger total, List<BigInteger> counts, BigInteger result) =>
+        $"{total}! / ({string.Join(" * ", counts.Select(count => $"{count}!"))}) = {result}";
+    public static string Derangements(int n, BigInteger before, BigInteger result) => $"n = {n}: {n} * {before} {(n % 2 == 0 ? "+" : "-")} 1 = {result}";
+    public static string LucasDigit(BigInteger n, BigInteger k, BigInteger p, BigInteger result) =>
+        $"the next digits in base {p}: binomial({n}, {k}) % {p} = {result}";
+    public static string Leaves(int person, List<int> left) => $"{person} leaves: {List(left)}";
+    public static string InclusionExclusion(List<BigInteger> divisors, BigInteger count) =>
+        $"{(divisors.Count % 2 == 1 ? "add" : "subtract")} the {count} numbers divisible by {string.Join(" and ", divisors)}";
+    public static string StirlingRow(int n, IEnumerable<BigInteger> numbers) => $"n = {n}, from k = 0: {List(numbers)}";
+    public static string Shuffled(int i, int j, List<object?> v) =>
+        $"{(i == j ? $"position {i} stays" : $"swap position {i} with position {j}")}: {Values.Format(v)}";
+    public static string ReversedFrom(int start, List<object?> v) => $"reverse from position {start}: {Values.Format(v)}";
+    public static string NoRowFor(int column) => $"no row is left for column {column}";
+    public static string ChooseRow(int row, int column) => $"choose row {row} for column {column}";
+    public static string GiveUpRow(int row) => $"give up row {row}";
+    public static string PrimePowers(BigInteger n, IEnumerable<(BigInteger Prime, int Exponent)> powers) =>
+        $"{n} = {string.Join(" * ", powers.Select(power => power.Exponent == 1 ? $"{power.Prime}" : $"{power.Prime} ** {power.Exponent}"))}";
+    public static string Product(IEnumerable<string> factors, BigInteger product) =>
+        $"{string.Join(" * ", factors.Select(factor => $"({factor})"))} = {product}";
+    public static string TriangleSums(int row, BigInteger[] sums) => $"the best sums that end on row {row} are {List(sums)}";
+    public static string Take(int player, BigInteger value) => $"player {player} takes {value}";
+    public static string Parenthesizations(string expression, BigInteger isTrue, BigInteger isFalse) =>
+        $"{expression}: {isTrue} true, {isFalse} false";
+    public static string Farthest(int from, int to, BigInteger distance) =>
+        $"the farthest node from {from} is {to}, at distance {distance}";
+    public static string EdgeBack(int from, int to) => $"the edge from {from} to {to} goes back on the path, so it closes a cycle";
     public static string DifferentLetters(int i, char a, int j, char b) => $"position {i} has '{a}', but position {j} has '{b}'";
     public static string LongerPalindrome(string text, int position) => $"the longest so far is \"{text}\", at position {position}";
     public static string DifferentCounts(char letter, int a, int b) => $"'{letter}' appears {Times(a)} in the first and {Times(b)} in the second";
@@ -79,6 +137,13 @@ internal static class Steps
         $"the text needs {bits} bits, and {fixedBits} with {fixedLength} for each character";
     public static string BaseDivision(BigInteger number, BigInteger divisor, BigInteger quotient, BigInteger remainder) =>
         $"{number} = {divisor} * {quotient} + {remainder}";
+    public static string BaseMultiplication(Rational fraction, BigInteger multiplier, BigInteger digit, Rational rest) =>
+        $"{fraction} * {multiplier} = {digit} + {rest}";
+    public static string PeriodFound(Rational rest) => $"{rest} appears again, so the digits repeat from there";
+    public static string BaseFraction(string digits, BigInteger number, BigInteger numberBase, Rational result) =>
+        $"0.{digits} = {number} / {numberBase} ** {digits.Length} = {result}";
+    public static string BasePeriod(string digits, string period, BigInteger all, BigInteger before, BigInteger numberBase, Rational result) =>
+        $"0.{digits}({period}) = ({all} - {before}) / ({numberBase} ** {digits.Length} * ({numberBase} ** {period.Length} - 1)) = {result}";
     public static string BaseHorner(BigInteger number, BigInteger multiplier, int digit) =>
         $"{number} * {multiplier} + {digit} = {number * multiplier + digit}";
     private static string Times(int count) => count == 1 ? "once" : $"{count} times";
@@ -158,7 +223,7 @@ internal static class Steps
         _ => "on the line"
     };
     public static string Shoelace(Point a, Point b, Rational doubled) =>
-        $"side {a} to {b}: twice the area so far is {doubled}";
+        $"side {a} to {b}: twice the area so far is {doubled.ToShortText()}";
     public static string ByAngle(Point start, IEnumerable<Point> others) => $"seen from {start}, by angle: {List(others)}";
     public static string AddPoint(Point point, IEnumerable<Point> kept) => $"add {point}: {List(kept)}";
     public static string DropPoint(Point dropped, Point next) => $"drop {dropped}, the way to {next} does not turn left there";
@@ -181,7 +246,7 @@ internal static class Steps
 
     // Formulas
     public static string TakeOutOfRoot(Formula value, Formula outside, Formula inside, Formula root) =>
-        $"{value} = {outside}**2 * {inside}, so the root is {root}";
+        $"{value} = {outside} ** 2 * {inside}, so the root is {root}";
     public static string CommonDenominator(Formula fraction) => $"over a common denominator: {fraction}";
     public static string Equality(Formula before, Formula after) => $"{before} = {after}";
     public static string Simplified(Formula formula) => $"simplify: {formula}";
@@ -193,11 +258,11 @@ internal static class Steps
     public static string Indeterminate(string form, Formula changed) => $"{form} says nothing yet, so write it as {changed}";
     public static string LHopital(string form, Formula top, Formula bottom, Formula ratio) =>
         $"{form}, so use L'Hopital: ({top})' / ({bottom})' = {ratio}";
-    public static string AsFraction(Formula top, Formula bottom) => $"0*infinity says nothing yet, so write it as ({top}) / ({bottom})";
+    public static string AsFraction(Formula top, Formula bottom) => $"0 * infinity says nothing yet, so write it as ({top}) / ({bottom})";
     public static string AsExponential(string form, Formula power, Formula logarithm) =>
-        $"{form} says nothing yet, so write {power} as e**({logarithm})";
+        $"{form} says nothing yet, so write {power} as e ** ({logarithm})";
     public static string OneToInfinity(Formula power, Formula product) =>
-        $"1**infinity says nothing yet, so the limit of {power} is e to the limit of {product}";
+        $"1 ** infinity says nothing yet, so the limit of {power} is e to the limit of {product}";
     public static string Conjugate(Formula conjugate, Formula product) =>
         $"infinity - infinity says nothing yet, so multiply and divide by {conjugate}: ({product}) / ({conjugate})";
     public static string LargestTerm(Formula term, Formula rest, Formula limit) =>
@@ -221,7 +286,7 @@ internal static class Steps
         $"{symbol} = {point} is an essential singularity: the negative powers never end";
     public static string ResidueAtPole(Formula symbol, Formula point, int order, Formula residue)
     {
-        var product = $"{InPower(Algebra.Subtract(symbol, point))}{(order == 1 ? "" : $"**{order}")}*f({symbol})";
+        var product = $"{InPower(Algebra.Subtract(symbol, point))}{(order == 1 ? "" : $" ** {order}")} * f({symbol})";
         return order switch
         {
             1 => $"the residue is the limit of {product}, which is {residue}",
@@ -232,14 +297,14 @@ internal static class Steps
     public static string ResidueFromSeries(Formula symbol, Formula point, Formula residue) =>
         $"the coefficient of {Algebra.Raise(Algebra.Subtract(symbol, point), Number.MinusOne)} in the Laurent series is {residue}";
     public static string ResidueAtInfinity(Formula symbol, Formula changed) =>
-        $"at infinity, replace {symbol} with 1/{symbol} and multiply by -1/{symbol}**2: the residue at 0 of {changed}";
+        $"at infinity, replace {symbol} with 1 / {symbol} and multiply by -1 / {symbol} ** 2: the residue at 0 of {changed}";
 
     // Laplace
     public static string LaplaceOf(Formula formula, Formula result) => $"the transform of {formula} is {result}";
     public static string LaplaceShift(Formula factor, Formula transform, Formula variable, Formula moved) =>
         $"the factor {factor} changes {variable} into {moved} in {transform}";
     public static string LaplaceTimes(Formula time, int count, Formula result) =>
-        $"{(count == 1 ? $"the factor {time} is a derivative with the sign changed" : $"the factor {time}**{count} means {count} derivatives, each with the sign changed")}: {result}";
+        $"{(count == 1 ? $"the factor {time} is a derivative with the sign changed" : $"the factor {time} ** {count} means {count} derivatives, each with the sign changed")}: {result}";
     public static string LaplaceDivided(Formula formula, Formula transform, Formula variable, Formula result) =>
         $"dividing by the time means the integral of {transform} from {variable} to infinity, so the transform of {formula} is {result}";
     public static string OnePole(Formula variable, Formula pole, int order, Formula part) =>
@@ -247,17 +312,17 @@ internal static class Steps
     public static string TwoPoles(Formula variable, Formula first, Formula second, Formula part) =>
         $"the poles {variable} = {first} and {variable} = {second} give {part}";
     public static string InverseByDerivative(Formula formula, Formula derivative, Formula time) =>
-        $"the derivative of {formula} is {derivative}, and its inverse transform is -{time}*f({time})";
+        $"the derivative of {formula} is {derivative}, and its inverse transform is -{time} * f({time})";
 
     // Differential equations
     public static string TransformedEquation(Formula polynomial, string unknown, Formula variable, Formula right) =>
-        $"with {unknown} as the Laplace transform of the solution, the equation is {InProduct(polynomial)}*{unknown}({variable}) = {right}";
+        $"with {unknown} as the Laplace transform of the solution, the equation is {InProduct(polynomial)} * {unknown}({variable}) = {right}";
     public static string CharacteristicEquation(Formula polynomial, Formula symbol, IEnumerable<Formula> roots) =>
         $"the characteristic equation {polynomial} = 0 has the roots {string.Join(", ", roots.Select(root => $"{symbol} = {root}"))}";
-    public static string TryPowers(Formula time, Formula power) => $"this is Euler's equation, so look for solutions like {time}**{power}";
+    public static string TryPowers(Formula time, Formula power) => $"this is Euler's equation, so look for solutions like {time} ** {power}";
     public static string ParticularSolution(Formula solution) => $"one solution of the whole equation is {solution}";
     public static string Variation(IReadOnlyList<Formula> basis, IReadOnlyList<Formula> derivatives, Formula time) =>
-        $"look for {string.Join(" + ", basis.Select((function, i) => $"u{i + 1}({time})*{InProduct(function)}"))}, where {string.Join(", ", derivatives.Select((derivative, i) => $"u{i + 1}' = {derivative}"))}";
+        $"look for {string.Join(" + ", basis.Select((function, i) => $"u{i + 1}({time}) * {InProduct(function)}"))}, where {string.Join(", ", derivatives.Select((derivative, i) => $"u{i + 1}' = {derivative}"))}";
     public static string GeneralSolution(Formula solution) => $"all solutions are {solution}";
     public static string Constants(IEnumerable<Formula> constants, IEnumerable<Formula> values) =>
         $"the values at the start give {string.Join(", ", constants.Zip(values, (constant, value) => $"{constant} = {value}"))}";
@@ -273,8 +338,8 @@ internal static class Steps
 
     // Matrices
     public const string NoMorePivots = "a column has only zeros where a pivot is needed, so the determinant is 0";
-    public const string FirstUnknownMatrix = "let Y = X*B, so A*Y = C:";
-    public const string SecondUnknownMatrix = "now X*B = Y, which is the same as transpose(B)*transpose(X) = transpose(Y):";
+    public const string FirstUnknownMatrix = "let Y = X * B, so A * Y = C:";
+    public const string SecondUnknownMatrix = "now X * B = Y, which is the same as transpose(B) * transpose(X) = transpose(Y):";
 
     public static string SwapRows(int first, int second, string rows) => $"swap row {first + 1} and row {second + 1}: {rows}";
     public static string DivideRow(int row, Formula pivot, string rows) => $"divide row {row + 1} by {pivot}: {rows}";
@@ -282,17 +347,17 @@ internal static class Steps
         times is Number { Sign: < 0 }
             ? $"row {row + 1} plus {Times(Algebra.Negate(times))}row {pivotRow + 1}: {rows}"
             : $"row {row + 1} minus {Times(times)}row {pivotRow + 1}: {rows}";
-    private static string Times(Formula number) => number is Number { IsOne: true } ? "" : $"{InProduct(number)}*";
+    private static string Times(Formula number) => number is Number { IsOne: true } ? "" : $"{InProduct(number)} * ";
     public static string SmallDeterminant(Formula a, Formula b, Formula c, Formula d, Formula result) =>
-        $"{InProduct(a)}*{InProduct(d)} - {InProduct(b)}*{InProduct(c)} = {result}";
+        $"{InProduct(a)} * {InProduct(d)} - {InProduct(b)} * {InProduct(c)} = {result}";
     public static string DeterminantFromPivots(Formula result) =>
         $"the determinant is the product on the diagonal, with a changed sign for each swap: {result}";
     public static string ExpandDeterminant(Formula result) => $"expanding the determinant gives {result}";
     public static string WithDeterminant(Formula determinant) => $"the determinant is {determinant}, so there is one solution when this is not 0";
     public static string FewPivots(int pivots, int unknowns) => $"there are only {pivots} pivots for {unknowns} unknowns, so there are infinitely many solutions";
-    public static string CharacteristicPolynomial(Formula symbol, Formula polynomial) => $"the determinant of {symbol}*I - A is {polynomial}";
-    public static string EigenvectorSystem(Formula value, string rows) => $"for the eigenvalue {value}, solve (A - {InProduct(value)}*I)*v = 0: {rows}";
-    public static string EigenvaluesFor(IEnumerable<Formula> values) => $"the eigenvalues are {string.Join(", ", values)}, and e**A is a polynomial in A that fits e**x there";
+    public static string CharacteristicPolynomial(Formula symbol, Formula polynomial) => $"the determinant of {symbol} * I - A is {polynomial}";
+    public static string EigenvectorSystem(Formula value, string rows) => $"for the eigenvalue {value}, solve (A - {InProduct(value)} * I) * v = 0: {rows}";
+    public static string EigenvaluesFor(IEnumerable<Formula> values) => $"the eigenvalues are {string.Join(", ", values)}, and e ** A is a polynomial in A that fits e ** x there";
 
     // Systems that are not linear
     public static string Express(Formula equation, Formula unknown, Formula value) => $"from {equation} = 0 comes {unknown} = {value}, so put it in the other equations";
@@ -309,16 +374,16 @@ internal static class Steps
 
     // Special functions
     public static string Gamma(Formula argument, Formula factors, Formula last, Formula value) =>
-        $"gamma(x + 1) = x*gamma(x), so gamma({argument}) = {InProduct(factors)}*gamma({last}), and gamma({last}) = {value}";
+        $"gamma(x + 1) = x * gamma(x), so gamma({argument}) = {InProduct(factors)} * gamma({last}), and gamma({last}) = {value}";
     public static string Legendre(int degree, Formula polynomial) => $"P{degree} = {polynomial}";
 
     // The Z transform and recurrences
     public static string ZTransformOf(Formula sequence, Formula result) => $"the table gives {result} for {sequence}";
     public static string ZTransformTimes(Formula index, Formula variable, int count, Formula result) =>
-        $"{(count == 1 ? $"the factor {index} means a derivative" : $"the factor {index}**{count} means {count} derivatives, each")} multiplied by -{variable}: {result}";
+        $"{(count == 1 ? $"the factor {index} means a derivative" : $"the factor {index} ** {count} means {count} derivatives, each")} multiplied by -{variable}: {result}";
     public static string FirstValue(Formula index, int place, Formula value) => $"the formula is not good for {index} = {place}, where the value is {value}";
     public static string TransformedRecurrence(Formula polynomial, string unknown, Formula variable, Formula right) =>
-        $"with {unknown} as the Z transform of the solution, the recurrence is {InProduct(polynomial)}*{unknown}({variable}) = {right}";
+        $"with {unknown} as the Z transform of the solution, the recurrence is {InProduct(polynomial)} * {unknown}({variable}) = {right}";
 
     // Fourier
     public static string Symmetry(Formula symbol, bool isEven) => isEven
@@ -347,7 +412,7 @@ internal static class Steps
     public static string NewIntegral(Formula unknown, Formula inner, Formula changed) =>
         $"let {unknown} = {inner}: the integral of {changed} d{unknown}";
     public static string ByParts(Formula u, Formula v, Formula next, Formula symbol) =>
-        $"by parts, with u = {u} and v = {v}: u*v minus the integral of {next} d{symbol}";
+        $"by parts, with u = {u} and v = {v}: u * v minus the integral of {next} d{symbol}";
     public static string PartialFractions(Formula formula, Formula pieces) => $"partial fractions: {formula} = {pieces}";
     public static string Jumps(Formula value) => $"arctan jumps between the ends, which adds {value}";
     public static string Newton(Formula antiderivative, Formula symbol, Formula from, Formula to, Formula top, Formula bottom, Formula result) =>
@@ -367,9 +432,9 @@ internal static class Steps
     public static string CommonUnknown(Formula symbol, Formula rest) => $"{symbol} is a common factor, so {symbol} = 0 or {rest} = 0";
     public static string Solution(Formula symbol, Formula solution) => $"{symbol} = {solution}";
     public static string Discriminant(Formula a, Formula b, Formula c, Formula value) =>
-        $"the discriminant is {InPower(b)}**2 - 4*{InProduct(a)}*{InProduct(c)} = {value}";
+        $"the discriminant is {InPower(b)} ** 2 - 4 * {InProduct(a)} * {InProduct(c)} = {value}";
     public static string QuadraticSolution(Formula symbol, Formula minusB, Formula root, Formula twoA, string sign, Formula solution) =>
-        $"{symbol} = ({minusB} {sign} {InProduct(root)})/{InPower(twoA)} = {solution}";
+        $"{symbol} = ({minusB} {sign} {InProduct(root)}) / {InPower(twoA)} = {solution}";
     public static string RationalRoot(Formula symbol, Formula root) => $"{symbol} = {root} is a solution, so divide with Horner's scheme:";
     public static string Remains(Formula rest) => $"what remains is {rest} = 0";
     public static string NoRealSolutions(Formula formula) => $"{formula} = 0 has no real solutions";

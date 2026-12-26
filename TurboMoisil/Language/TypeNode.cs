@@ -22,3 +22,8 @@ public sealed record GenericType(string Name, IReadOnlyList<TypeNode> Arguments,
 {
     public override string ToString() => $"{Name}<{string.Join(", ", Arguments)}>";
 }
+
+public sealed record ClassTypeNode(string Name, int Line, int Column) : TypeNode(Line, Column)
+{
+    public override string ToString() => Name;
+}

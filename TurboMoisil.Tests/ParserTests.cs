@@ -64,6 +64,12 @@ public class ParserTests
     [InlineData("function f(): void { }", Messages.NestedFunction)]
     [InlineData("x = a and b;", "Use && instead of and")]
     [InlineData("x = 1", "Expected ';', but found '}'")]
+    [InlineData("print(7 // 2);\n", Messages.CommentInsteadOfDivision)]
+    [InlineData("x = 7 // 2;\n", Messages.CommentInsteadOfDivision)]
+    [InlineData("if (x // 2 == 1) {\n }", Messages.CommentInsteadOfDivision)]
+    [InlineData("x = [7 // 2, 1];\n", Messages.CommentInsteadOfDivision)]
+    [InlineData("x = 1 // the value\n", "Expected ';', but found '}'")]
+    [InlineData("x = 1\n // y = 2;\n", "Expected ';', but found '}'")]
     [InlineData("var c;", "var needs a value: write var c = ..., or use a type, for example int c;")]
     public void Explains_errors_in_statements(string statements, string expected) =>
         Assert.Equal(expected, Assert.Throws<LanguageException>(() => Parser.Parse(Moi.InMain(statements))).Message);

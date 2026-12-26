@@ -19,7 +19,7 @@ public class AlgorithmTests
     [InlineData("totient(36)", "12")]
     [InlineData("chineseRemainder([2, 3, 2], [3, 5, 7])", "23")]
     [InlineData("chineseRemainder([1, 2], [4, 6])", "null")]
-    [InlineData("gauss([[2, 1], [1, 3]], [3, 5])", "[4/5, 7/5]")]
+    [InlineData("gauss([[2, 1], [1, 3]], [3, 5])", "[0.8, 1.4]")]
     [InlineData("gauss([[1, 1], [2, 2]], [3, 5])", "null")]
     [InlineData("binomial(10, 3)", "120")]
     [InlineData("countPartitions(100)", "190569292")]

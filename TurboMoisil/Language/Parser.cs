@@ -21,6 +21,7 @@ public sealed class Parser
         [TokenType.LessEqual] = ComparisonPrecedence,
         [TokenType.Greater] = ComparisonPrecedence,
         [TokenType.GreaterEqual] = ComparisonPrecedence,
+        [TokenType.In] = ComparisonPrecedence,
         [TokenType.Pipe] = 4,
         [TokenType.Caret] = 5,
         [TokenType.Ampersand] = 6,
@@ -37,21 +38,35 @@ public sealed class Parser
 
     private readonly List<Token> _tokens;
     private int _position;
+    private bool _isInClass;
     private int _loopDepth;
+    private int _searchDepth;
+    private int _searchAllDepth;
 
-    private Parser(IEnumerable<Token> tokens) => _tokens = [.. tokens];
+    // The names after class, found before parsing, so that a class can be used before it is declared
+    private readonly HashSet<string> _classes;
+
+    private Parser(IEnumerable<Token> tokens)
+    {
+        _tokens = [.. tokens];
+        _classes = [.. _tokens.Zip(_tokens.Skip(1))
+            .Where(pair => pair is { First.Type: TokenType.Class, Second.Type: TokenType.Identifier })
+            .Select(pair => pair.Second.Text)];
+    }
 
     public static ProgramNode Parse(string source) => new Parser(Lexer.Tokenize(source)).ParseProgram();
 
-    // ---------- Functions ----------
+    // ---------- Functions and classes ----------
 
     private ProgramNode ParseProgram()
     {
+        var classes = new List<ClassNode>();
         var functions = new List<FunctionNode>();
         while (Current.Type != TokenType.EndOfFile)
         {
-            if (Current.Type != TokenType.Function) throw ErrorHere(Messages.OnlyFunctionsAllowed);
-            functions.Add(ParseFunction());
+            if (Current.Type == TokenType.Function) functions.Add(ParseFunction());
+            else if (IsClassStart) classes.Add(ParseClass());
+            else throw ErrorHere(Current.Type == TokenType.Class ? Messages.OpenOrFinal : Messages.OnlyFunctionsAllowed);
         }
 
         var main = functions.Find(function => function.Name == "main") ?? throw ErrorHere(Messages.MissingMain);
@@ -59,12 +74,59 @@ public sealed class Parser
         {
             throw new LanguageException(Messages.InvalidMain, main.Line, main.Column);
         }
-        return new ProgramNode(functions);
+        return new ProgramNode(classes, functions);
+    }
+
+    // Like main, they cannot be in a class. They also cannot be declared again.
+    private static bool IsOnlyOutsideClasses(Token token) => token is { Type: TokenType.Identifier, Text: "help" or "readDocs" };
+
+    // open and final are not reserved, so a variable can still be called open
+    private bool IsClassStart => Current is { Type: TokenType.Identifier, Text: "open" or "final" } && Next.Type == TokenType.Class;
+
+    // open class Student { string name; int mark; }
+    private ClassNode ParseClass()
+    {
+        var start = Advance();
+        Advance(); // class
+        if (IsGenericName(Current) || IsTypeWord(Current) || IsTypeName(Current.Type)) throw ErrorHere(Messages.ReservedClassName(Current.Text));
+        var name = ExpectName();
+        Expect(TokenType.LeftBrace, "{");
+
+        _isInClass = true;
+        var fields = new List<ParameterNode>();
+        var functions = new List<FunctionNode>();
+        while (Current.Type != TokenType.RightBrace)
+        {
+            if (Current.Type == TokenType.Function)
+            {
+                if (Next is { Type: TokenType.Identifier, Text: "main" }) throw ErrorHere(Messages.MainOutsideClass);
+                if (IsOnlyOutsideClasses(Next)) throw ErrorHere(Messages.OutsideClass(Next.Text));
+                functions.Add(ParseFunction());
+            }
+            else
+            {
+                fields.Add(ParseField(name.Text));
+            }
+        }
+        Advance();
+        _isInClass = false;
+        return new ClassNode(name.Text, start.Text == "open", fields, functions, name.Line, name.Column);
+    }
+
+    private ParameterNode ParseField(string type)
+    {
+        if (IsClassStart || Current.Type == TokenType.Class) throw ErrorHere(Messages.NestedClass);
+        if (!IsType(Current) && Current.Type != TokenType.Void) throw ErrorHere(Messages.OnlyMembersAllowed(Describe(Current)));
+        var field = ParseParameter();
+        if (Current.Type == TokenType.Equal) throw ErrorHere(Messages.FieldHasNoValue(field.Name, type));
+        Expect(TokenType.Semicolon, ";");
+        return field;
     }
 
     private FunctionNode ParseFunction()
     {
         var start = Advance();
+        if (IsOnlyOutsideClasses(Current)) throw ErrorHere(Messages.BelongsToLanguage(Current.Text));
         var name = ExpectName();
         Expect(TokenType.LeftParen, "(");
         var parameters = ParseItemsUntil(TokenType.RightParen, ")", ParseParameter);
@@ -95,11 +157,12 @@ public sealed class Parser
     private TypeNode ParseType()
     {
         if (Current.Type == TokenType.Void) throw ErrorHere(Messages.VoidIsOnlyAResult);
-        if (!IsTypeName(Current.Type) && !IsGenericName(Current) && !IsTypeWord(Current)) throw ErrorHere(Messages.ExpectedType(Describe(Current)));
+        if (!IsType(Current)) throw ErrorHere(Messages.ExpectedType(Describe(Current)));
 
         var token = Advance();
         TypeNode type = IsGenericName(token)
             ? ParseGenericType(token)
+            : IsClassName(token) ? new ClassTypeNode(token.Text, token.Line, token.Column)
             : new NamedType(token.Text, token.Line, token.Column);
         while (true)
         {
@@ -153,6 +216,10 @@ public sealed class Parser
     private static bool IsGenericName(Token token) =>
         token.Type == TokenType.Identifier && GenericTypes.Contains(token.Text);
 
+    private bool IsType(Token token) => IsTypeName(token.Type) || IsGenericName(token) || IsTypeWord(token) || IsClassName(token);
+
+    private bool IsClassName(Token token) => token.Type == TokenType.Identifier && _classes.Contains(token.Text);
+
     private static bool IsTypeWord(Token token) => token is { Type: TokenType.Identifier, Text: "trie" or "matrix" };
 
     private static bool IsTypeName(TokenType type) => type is
@@ -184,6 +251,8 @@ public sealed class Parser
 
     private Stmt ParseStatement()
     {
+        if (IsClassStart) throw ErrorHere(Messages.NestedClass);
+        if (IsSearchStart) return ParseSearch();
         switch (Current.Type)
         {
             case TokenType.If: return ParseIf();
@@ -191,16 +260,56 @@ public sealed class Parser
             case TokenType.For: return ParseFor();
             case TokenType.Switch: return ParseSwitch();
             case TokenType.Function: throw ErrorHere(Messages.NestedFunction);
+            case TokenType.Class: throw ErrorHere(Messages.NestedClass);
         }
 
         var statement = Current.Type switch
         {
+            TokenType.Do => ParseDoWhile(),
             TokenType.Return => ParseReturn(),
             TokenType.Break or TokenType.Continue => ParseBreakOrContinue(),
+            TokenType.Identifier when Next.Type == TokenType.Semicolon && Current.Text is "success" or "failure" => ParseSuccessOrFailure(),
             _ => ParseSimpleStatement()
         };
         Expect(TokenType.Semicolon, ";");
         return statement;
+    }
+
+    // search, all, success and failure are not reserved, so a variable can still be called success
+    private bool IsSearchStart => Current is { Type: TokenType.Identifier, Text: "search" }
+        && (Next.Type == TokenType.LeftBrace || (Next is { Type: TokenType.Identifier, Text: "all" } && _tokens[_position + 2].Type == TokenType.LeftBrace));
+
+    // search { ... } else { ... }, or search all { ... } else { ... }
+    private SearchStmt ParseSearch()
+    {
+        var start = Advance();
+        var isAll = Current.Type != TokenType.LeftBrace;
+        if (isAll) Advance();
+
+        // break and continue cannot leave the search
+        var loopDepth = _loopDepth;
+        _loopDepth = 0;
+        _searchDepth++;
+        if (isAll) _searchAllDepth++;
+        var body = ParseBlock();
+        if (isAll) _searchAllDepth--;
+        _searchDepth--;
+        _loopDepth = loopDepth;
+
+        BlockStmt? otherwise = null;
+        if (Current.Type == TokenType.Else)
+        {
+            Advance();
+            otherwise = ParseBlock();
+        }
+        return new SearchStmt(isAll, body, otherwise, start.Line, start.Column);
+    }
+
+    private Stmt ParseSuccessOrFailure()
+    {
+        if (Current.Text == "success" && _searchDepth == 0) throw ErrorHere(Messages.SuccessOutsideSearch);
+        var token = Advance();
+        return token.Text == "success" ? new SuccessStmt(token.Line, token.Column) : new FailureStmt(token.Line, token.Column);
     }
 
     private IfStmt ParseIf()
@@ -222,6 +331,16 @@ public sealed class Parser
     {
         var start = Advance();
         return new WhileStmt(ParseCondition(), ParseLoopBody(), start.Line, start.Column);
+    }
+
+    // do { ... } while (condition); where the semicolon is read by the caller
+    private DoWhileStmt ParseDoWhile()
+    {
+        var start = Advance();
+        var body = ParseLoopBody();
+        if (Current.Type != TokenType.While) throw ErrorHere(Messages.DoNeedsWhile);
+        Advance();
+        return new DoWhileStmt(body, ParseCondition(), start.Line, start.Column);
     }
 
     private Expr ParseCondition()
@@ -297,6 +416,7 @@ public sealed class Parser
 
     private ReturnStmt ParseReturn()
     {
+        if (_searchAllDepth > 0) throw ErrorHere(Messages.ReturnInSearchAll);
         var start = Advance();
         var value = Current.Type == TokenType.Semicolon ? null : ParseExpression();
         return new ReturnStmt(value, start.Line, start.Column);
@@ -322,8 +442,8 @@ public sealed class Parser
         // A statement cannot start with stack < ... or stack name in any other way
         var isGeneric = IsGenericName(Current) && Next.Type is TokenType.Less or TokenType.Identifier;
 
-        // Nor with trie name, matrix name, trie? or trie[], while trie[0] = 1 changes a variable
-        var isTypeWord = IsTypeWord(Current) && (Next.Type is TokenType.Identifier or TokenType.Question
+        // Nor with Student name, trie name, matrix name, trie? or trie[], while trie[0] = 1 changes a variable
+        var isTypeWord = (IsTypeWord(Current) || IsClassName(Current)) && (Next.Type is TokenType.Identifier or TokenType.Question
             || (Next.Type == TokenType.LeftBracket && _tokens[_position + 2].Type == TokenType.RightBracket));
         if (isDeclaration || isGeneric || isTypeWord || Current.Type == TokenType.Void) return ParseTypedVariable();
 
@@ -378,7 +498,7 @@ public sealed class Parser
     }
 
     private static Expr RequireTarget(Expr target, Token start) =>
-        target is NameExpr or IndexExpr
+        target is NameExpr or IndexExpr or FieldExpr
             ? target
             : throw new LanguageException(Messages.InvalidTarget, start.Line, start.Column);
 
@@ -395,7 +515,7 @@ public sealed class Parser
             return new AssignStmt(target, op, ParseExpression(), start.Line, start.Column);
         }
 
-        if (target is CallExpr) return new ExpressionStmt(target, start.Line, start.Column);
+        if (target is CallExpr or MethodCallExpr or HelpExpr) return new ExpressionStmt(target, start.Line, start.Column);
 
         // Not an ending we know: let the caller report the missing semicolon or parenthesis
         if (Current.Type is not (TokenType.Semicolon or TokenType.RightParen))
@@ -480,18 +600,38 @@ public sealed class Parser
         return new BinaryExpr(left, op, ParseUnary());
     }
 
-    // Indexing can repeat: m[0][1]
+    // Indexing, fields and calls can repeat: m[0][1], students[0].name, account.owner().name
     private Expr ParsePostfix()
     {
         var target = ParsePrimary();
-        while (Current.Type == TokenType.LeftBracket)
+        while (true)
         {
-            var bracket = Advance();
-            var index = ParseExpression();
-            Expect(TokenType.RightBracket, "]");
-            target = new IndexExpr(target, index, bracket.Line, bracket.Column);
+            if (Current.Type == TokenType.LeftBracket)
+            {
+                var bracket = Advance();
+                var index = ParseExpression();
+                Expect(TokenType.RightBracket, "]");
+                target = new IndexExpr(target, index, bracket.Line, bracket.Column);
+            }
+            else if (Current.Type == TokenType.Dot)
+            {
+                if (target is NameExpr { Name: "this" }) throw ErrorHere(Messages.NoThis);
+                Advance();
+                target = ParseMember(target);
+            }
+            else
+            {
+                return target;
+            }
         }
-        return target;
+    }
+
+    private Expr ParseMember(Expr target)
+    {
+        var name = ExpectName();
+        if (Current.Type != TokenType.LeftParen) return new FieldExpr(target, name.Text, name.Line, name.Column);
+        var call = ParseCall(name);
+        return new MethodCallExpr(target, call.Function, call.Arguments, call.Line, call.Column);
     }
 
     private static IntegerExpr ParseInteger(string text, Token token) =>
@@ -537,6 +677,9 @@ public sealed class Parser
                 return new NullExpr(token.Line, token.Column);
 
             case TokenType.Identifier:
+                if (token.Text == "new" && IsClassName(Next)) throw ErrorHere(Messages.NoNew(Next.Text));
+                if (_isInClass && Next.Type == TokenType.LeftParen && IsOnlyOutsideClasses(token)) throw ErrorHere(Messages.OutsideClass(token.Text));
+                if (token.Text == "help" && Next.Type == TokenType.LeftParen) return ParseHelp();
                 Advance();
                 return Current.Type == TokenType.LeftParen
                     ? ParseCall(token)
@@ -562,11 +705,67 @@ public sealed class Parser
 
             case TokenType.LeftBracket:
                 Advance();
-                return new ListExpr(ParseItemsUntil(TokenType.RightBracket, "]", ParseExpression), token.Line, token.Column);
+                return ParseList(token);
 
             default:
                 throw ErrorHere(IncrementHint() ?? Messages.ExpectedExpression(Describe(token)));
         }
+    }
+
+    // help(gcd). Types like int are functions too, and any other word is explained as an unknown function.
+    private HelpExpr ParseHelp()
+    {
+        Advance();
+        Expect(TokenType.LeftParen, "(");
+        var name = Current;
+        var isWord = name.Type is not (TokenType.StringLiteral or TokenType.EndOfFile) && (char.IsLetter(name.Text[0]) || name.Text[0] == '_');
+        if (!isWord || Next.Type != TokenType.RightParen) throw ErrorHere(Messages.HelpNeedsName);
+        Advance();
+        Advance(); // )
+        return new HelpExpr(name.Text, name.Line, name.Column);
+    }
+
+    // [1, 2, 3] or [x ** 2 for (x in v) if (x > 0)]
+    private Expr ParseList(Token start)
+    {
+        var items = new List<Expr>();
+        if (Current.Type != TokenType.RightBracket)
+        {
+            items.Add(ParseExpression());
+            while (Current.Type == TokenType.Comma)
+            {
+                Advance();
+                items.Add(ParseExpression());
+            }
+        }
+        if (Current.Type == TokenType.If) throw ErrorHere(Messages.IfAfterFor);
+        if (Current.Type == TokenType.For && items.Count > 0)
+        {
+            return items.Count == 1 ? ParseListRule(items[0], start) : throw ErrorHere(Messages.OneValueBeforeFor);
+        }
+        Expect(TokenType.RightBracket, "]");
+        return new ListExpr(items, start.Line, start.Column);
+    }
+
+    private ListRuleExpr ParseListRule(Expr value, Token start)
+    {
+        Advance(); // for
+        Expect(TokenType.LeftParen, "(");
+        if (Current.Type != TokenType.Identifier || Next.Type != TokenType.In) throw ErrorHere(Messages.ForInList);
+        var name = Advance().Text;
+        Advance(); // in
+        var source = ParseExpression();
+        Expect(TokenType.RightParen, ")");
+
+        Expr? condition = null;
+        if (Current.Type == TokenType.If)
+        {
+            Advance();
+            condition = ParseCondition();
+        }
+        if (Current.Type == TokenType.For) throw ErrorHere(Messages.OneFor);
+        Expect(TokenType.RightBracket, "]");
+        return new ListRuleExpr(value, name, source, condition, start.Line, start.Column);
     }
 
     private CallExpr ParseCall(Token function)
@@ -627,10 +826,23 @@ public sealed class Parser
             return;
         }
 
-        // Habits from other languages: if (a = b), 10 div 3, a and b
+        // Habits from other languages: 7 // 2, if (a = b), 10 div 3, a and b
+        if (Current.CommentBefore is { } comment && LooksLikeDivision(comment.Text))
+        {
+            throw new LanguageException(Messages.CommentInsteadOfDivision, comment.Line, comment.Column);
+        }
         if (type == TokenType.RightParen && Current.Type == TokenType.Equal) throw ErrorHere(Messages.UseEqualEqual);
         var hint = Current is { Type: TokenType.Identifier, Text: var word } ? Messages.HintForWord(word) : null;
         throw ErrorHere(hint ?? Messages.Expected(text, Describe(Current)));
+    }
+
+    // In print(7 // 2); the comment is " 2);", which starts like a value and ends like a line of code
+    private static bool LooksLikeDivision(string comment)
+    {
+        var text = comment.Trim();
+        if (text.Length < 2) return false;
+        var startsLikeValue = char.IsLetterOrDigit(text[0]) || text[0] is '(' or '-' or '_';
+        return startsLikeValue && text[^1] is (';' or ')' or '{' or ',' or ']');
     }
 
     private Token ExpectName() =>

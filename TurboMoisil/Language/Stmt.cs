@@ -12,7 +12,7 @@ public sealed record VariableStmt(TypeNode? Type, string Name, Expr? Value, int 
     /// <summary>For symbol y(t) it is t, and for other declarations it is null.</summary>
     public NameExpr? Argument { get; init; }
 }
-/// <summary>The target is a name or an indexed element.</summary>
+/// <summary>The target is a name, an indexed element or a field.</summary>
 public sealed record AssignStmt(Expr Target, Token Operator, Expr Value, int Line, int Column) : Stmt(Line, Column);
 public sealed record SwapStmt(Expr Left, Expr Right, int Line, int Column) : Stmt(Line, Column);
 public sealed record ExpressionStmt(Expr Expression, int Line, int Column) : Stmt(Line, Column);
@@ -23,8 +23,17 @@ public sealed record IfStmt(Expr Condition, BlockStmt Then, Stmt? Else, int Line
 public sealed record SwitchStmt(Expr Value, IReadOnlyList<CaseNode> Cases, BlockStmt? Default, int Line, int Column) : Stmt(Line, Column);
 public sealed record CaseNode(IReadOnlyList<Expr> Values, BlockStmt Body, int Line, int Column);
 
+// Nondeterministic algorithms
+/// <summary>Looks for choices that lead to success. With all, it goes through every solution.</summary>
+public sealed record SearchStmt(bool IsAll, BlockStmt Body, BlockStmt? Else, int Line, int Column) : Stmt(Line, Column);
+public sealed record SuccessStmt(int Line, int Column) : Stmt(Line, Column);
+public sealed record FailureStmt(int Line, int Column) : Stmt(Line, Column);
+
 // Loops
 public sealed record WhileStmt(Expr Condition, BlockStmt Body, int Line, int Column) : Stmt(Line, Column);
+
+/// <summary>The test comes after the body, so the body runs at least once.</summary>
+public sealed record DoWhileStmt(BlockStmt Body, Expr Condition, int Line, int Column) : Stmt(Line, Column);
 public sealed record ForStmt(Stmt Initializer, Expr Condition, Stmt Step, BlockStmt Body, int Line, int Column) : Stmt(Line, Column);
 public sealed record ForEachStmt(string Name, Expr Source, BlockStmt Body, int Line, int Column) : Stmt(Line, Column);
 

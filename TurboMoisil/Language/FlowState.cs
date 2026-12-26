@@ -8,6 +8,9 @@ public sealed class Variable(string name, MoiType type)
     public string Name { get; } = name;
     public MoiType Type { get; } = type;
 
+    /// <summary>A field can be changed by any function of the class, so a null check on it proves nothing later.</summary>
+    public bool IsField { get; init; }
+
     /// <summary>For symbol y(t) it is t, and for other variables it is null.</summary>
     public string? Argument { get; init; }
 }
@@ -27,10 +30,10 @@ public sealed record FlowState(ImmutableHashSet<Variable> Assigned, ImmutableHas
     public FlowState Assign(Variable variable, bool notNull) => this with
     {
         Assigned = Assigned.Add(variable),
-        NotNull = notNull ? NotNull.Add(variable) : NotNull.Remove(variable)
+        NotNull = notNull && !variable.IsField ? NotNull.Add(variable) : NotNull.Remove(variable)
     };
 
-    public FlowState WithNotNull(Variable variable) => this with { NotNull = NotNull.Add(variable) };
+    public FlowState WithNotNull(Variable variable) => variable.IsField ? this : this with { NotNull = NotNull.Add(variable) };
 
     /// <summary>Drops the null checks of variables that a loop changes.</summary>
     public FlowState ForgetNullChecks(IReadOnlySet<string> names) => this with

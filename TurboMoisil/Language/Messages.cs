@@ -5,7 +5,10 @@ namespace TurboMoisil.Language;
 /// <summary>All messages shown to the user, kept together so they can be translated later.</summary>
 public static class Messages
 {
-    public const string UseDivisionFunctions = "Use div() for a fraction or intdiv() for an integer quotient";
+    public const string UseDivisionFunctions =
+        "There is no operator /: write div(7, 2) for the exact quotient 3.5, or intdiv(7, 2) for the integer quotient 3";
+    public const string CommentInsteadOfDivision =
+        "// starts a comment, so the rest of this line is ignored. If you want the integer quotient, write intdiv(7, 2)";
     public const string UseBangEqual = "Use != instead of <>";
     public const string UseLineComments = "Block comments are not supported, use // instead";
     public const string UnterminatedString = "The string is missing its closing quote";
@@ -19,17 +22,44 @@ public static class Messages
     public const string UsePlusEqual = "Use += 1 instead of ++";
     public const string UseMinusEqual = "Use -= 1 instead of --";
     public const string ExpressionHasNoEffect = "This expression has no effect, only calls can stand alone";
-    public const string InvalidTarget = "Only variables and list elements can be changed";
+    public const string InvalidTarget = "Only variables, list elements and fields can be changed";
     public const string ForNeedsAllParts = "A for loop needs all three parts, use while (true) for an endless loop";
     public const string ForStepDeclaresVariable = "The last part of a for loop cannot declare a variable";
+    public const string OneFor = "A list can have only one for: put a list inside another, or write a loop";
+    public const string ForInList = "Inside a list, for has only this form: for (x in v)";
+    public const string IfAfterFor = "Inside a list, if comes last: [x for (x in v) if (x > 0)]";
+    public const string OneValueBeforeFor = "Only one value can come before for: [x ** 2 for (x in v)]";
     public const string EmptySwitch = "A switch needs at least one case before default";
     public const string DefaultMustBeLast = "default must be the last part of a switch";
     public const string VoidIsOnlyAResult = "void can only be the result type of a function";
     public const string NestedFunction = "Functions cannot be declared inside other functions";
-    public const string OnlyFunctionsAllowed = "Only functions can appear here, put other code inside function main(): void { ... }";
-    public const string MissingMain = "The program needs a main function: function main(): void { ... }";
+    public const string OnlyFunctionsAllowed = "Only functions and classes can appear here, put other code inside function main(): void { ... }";
+    public const string MissingMain = "Every program must have a main function, and you have to write it, outside any class: function main(): void { ... }";
     public const string InvalidMain = "main takes no parameters and returns void: function main(): void { ... }";
 
+    public const string MainOutsideClass = "main cannot be in a class, neither open nor final: write it outside, as function main(): void { ... }";
+    public const string ReadDocsAlone = "readDocs takes no arguments: readDocs()";
+    public const string HelpNeedsName = "help needs the name of one function, without quotes: help(gcd)";
+    public const string OpenOrFinal = "Write open class, where everyone can use the fields, or final class, where only its functions can";
+    public const string NestedClass = "Classes can only be declared outside functions and other classes";
+    public const string NoThis = "Use the fields and the functions of the class directly by name, without this";
+    public static string OutsideClass(string function) => $"{function} cannot be in a class, neither open nor final: write it outside, for example in main";
+    public static string BelongsToLanguage(string function) => $"{function} belongs to the language, so it cannot be declared again";
+    public static string DocumentationOpened(string address) => $"The documentation is open in the browser: {address}";
+    public static string NoConnection(string address) => $"readDocs needs an Internet connection. The documentation is at {address}";
+    public static string NoDocumentation(string address) => $"The documentation was not found at {address}";
+    public static string NoBrowser(string address) => $"The browser could not be opened. The documentation is at {address}";
+    public static string NoNew(string name) => $"Write {name}(...), without new";
+    public static string ReservedClassName(string name) => $"{name} is already a type, so choose another name for the class";
+    public static string OnlyMembersAllowed(string found) => $"Expected a field, a function or '}}', but found {found}";
+    public static string FieldHasNoValue(string field, string type) => $"{field} gets its value when the object is created: {type}(...)";
+    public const string SuccessOutsideSearch = "success can only be used directly inside search { ... }";
+    public const string FailureOutsideSearch = "failure can only be used inside search { ... }, or in a function called from it";
+    public const string ChooseOutsideSearch = "choose can only be used inside search { ... }, or in a function called from it";
+    public const string ReturnInSearchAll = "return would stop search all before the last solution: use search, or return after it";
+    public const string NoReadingInSearch = "Read the data before search, because its branches start again and again";
+    public const string ChoicesChanged =
+        "What the previous solution changed has led to other choices: declare inside search all what each solution builds";
     public static string OutsideLoop(string keyword) => $"{keyword} can only be used inside a loop";
     public static string VarNeedsValue(string name) =>
         $"var needs a value: write var {name} = ..., or use a type, for example int {name};";
@@ -59,6 +89,7 @@ public static class Messages
     // Type errors
     public const string UseConcat = "Use concat() to join text with other values";
     public const string UseEquals = "Use equals() to compare lists, bitsets and other collections";
+    public const string UseEqualsForObjects = "Use equals() to compare the fields of two objects";
     public const string UseCardinality = "A bitset has no length, use cardinality() to count the bits that are set";
     public const string CannotSwapInMap = "swap does not work on the values of a map, because a key may be missing";
     public const string NoBoolList =
@@ -89,7 +120,29 @@ public static class Messages
         $"Expected {expected}, but there is no variable i here, so i is the imaginary unit";
     public const string UseSmallI = "The imaginary unit is i, and numbers can be written like 2i";
     public static string UnknownName(string name) => $"Unknown variable {name}";
-    public static string UnknownFunction(string name) => $"Unknown function {name}";
+    public static string DuplicateClass(string name) => $"There is already a class named {name}";
+    public static string DuplicateMember(string type, string name) => $"{type} already has a field or a function named {name}";
+    public static string NeverCreated(string type, string field) =>
+        $"No {type} could ever be created, because {field} needs another one first: let it be null, with ? after its type";
+    public static string NoSuchField(string type, string name) => $"{type} has no field named {name}";
+    public static string NoSuchFunction(string type, string name) => $"{type} has no function named {name}";
+    public static string FieldIsFunction(string name) => $"{name} is a function, so write {name}(...)";
+    public static string FunctionIsField(string name) => $"{name} is a field, so write it without parentheses";
+    public static string HiddenField(string type, string name) => $"{name} is hidden: {type} is a final class, so only its functions can use its fields";
+    public const string FieldNameInQuotes = "Write the name of the field between quotes, for example sortBy(students, \"mark\")";
+    public static string SortByNeedsObjects(MoiType type) => type is OptionalType
+        ? "sortBy needs a list of objects where none can be null"
+        : $"sortBy needs a list of objects, but the elements are {type}: use sort(...)";
+    public static string NoFields(MoiType type) => $"Only objects of a class have fields, but this is {type}";
+    public static string NoFunctions(MoiType type) => $"Only objects of a class have functions, but this is {type}";
+    public static string WriteAsFunction(string name) => $"{name} is not part of the value: write {name}(...), with the value between parentheses";
+    public static string FieldMayBeNull(string name) => $"{name} may be null: put it in a variable and check that one with != null, or use ??";
+    public static string UnknownFunction(string name, IReadOnlyList<string> similar) => similar switch
+    {
+        [] => $"Unknown function {name}",
+        [var only] => $"Unknown function {name}. Did you mean {only}?",
+        _ => $"Unknown function {name}. Did you mean {string.Join(", ", similar.SkipLast(1))} or {similar[^1]}?"
+    };
     public static string UsedBeforeValue(string name) => $"{name} is used before it has a value";
     public static string DuplicateVariable(string name) => $"There is already a variable named {name}";
     public static string DuplicateFunction(string name) => $"There is already a function named {name}";
@@ -118,6 +171,7 @@ public static class Messages
         $"A priority queue cannot order values of type {type}: use numbers, strings, or lists of them";
     public static string ExpectedKind(string kind, MoiType type) => $"Expected a {kind}, but this is {type}";
     public static string ExpectedCollection(MoiType type) => $"Expected a collection, but this is {type}";
+    public static string ExpectedCollectionOrObject(MoiType type) => $"Expected a collection or an object, but this is {type}";
     public static string ExpectedList(MoiType type) => $"Expected a list, but this is {type}";
     public static string ExpectedNumber(string function, MoiType type) => $"{function} needs a number, but this is {type}";
     public static string CannotConvert(MoiType from, string to) => $"{from} cannot be converted to {to}";
@@ -174,7 +228,7 @@ public static class Messages
         $"{formula} has no Taylor series at {symbol} = {point}, because it does not have all derivatives there";
     public static string NoLaurentSeries(string formula, string symbol, string point) =>
         $"I did not find a Laurent series of {formula} at {symbol} = {point}: the function jumps there, or has too many singularities nearby";
-    public static string LaurentAtInfinity(string symbol) => $"For a series at infinity, replace {symbol} with 1/{symbol} and use the point 0";
+    public static string LaurentAtInfinity(string symbol) => $"For a series at infinity, replace {symbol} with 1 / {symbol} and use the point 0";
     public static string PointDepends(string point, string symbol) => $"The point cannot depend on {symbol}, but it is {point}";
     public static string NeedsNewSymbol(string symbol) => $"The result needs another symbol, because {symbol} is already used in the function";
     public static string NoLaplace(string formula) => $"I did not find the Laplace transform of {formula}";
@@ -283,6 +337,37 @@ public static class Messages
         $"{symbol} cannot be {value}: the expression needs {condition}";
 
     // Errors found by algorithms
+    public static string TooManyDecimals(int max) => $"This number can be shown with at most {max} decimals";
+    public static string RandomBackwards(BigInteger from, BigInteger to) => $"There are no numbers from {from} to {to}: write the smaller one first";
+    public static string SearchTooWide(long max) => $"The search works between -{max} and {max}";
+    public const string DifferentUnknowns = "Write at least one unknown, and each of them only once";
+    public static string NotAnUnknown(string symbol) => $"{symbol} is in the formula, but it is not one of the unknowns";
+    public static string NoRealValues(string formula) => $"{formula} has no real value for the numbers that were tried";
+    public static string NotPermutation(int count) => $"A permutation of {count} elements has each of the numbers 0..{count - 1}, or 1..{count}, exactly once";
+    public static string NoSuchPermutation(BigInteger n, BigInteger rank) => $"There is no permutation of {n} elements at position {rank}: the positions are from 0 to {n}! - 1";
+    public static string NeedsPrime(BigInteger p) => $"The modulus must be a prime, not {p}";
+    public const string TooManyDivisors = "There are too many ways to combine these divisors";
+    public const string DoNeedsWhile = "do { ... } needs its test at the end: while (condition);";
+    public static string CannotSearchIn(MoiType type) => $"in works for a list, a set, a map, a trie or a string, not for {type}";
+    public const string AssertionFailed = "This assertion is false";
+    public static string AssertionFailedBecause(string message) => $"This assertion is false: {message}";
+    public static string NoSuchPlace(BigInteger position, int last) => last < 0 ? "The list is empty" : $"Position {position} is not between 0 and {last}";
+    public static string NeedsElements(string function) => $"{function} needs at least one element";
+    public static string ExpressionEnded(string expected) => $"The expression ended, but it still needs {expected}";
+    public static string UnexpectedInExpression(string found, int position, string expected) =>
+        $"The expression has \"{Shorten(found)}\" at position {position}, but it needs {expected} there";
+    public static string ExpressionPower(string exponent) => $"Here a power needs an integer exponent, not {exponent}";
+    public const string LogicExpression = "Write the expression with T and F, and with one of & | ^ between them, like T | F & F";
+    public static string TooManyValues(int max) => $"This works for at most {max} values";
+    public const string CoverTable = "The table needs rows of the same length, made only of 0 and 1";
+    public static string TriangleRow(int row, int count) => $"Row {row} of the triangle must have {row + 1} numbers, not {count}";
+    public const string DialNegativeCost = "Dial needs costs that are not negative: use bellmanFord";
+    public static string DialLargeCost(int max) => $"Dial needs costs of at most {max}: use dijkstra";
+    public static string EndOfInput(string expected) => $"The data ended, but the program needs {expected}";
+    public static string UnexpectedInput(int line, int column, string expected, string found) =>
+        $"The data has \"{Shorten(found)}\" at line {line}, column {column}, but the program needs {expected}";
+    public const string DecimalPoint = ". Decimals are written with a point, like 2.5";
+    private static string Shorten(string text) => text.Length <= 30 ? text : text[..30] + "...";
     public const string EmptyPattern = "The pattern cannot be empty";
     public const string EmptySeparator = "The separator cannot be empty";
     public static string InvalidTextRange(BigInteger from, BigInteger to, int length) =>
@@ -291,6 +376,8 @@ public static class Messages
     public static string NoSuchCharacter(BigInteger code) => $"There is no character with the code {code}";
     public static string TextTooLong(int max) => $"A string can have at most {max} characters";
     public static string InvalidBase(int max) => $"The base must be between 2 and {max}";
+    public static string UseFractionFromBase(string text) => $"\"{text}\" is not an integer: use fractionFromBase";
+    public static string PeriodTooLong(int max) => $"There are more than {max} digits after the point before they repeat or end";
     public static string NotInBase(string text, BigInteger numberBase) => $"\"{text}\" is not a number in base {numberBase}";
     public const string DijkstraNegativeCost = "Dijkstra needs costs that are not negative, use bellmanFord or floydWarshall";
     public const string NegativeCycle = "The graph has a cycle with negative cost, so there is no shortest path";
@@ -347,9 +434,11 @@ public static class Messages
     public const string CommandLine =
         """
         Turbo Moisil
-          moisil program.moi    runs a program
-          moisil --check        finds the errors of the program from the standard input, as JSON
-          moisil --functions    lists the built-in functions, as JSON
+          moisil program.moi            runs a program, with data from the keyboard
+          moisil program.moi data.in    runs a program, with data from a file
+          moisil --check                finds the errors of the program from the standard input, as JSON
+          moisil --functions            lists the built-in functions, as JSON
+          moisil --docs                 writes the documentation of the functions, as in docs/functions.md
         """;
 
     public static string AtPosition(int line, int column, string message) => $"Line {line}, column {column}: {message}";

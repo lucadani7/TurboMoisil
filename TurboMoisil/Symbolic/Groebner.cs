@@ -166,6 +166,7 @@ internal sealed class Groebner
             _basis[i] = Reduce(current, _basis.FindAll(other => other != current));
         }
         _basis.Sort((a, b) => Compare(a.Lead, b.Lead));
+        return;
 
         bool IsWaiting(Poly first, Poly second) => pairs.Exists(pair => pair.A == first && pair.B == second || pair.A == second && pair.B == first);
     }

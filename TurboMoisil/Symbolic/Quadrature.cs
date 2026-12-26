@@ -14,7 +14,7 @@ internal static class Quadrature
     {
         if (!Univariate.Depends(formula, symbol))
         {
-            var value = formula.HasSymbols ? double.NaN : Evaluator.ToRational(formula)?.ToDouble() ?? ApproximateConstant(formula);
+            var value = formula.HasSymbols ? double.NaN : ConstantValue(formula);
             return _ => value;
         }
         switch (formula)
@@ -33,19 +33,25 @@ internal static class Quadrature
                 return x => Math.Pow(@base(x), exponent(x));
             default:
                 var call = (FunctionCall)formula;
-                var argument = Compile(call.Argument, symbol);
-                return call.Name switch
-                {
-                    "ln" => x => Math.Log(argument(x)),
-                    "sin" => x => Math.Sin(argument(x)),
-                    "cos" => x => Math.Cos(argument(x)),
-                    "tan" => x => Math.Tan(argument(x)),
-                    "arcsin" => x => Math.Asin(argument(x)),
-                    "arccos" => x => Math.Acos(argument(x)),
-                    _ => x => Math.Atan(argument(x))
-                };
+                var (function, argument) = (FunctionNamed(call.Name), Compile(call.Argument, symbol));
+                return x => function(argument(x));
         }
     }
+
+    /// <summary>The value of a formula without symbols, or NaN if it is not real.</summary>
+    public static double ConstantValue(Formula formula) => Evaluator.ToRational(formula)?.ToDouble() ?? ApproximateConstant(formula);
+
+    /// <summary>The function on doubles with a name from the language.</summary>
+    public static Func<double, double> FunctionNamed(string name) => name switch
+    {
+        "ln" => Math.Log,
+        "sin" => Math.Sin,
+        "cos" => Math.Cos,
+        "tan" => Math.Tan,
+        "arcsin" => Math.Asin,
+        "arccos" => Math.Acos,
+        _ => Math.Atan
+    };
 
     // 0 in a form that cannot be recognized, or a number that is not real
     private static double ApproximateConstant(Formula formula)

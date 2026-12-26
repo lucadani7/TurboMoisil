@@ -291,6 +291,43 @@ public static class Arithmetic
 
     // ---------- Functions ----------
 
+    /// <summary>The distance from 0. For a formula with symbols it is sqrt(x ** 2).</summary>
+    public static object Absolute(object value) => value switch
+    {
+        BigInteger n => BigInteger.Abs(n),
+        Rational r => r.Numerator.Sign < 0 ? -r : r,
+        double d => Math.Abs(d),
+        Complex c => RequireFinite(Complex.Abs(c)),
+        _ => ((Expression)value).Absolute()
+    };
+
+    /// <summary>floor goes down, ceil goes up, and round goes to the nearest integer, where a half goes away from 0.</summary>
+    public static BigInteger ToInteger(string function, object value)
+    {
+        if (value is Expression formula) return formula.ToInteger(function);
+        var number = ToRational(value);
+        return function switch
+        {
+            "floor" => number.Floor(),
+            "ceil" => -(-number).Floor(),
+            _ => number.Round(0).Numerator
+        };
+    }
+
+    /// <summary>The sum or the product of a list, where start is the result for an empty one.</summary>
+    public static object Combine(TokenType op, List<object?> items, BigInteger start)
+    {
+        return items.Count == 0 ? start : Join(0, items.Count);
+
+        // In halves, because it is faster to multiply large numbers of the same size
+        object Join(int from, int to)
+        {
+            if (to - from == 1) return items[from]!;
+            var middle = from + (to - from) / 2;
+            return Binary(op, Join(from, middle), Join(middle, to));
+        }
+    }
+
     /// <summary>exp, ln, sin, cos, tan, arcsin, arccos or arctan. The result is exact unless the value is a double or complex.</summary>
     public static object Function(string name, object value) => value switch
     {

@@ -4,12 +4,15 @@ using TurboMoisil.Runtime;
 
 namespace TurboMoisil.Symbolic;
 
-/// <summary>Writes formulas the way they are written on paper: (x + 1)/(2*x), sqrt(6), x**3/3.</summary>
+/// <summary>
+/// Writes formulas the way they are written on paper: (x + 1) / (2 * x), sqrt(6), x ** 3 / 3.
+/// A fraction like 1/2 is a single number, so it has no spaces.
+/// </summary>
 internal static class FormulaPrinter
 {
     public static string Print(Formula formula) => formula switch
     {
-        Number number => Values.Format(number.Value),
+        Number number => Values.FormatInFormula(number.Value),
         Symbol symbol => symbol.Name,
         Constant constant => constant.Name,
         FunctionCall call => $"{call.Name}({Print(call.Argument)})",
@@ -18,6 +21,16 @@ internal static class FormulaPrinter
         Sum sum => PrintSum(sum),
         _ => PrintProduct(formula)
     };
+
+    /// <summary>
+    /// How long a formula looks, to choose the simplest of more forms. The spaces around * / ** do not count,
+    /// so a product is not longer than a sum with as many parts.
+    /// </summary>
+    public static int LengthOf(Formula formula)
+    {
+        var text = Print(formula);
+        return text.Length - 2 * (text.Split(" * ").Length + text.Split(" ** ").Length + text.Split(" / ").Length - 3);
+    }
 
     private static string PrintSum(Sum sum)
     {
@@ -70,12 +83,12 @@ internal static class FormulaPrinter
         }
 
         var sign = coefficient.Sign < 0 ? "-" : "";
-        var top = above.Count == 0 ? "1" : string.Join('*', above);
+        var top = above.Count == 0 ? "1" : string.Join(" * ", above);
         return below.Count switch
         {
             0 => $"{sign}{top}",
-            1 => $"{sign}{top}/{below[0]}",
-            _ => $"{sign}{top}/({string.Join('*', below)})"
+            1 => $"{sign}{top} / {below[0]}",
+            _ => $"{sign}{top} / ({string.Join(" * ", below)})"
         };
     }
 
@@ -107,7 +120,7 @@ internal static class FormulaPrinter
     private static string PrintPower(Formula @base, Formula exponent)
     {
         if (exponent is Number { IsOne: true }) return @base is Sum ? $"({Print(@base)})" : Print(@base);
-        return exponent.Equals(Number.Half) ? $"sqrt({Print(@base)})" : $"{InPower(@base)}**{InPower(exponent)}";
+        return exponent.Equals(Number.Half) ? $"sqrt({Print(@base)})" : $"{InPower(@base)} ** {InPower(exponent)}";
     }
 
     // Only names and positive numbers that are not fractions need no parentheses

@@ -1,7 +1,7 @@
 namespace TurboMoisil.Language;
 
-/// <summary>The conversions are expressions whose number must be widened, for example the 5 in double x = 5;</summary>
-public sealed record CheckedProgram(ProgramNode Program, IReadOnlyDictionary<Expr, MoiType> Conversions, IReadOnlySet<Expr> Constants, IReadOnlyDictionary<Expr, string> Applications);
+/// <summary>The own members are names and calls that belong to the object whose function runs. The conversions are expressions whose number must be widened, for example the 5 in double x = 5;</summary>
+public sealed record CheckedProgram(ProgramNode Program, IReadOnlyDictionary<Expr, MoiType> Conversions, IReadOnlySet<Expr> Constants, IReadOnlyDictionary<Expr, string> Applications, IReadOnlySet<Expr> OwnMembers);
 
 /// <summary>Finds type errors before the program runs. Stops at the first error.</summary>
 public sealed partial class TypeChecker
@@ -13,6 +13,7 @@ public sealed partial class TypeChecker
     }
 
     private readonly Dictionary<string, FunctionNode> _functions = [];
+    private readonly Dictionary<string, ClassNode> _classes = [];
     private readonly Dictionary<Expr, MoiType> _conversions = new(ReferenceEqualityComparer.Instance);
 
     // Names like pi and i, when they are not variables
@@ -20,10 +21,17 @@ public sealed partial class TypeChecker
 
     // Calls like f(n + 1), where f is an unknown function of n. The value is the name n.
     private readonly Dictionary<Expr, string> _applications = new(ReferenceEqualityComparer.Instance);
+
+    // In a function of a class, its fields and its other functions, used without an object in front
+    private readonly HashSet<Expr> _ownMembers = new(ReferenceEqualityComparer.Instance);
     private readonly Stack<Dictionary<string, Variable>> _scopes = new();
     private readonly Stack<Loop> _loops = new();
+
+    // For each search around the current statement, what is known after its success statements
+    private readonly Stack<FlowState> _successes = new();
     private FlowState _state = FlowState.Start;
     private FunctionNode _function = null!; // set before any statement is checked
+    private ClassNode? _class; // the class of that function, or null outside classes
 
     private TypeChecker() { }
 
@@ -31,29 +39,62 @@ public sealed partial class TypeChecker
     {
         var checker = new TypeChecker();
         checker.CheckProgram(program);
-        return new CheckedProgram(program, checker._conversions, checker._constants, checker._applications);
+        return new CheckedProgram(program, checker._conversions, checker._constants, checker._applications, checker._ownMembers);
     }
 
-    // ---------- Functions ----------
+    // ---------- Functions and classes ----------
 
     private void CheckProgram(ProgramNode program)
     {
-        // Collect all names first, so that functions can be called before they are declared
+        // Collect all names first, so that functions and classes can be used before they are declared
+        foreach (var type in program.Classes)
+        {
+            if (!_classes.TryAdd(type.Name, type)) throw Error(type.Line, type.Column, Messages.DuplicateClass(type.Name));
+        }
         foreach (var function in program.Functions)
         {
+            if (_classes.ContainsKey(function.Name)) throw Error(function.Line, function.Column, Messages.DuplicateClass(function.Name));
             if (!_functions.TryAdd(function.Name, function))
             {
                 throw Error(function.Line, function.Column, Messages.DuplicateFunction(function.Name));
             }
         }
+        foreach (var type in program.Classes) CheckClass(type);
         foreach (var function in program.Functions) CheckFunction(function);
     }
+
+    private void CheckClass(ClassNode type)
+    {
+        var names = new HashSet<string>();
+        foreach (var (name, line, column) in type.Fields.Select(field => (field.Name, field.Line, field.Column))
+                     .Concat(type.Functions.Select(function => (function.Name, function.Line, function.Column))))
+        {
+            if (!names.Add(name)) throw Error(line, column, Messages.DuplicateMember(type.Name, name));
+        }
+
+        _scopes.Push([]);
+        foreach (var field in type.Fields)
+        {
+            var fieldType = Resolve(field.Type);
+            if (fieldType is ClassType needed && Needs(needed.Name, type.Name, [])) throw Error(field.Line, field.Column, Messages.NeverCreated(type.Name, field.Name));
+            Declare(field.Name, fieldType, field.Line, field.Column, isField: true);
+        }
+        _class = type;
+        foreach (var function in type.Functions) CheckFunction(function);
+        _class = null;
+        _scopes.Pop();
+    }
+
+    // Whether an object of one class can only be created after an object of the other
+    private bool Needs(string name, string other, HashSet<string> visited) =>
+        name == other || visited.Add(name) && _classes[name].Fields.Any(field => field.Type is ClassTypeNode type && Needs(type.Name, other, visited));
 
     private void CheckFunction(FunctionNode function)
     {
         _function = function;
         Resolve(function.ResultType);
         _state = FlowState.Start;
+        foreach (var field in _scopes.SelectMany(scope => scope.Values)) _state = _state.Assign(field, notNull: false);
         _scopes.Push([]);
         foreach (var parameter in function.Parameters)
         {
@@ -102,10 +143,11 @@ public sealed partial class TypeChecker
 
     // ---------- Variables ----------
 
-    private Variable Declare(string name, MoiType type, int line, int column, string? argument = null)
+    private Variable Declare(string name, MoiType type, int line, int column, string? argument = null, bool isField = false)
     {
+        if (_classes.ContainsKey(name)) throw Error(line, column, Messages.DuplicateClass(name));
         if (FindVariable(name) is not null) throw Error(line, column, Messages.DuplicateVariable(name));
-        var variable = new Variable(name, type) { Argument = argument };
+        var variable = new Variable(name, type) { Argument = argument, IsField = isField };
         _scopes.Peek().Add(name, variable);
         return variable;
     }
@@ -140,8 +182,18 @@ public sealed partial class TypeChecker
             case IfStmt s: CheckIf(s); break;
             case SwitchStmt s: CheckSwitch(s); break;
             case WhileStmt s: CheckWhile(s); break;
+            case DoWhileStmt s: CheckDoWhile(s); break;
             case ForStmt s: CheckFor(s); break;
             case ForEachStmt s: CheckForEach(s); break;
+            case SearchStmt s: CheckSearch(s); break;
+            case SuccessStmt:
+                _successes.Push(_successes.Pop().Join(_state));
+                _state = FlowState.Unreachable;
+                break;
+            case FailureStmt:
+                RequireSearch(stmt.Line, stmt.Column, Messages.FailureOutsideSearch);
+                _state = FlowState.Unreachable;
+                break;
             case ReturnStmt s: CheckReturn(s); break;
             case BreakStmt:
                 _loops.Peek().AfterBreak = _loops.Peek().AfterBreak.Join(_state);
@@ -222,7 +274,14 @@ public sealed partial class TypeChecker
         {
             var variable = FindVariable(name.Name) ?? throw Error(name, Messages.UnknownName(name.Name));
             if (variable.Type == MoiType.Symbol) throw Error(name, Messages.SymbolHasNoValue(name.Name));
+            if (variable.IsField) _ownMembers.Add(name);
             return variable.Type;
+        }
+
+        if (target is FieldExpr field)
+        {
+            var type = CheckField(field);
+            return type == MoiType.Symbol ? throw Error(field, Messages.SymbolHasNoValue(field.Name)) : type;
         }
 
         var index = (IndexExpr)target; // the parser allows nothing else
@@ -230,12 +289,12 @@ public sealed partial class TypeChecker
         {
             if (CheckExpr(inner.Target) == MoiType.Matrix) throw Error(index, Messages.MatrixCannotChange);
         }
-        var type = CheckExpr(index);
+        var element = CheckExpr(index);
         var container = CheckExpr(index.Target);
         if (container == MoiType.String) throw Error(index, Messages.StringsCannotChange);
 
         // Reading a missing key gives null, but only real values can be stored
-        return container is MapType map ? map.Value : type;
+        return container is MapType map ? map.Value : element;
     }
 
     private void CheckSwap(SwapStmt s)
@@ -299,6 +358,27 @@ public sealed partial class TypeChecker
         _state = _state.Join(after);
     }
 
+    private void CheckSearch(SearchStmt s)
+    {
+        // The next solutions start with what the previous ones have changed
+        if (s.IsAll) _state = _state.ForgetNullChecks(ChangedVariables.In(s.Body));
+        var before = _state;
+        _successes.Push(FlowState.Unreachable);
+        CheckBlock(s.Body);
+        var after = _successes.Pop().Join(_state);
+
+        // Without a solution, everything is as before
+        _state = before;
+        if (s.Else is not null) CheckBlock(s.Else);
+        _state = _state.Join(after);
+    }
+
+    // Other functions may be called from a search, but nothing calls main
+    private void RequireSearch(int line, int column, string message)
+    {
+        if (_class is null && _function.Name == "main" && _successes.Count == 0) throw Error(line, column, message);
+    }
+
     // ---------- Loops ----------
 
     private void CheckWhile(WhileStmt s)
@@ -307,6 +387,22 @@ public sealed partial class TypeChecker
         var (whenTrue, whenFalse) = CheckCondition(s.Condition);
         _state = whenTrue;
         var loop = CheckLoopBody(s.Body);
+        _state = whenFalse.Join(loop.AfterBreak);
+    }
+
+    private void CheckDoWhile(DoWhileStmt s)
+    {
+        _state = _state.ForgetNullChecks(ChangedVariables.In(s.Body));
+        var loop = new Loop();
+        _loops.Push(loop);
+        _scopes.Push([]); // the test can use the variables of the body
+        foreach (var statement in s.Body.Statements) CheckStatement(statement);
+        _loops.Pop();
+
+        // The test is reached from the end of the body, or by continue
+        _state = _state.Join(loop.AfterContinue);
+        var (_, whenFalse) = CheckCondition(s.Condition);
+        _scopes.Pop();
         _state = whenFalse.Join(loop.AfterBreak);
     }
 
@@ -328,15 +424,7 @@ public sealed partial class TypeChecker
 
     private void CheckForEach(ForEachStmt s)
     {
-        var element = CheckNotNull(s.Source) switch
-        {
-            ArrayType { HasUnknown: false } list => list.Element,
-            CollectionType { Kind: "set", HasUnknown: false } set => set.Element,
-            MapType { HasUnknown: false } map => map.Key,
-            var type when type == MoiType.String || type == MoiType.Trie => MoiType.String,
-            var type => throw Error(s.Source, Messages.CannotLoopOver(type))
-        };
-
+        var element = CheckLoopSource(s.Source);
         _state = _state.ForgetNullChecks(ChangedVariables.In(s.Body));
         var before = _state;
         _scopes.Push([]);
@@ -345,6 +433,16 @@ public sealed partial class TypeChecker
         _scopes.Pop();
         _state = before.Join(loop.AfterBreak);
     }
+
+    // Returns the type of the values that a loop takes from a collection
+    private MoiType CheckLoopSource(Expr source) => CheckNotNull(source) switch
+    {
+        ArrayType { HasUnknown: false } list => list.Element,
+        CollectionType { Kind: "set", HasUnknown: false } set => set.Element,
+        MapType { HasUnknown: false } map => map.Key,
+        var type when type == MoiType.String || type == MoiType.Trie => MoiType.String,
+        var type => throw Error(source, Messages.CannotLoopOver(type))
+    };
 
     private Loop CheckLoopBody(BlockStmt body)
     {

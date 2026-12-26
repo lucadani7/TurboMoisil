@@ -1,0 +1,28 @@
+// More combinatorics
+function main(): void {
+    // How many words can be made with the letters of "ABRACADABRA"? 5 A, 2 B, 2 R, 1 C, 1 D
+    print(multinomial([5, 2, 2, 1, 1]));
+    print(countArrangements(10, 3), derangements(5));
+
+    // All the choices
+    print(distinctPermutations([1, 1, 2]));
+    print(combinationsWithRepetition(["a", "b", "c"], 2));
+    print(cartesianProduct([[1, 2], [3, 4]]));
+    print(parentheses(3), len(parentheses(8)) == catalan(8));
+    print(grayCode(3));
+
+    // One permutation, with numbers from 0 or from 1
+    var p = [3, 1, 2, 5, 4];
+    print(cycles(p), inversions(p), permutationSign(p));
+    print(permutationRank(p), permutationAt(5, 49));
+
+    // 41 people in a circle, and every third one leaves
+    print(josephus(41, 3));
+
+    // This binomial has billions of digits, but its remainder comes at once
+    print(binomialMod(10 ** 18, 10 ** 9, 97), eulerian(4, 1));
+
+    // How many numbers up to 100 are divisible by 2, 3 or 5?
+    showSteps();
+    print(countDivisible(100, [2, 3, 5]));
+}

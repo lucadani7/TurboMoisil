@@ -168,7 +168,7 @@ internal sealed class Laplace(Symbol time, Symbol variable, Action<string>? step
         if (time.Equals(variable) || Univariate.Depends(formula, time)) throw new RuntimeException(Messages.NeedsNewSymbol(time.Name));
         var result = new Laplace(time, variable, step).Invert(formula) ?? throw new RuntimeException(Messages.NoInverseLaplace(formula.ToString()));
         var simpler = Simplifier.Expand(result);
-        return $"{simpler}".Length < $"{result}".Length ? simpler : result;
+        return simpler.PrintedLength < result.PrintedLength ? simpler : result;
     }
 
     private Formula? Invert(Formula formula)

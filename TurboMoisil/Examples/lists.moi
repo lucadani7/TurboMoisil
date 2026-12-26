@@ -1,0 +1,33 @@
+// Lists described by a rule, like the sets in mathematics: {x ** 2 | x in v, x > 0}
+open class Student {
+    string name;
+    int mark;
+}
+
+function isPrime(int n): bool {
+    return divisorCount(n) == 2;
+}
+
+function main(): void {
+    int[] v = [3, -1, 4, -5];
+    print([x ** 2 for (x in v)]);
+    print([x ** 2 for (x in v) if (x > 0)]);
+    print(v);
+
+    print([n for (n in range(1, 30)) if (isPrime(n))]);
+    print(sum([div(1, n) for (n in range(1, 4))]));
+
+    // From a text, a set or a map too
+    print([toUpper(letter) for (letter in "moisil") if (letter != "i")]);
+
+    // A table: the rule for one row is inside the rule for all rows
+    print([[row * column for (column in range(1, 4))] for (row in range(1, 3))]);
+
+    // The fields of some objects
+    var students = [Student("Ana", 10), Student("Dan", 7), Student("Mia", 9)];
+    print([student.name for (student in students) if (student.mark >= 9)]);
+
+    // Formulas
+    symbol t;
+    print([diff(t ** n, t) for (n in range(1, 4))]);
+}

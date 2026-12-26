@@ -16,6 +16,11 @@ public sealed partial class TypeChecker
     private static readonly Dictionary<string, FixedFunction> FixedFunctions = new()
     {
         // Explanations
+        ["geneticSearch"] =
+            new("geneticSearch(expr f, symbol[] unknowns, int from, int to): int[], the integers found that make f small",
+                [MoiType.Expr, new ArrayType(MoiType.Symbol), MoiType.Int, MoiType.Int], IntList),
+        ["randomSeed"] = new("randomSeed(int seed): void, so that the same random numbers come each time", [MoiType.Int], MoiType.Void),
+        ["hasInput"] = new("hasInput(): bool, true if there is anything left to read", [], MoiType.Bool),
         ["showSteps"] = new("showSteps(): void", [], MoiType.Void),
         ["hideSteps"] = new("hideSteps(): void", [], MoiType.Void),
 
@@ -85,7 +90,7 @@ public sealed partial class TypeChecker
         ["eigenvalues"] = new("eigenvalues(matrix A): expr[]", [MoiType.Matrix], new ArrayType(MoiType.Expr)),
         ["eigenvectors"] =
             new("eigenvectors(matrix A, expr value): expr[][]", [MoiType.Matrix, MoiType.Expr], new ArrayType(new ArrayType(MoiType.Expr))),
-        ["diagonalize"] = new("diagonalize(matrix A): matrix[], with P and D, where A = P*D*P**-1", [MoiType.Matrix], new ArrayType(MoiType.Matrix)),
+        ["diagonalize"] = new("diagonalize(matrix A): matrix[], with P and D, where A = P * D * P ** -1", [MoiType.Matrix], new ArrayType(MoiType.Matrix)),
 
         ["expandLog"] = new("expandLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["combineLog"] = new("combineLog(expr f): expr", [MoiType.Expr], MoiType.Expr),
@@ -94,23 +99,55 @@ public sealed partial class TypeChecker
         // Counting and backtracking
         ["binomial"] = new("binomial(int n, int k): int", [MoiType.Int, MoiType.Int], MoiType.Int),
         ["partitions"] = new("partitions(int n): int[][]", [MoiType.Int], IntRows),
+        ["factorial"] = new("factorial(int n): int", [MoiType.Int], MoiType.Int),
+        ["bell"] = new("bell(int n): int, the ways to put n elements in groups", [MoiType.Int], MoiType.Int),
+        ["catalan"] = new("catalan(int n): int, the ways to write n pairs of parentheses", [MoiType.Int], MoiType.Int),
+        ["binomialTerms"] =
+            new("binomialTerms(expr a, expr b, int n): expr[], the terms of (a + b) ** n", [MoiType.Expr, MoiType.Expr, MoiType.Int], new ArrayType(MoiType.Expr)),
+        ["countArrangements"] = new("countArrangements(int n, int k): int", [MoiType.Int, MoiType.Int], MoiType.Int),
+        ["multinomial"] = new("multinomial(int[] counts): int, the different orders of items of more kinds", [IntList], MoiType.Int),
+        ["derangements"] = new("derangements(int n): int, the permutations where nothing stays in its place", [MoiType.Int], MoiType.Int),
+        ["eulerian"] = new("eulerian(int n, int k): int, the permutations of n elements with k rises", [MoiType.Int, MoiType.Int], MoiType.Int),
+        ["binomialMod"] = new("binomialMod(int n, int k, int p): int, for a prime p", [MoiType.Int, MoiType.Int, MoiType.Int], MoiType.Int),
+        ["josephus"] = new("josephus(int n, int k): int, the last of the people 1..n when every k-th one leaves", [MoiType.Int, MoiType.Int], MoiType.Int),
+        ["countDivisible"] = new("countDivisible(int n, int[] divisors): int, how many of 1..n are divisible by at least one", [MoiType.Int, IntList], MoiType.Int),
+        ["cycles"] = new("cycles(int[] permutation): int[][]", [IntList], IntRows),
+        ["permutationSign"] = new("permutationSign(int[] permutation): int, 1 for even and -1 for odd", [IntList], MoiType.Int),
+        ["permutationRank"] = new("permutationRank(int[] permutation): int, its position in dictionary order, from 0", [IntList], MoiType.Int),
+        ["permutationAt"] = new("permutationAt(int n, int position): int[], the permutation of 0..n-1 at a position from 0", [MoiType.Int, MoiType.Int], IntList),
+        ["parentheses"] = new("parentheses(int n): string[], all the correct ways to write n pairs", [MoiType.Int], new ArrayType(MoiType.String)),
+        ["grayCode"] = new("grayCode(int n): string[], all the texts of n bits, where one bit changes each time", [MoiType.Int], new ArrayType(MoiType.String)),
+        ["stirling1"] = new("stirling1(int n, int k): int, the coefficient of x ** k in x * (x - 1) * ... * (x - n + 1)", [MoiType.Int, MoiType.Int], MoiType.Int),
+        ["stirling2"] = new("stirling2(int n, int k): int, the ways to put n elements in k groups", [MoiType.Int, MoiType.Int], MoiType.Int),
         ["countPartitions"] = new("countPartitions(int n): int", [MoiType.Int], MoiType.Int),
         ["hanoi"] = new("hanoi(int disks): int[][], with [from, to] pairs", [MoiType.Int], IntRows),
         ["queens"] = new("queens(int n): int[][]", [MoiType.Int], IntRows),
         ["knightTour"] = new("knightTour(int n): int[][]?", [MoiType.Int], new OptionalType(IntRows)),
 
+        // Algorithms from the course
+        ["divisors"] = new("divisors(int n): int[]", [MoiType.Int], IntList),
+        ["divisorCount"] = new("divisorCount(int n): int", [MoiType.Int], MoiType.Int),
+        ["divisorSum"] = new("divisorSum(int n): int", [MoiType.Int], MoiType.Int),
+        ["trianglePath"] = new("trianglePath(int[][] triangle): int[], with the greatest sum from the top to the base", [IntRows], IntList),
+        ["pickFromEnds"] = new("pickFromEnds(int[] v): int, the greatest sum of the first of two players", [IntList], MoiType.Int),
+        ["countParenthesizations"] = new("countParenthesizations(string expression): int, for T and F with & | ^ between them", [MoiType.String], MoiType.Int),
+        ["exactCover"] = new("exactCover(int[][] table): int[]?, with the chosen rows", [IntRows], new OptionalType(IntList)),
+        ["evaluate"] = new("evaluate(string expression): rational, with + - * / ** and parentheses", [MoiType.String], MoiType.Rational),
+        ["postfix"] = new("postfix(string expression): string", [MoiType.String], MoiType.String),
+        ["dial"] = new("dial(graph g, int start): int?[], for small costs", [MoiType.Graph, MoiType.Int], Distances),
+        ["degrees"] = new("degrees(graph g): int[]", [MoiType.Graph], IntList),
+        ["isAcyclic"] = new("isAcyclic(graph g): bool", [MoiType.Graph], MoiType.Bool),
+        ["findCycle"] = new("findCycle(graph g): int[]?", [MoiType.Graph], new OptionalType(IntList)),
+        ["treeDiameter"] = new("treeDiameter(graph tree): int[], with the nodes of the longest path", [MoiType.Graph], IntList),
+
         // Texts
         ["split"] = new("split(string s, string separator): string[]", [MoiType.String, MoiType.String], new ArrayType(MoiType.String)),
         ["trim"] = new("trim(string s): string", [MoiType.String], MoiType.String),
-        ["indexOf"] = new("indexOf(string s, string pattern): int?", [MoiType.String, MoiType.String], new OptionalType(MoiType.Int)),
-        ["lastIndexOf"] = new("lastIndexOf(string s, string pattern): int?", [MoiType.String, MoiType.String], new OptionalType(MoiType.Int)),
-        ["count"] = new("count(string s, string pattern): int", [MoiType.String, MoiType.String], MoiType.Int),
         ["startsWith"] = new("startsWith(string s, string prefix): bool", [MoiType.String, MoiType.String], MoiType.Bool),
         ["endsWith"] = new("endsWith(string s, string suffix): bool", [MoiType.String, MoiType.String], MoiType.Bool),
         ["replace"] = new("replace(string s, string pattern, string replacement): string", [MoiType.String, MoiType.String, MoiType.String], MoiType.String),
         ["toUpper"] = new("toUpper(string s): string", [MoiType.String], MoiType.String),
         ["toLower"] = new("toLower(string s): string", [MoiType.String], MoiType.String),
-        ["reverse"] = new("reverse(string s): string", [MoiType.String], MoiType.String),
         ["repeat"] = new("repeat(string s, int times): string", [MoiType.String, MoiType.Int], MoiType.String),
         ["isLetter"] = new("isLetter(string character): bool", [MoiType.String], MoiType.Bool),
         ["isDigit"] = new("isDigit(string character): bool", [MoiType.String], MoiType.Bool),
@@ -119,8 +156,9 @@ public sealed partial class TypeChecker
         ["char"] = new("char(int code): string", [MoiType.Int], MoiType.String),
         ["parseInt"] = new("parseInt(string s): int?", [MoiType.String], new OptionalType(MoiType.Int)),
         ["parseDouble"] = new("parseDouble(string s): double?", [MoiType.String], new OptionalType(MoiType.Double)),
-        ["toBase"] = new("toBase(int n, int base): string, with a base from 2 to 36", [MoiType.Int, MoiType.Int], MoiType.String),
         ["fromBase"] = new("fromBase(string digits, int base): int, with a base from 2 to 36", [MoiType.String, MoiType.Int], MoiType.Int),
+        ["fractionFromBase"] = new("fractionFromBase(string digits, int base): rational, where the period is between parentheses, like 0.0(0011)", [MoiType.String, MoiType.Int], MoiType.Rational),
+        ["convertBase"] = new("convertBase(string digits, int from, int to): string, with bases from 2 to 36", [MoiType.String, MoiType.Int, MoiType.Int], MoiType.String),
         ["isPalindrome"] = new("isPalindrome(string s): bool", [MoiType.String], MoiType.Bool),
         ["longestPalindrome"] = new("longestPalindrome(string s): string", [MoiType.String], MoiType.String),
         ["isAnagram"] = new("isAnagram(string a, string b): bool", [MoiType.String, MoiType.String], MoiType.Bool),
@@ -201,34 +239,74 @@ public sealed partial class TypeChecker
     private static readonly Dictionary<string, (string Signature, int Min, int Max)> Builtins = new()
     {
         // Text and output
+        ["readInt"] = ("readInt(string question): int, where the question is optional and is shown only at the keyboard", 0, 1),
+        ["readRational"] = ("readRational(string question): rational, where the question is optional and is shown only at the keyboard", 0, 1),
+        ["readDouble"] = ("readDouble(string question): double, where the question is optional and is shown only at the keyboard", 0, 1),
+        ["readWord"] = ("readWord(string question): string, where the question is optional and is shown only at the keyboard", 0, 1),
+        ["readLine"] = ("readLine(string question): string, where the question is optional and is shown only at the keyboard", 0, 1),
+        ["readInts"] = ("readInts(int count, string question): int[], where both are optional; without the count, it reads a line", 0, 2),
+        ["choose"] = ("choose(v): T, a value of a collection that leads to success, only inside search", 1, 1),
+        ["help"] = ("help(function): void, with the name of a function, without quotes", 1, 1),
+        ["readDocs"] = ("readDocs(): void", 0, int.MaxValue),
         ["print"] = ("print(values...): void", 0, int.MaxValue),
         ["concat"] = ("concat(values...): string", 0, int.MaxValue),
+        ["abs"] = ("abs(x): T, or double for a complex", 1, 1),
+        ["floor"] = ("floor(x): int, rounded down", 1, 1),
+        ["ceil"] = ("ceil(x): int, rounded up", 1, 1),
+        ["round"] = ("round(x): int, or round(x, int count): rational, with a number of decimals", 1, 2),
+        ["sum"] = ("sum(T[] v): T", 1, 1),
+        ["product"] = ("product(T[] v): T", 1, 1),
+        ["toBase"] = ("toBase(x, int base): string, with a base from 2 to 36, where the period is between parentheses, like 0.0(0011)", 2, 2),
+        ["decimals"] = ("decimals(x, int count): string, rounded, like 8.67", 2, 2),
         ["join"] = ("join(T[] v, string separator): string", 2, 2),
         ["substring"] = ("substring(string s, int from, int to): string, where to is optional", 2, 3),
 
         // Lists
         ["len"] = ("len(c): int, for a list, a string or another collection", 1, 1),
+        ["insert"] = ("insert(T[] v, int position, T value): void, where the elements from that position move to the right", 3, 3),
+        ["removeAt"] = ("removeAt(T[] v, int position): T, the element that was there", 2, 2),
+        ["removeAll"] = ("removeAll(T[] v, T value): int, how many were removed", 2, 2),
+        ["assert"] = ("assert(bool condition, string message): void, where the message is optional", 1, 2),
         ["append"] = ("append(T[] v, T value): void", 2, 2),
         ["range"] = ("range(int from, int to, int step): int[], where step is optional", 2, 3),
-        ["equals"] = ("equals(a, b): bool, for two collections of the same type", 2, 2),
+        ["equals"] = ("equals(a, b): bool, for two collections or objects of the same type", 2, 2),
         ["compare"] = ("compare(T[] a, T[] b): int", 2, 2),
         ["mismatch"] = ("mismatch(T[] a, T[] b): int?", 2, 2),
         ["fill"] = ("fill(T[] v, T value): void", 2, 2),
-        ["copyOf"] = ("copyOf(c), for any collection", 1, 1),
+        ["copyOf"] = ("copyOf(c), for any collection or object", 1, 1),
         ["copyOfRange"] = ("copyOfRange(T[] v, int from, int to): T[]", 3, 3),
         ["sort"] = ("sort(T[] v): void", 1, 1),
+        ["sortBy"] = ("sortBy(T[] v, string field): void, for a list of objects, where the field is written between quotes", 2, 2),
         ["bubbleSort"] = ("bubbleSort(T[] v): void", 1, 1),
         ["insertionSort"] = ("insertionSort(T[] v): void", 1, 1),
         ["selectionSort"] = ("selectionSort(T[] v): void", 1, 1),
         ["mergeSort"] = ("mergeSort(T[] v): void", 1, 1),
         ["quickSort"] = ("quickSort(T[] v): void", 1, 1),
         ["heapSort"] = ("heapSort(T[] v): void", 1, 1),
+        ["lowerBound"] = ("lowerBound(T[] v, T value): int, the first position with at least the value", 2, 2),
+        ["upperBound"] = ("upperBound(T[] v, T value): int, the first position with more than the value", 2, 2),
+        ["indexOf"] = ("indexOf(c, T value): int?, for a string or a list", 2, 2),
+        ["lastIndexOf"] = ("lastIndexOf(c, T value): int?, for a string or a list", 2, 2),
+        ["count"] = ("count(c, T value): int, for a string or a list", 2, 2),
+        ["min"] = ("min(T[] v): T, or min(a, b...): T", 1, int.MaxValue),
+        ["max"] = ("max(T[] v): T, or max(a, b...): T", 1, int.MaxValue),
+        ["reverse"] = ("reverse(string s): string, or reverse(T[] v): void", 1, 1),
+        ["random"] = ("random(int from, int to): int, where both can also be chosen, or random(): double, from 0 to 1", 0, 2),
+        ["shuffle"] = ("shuffle(T[] v): void", 1, 1),
+        ["rotate"] = ("rotate(T[] v, int places): void, to the left", 2, 2),
+        ["unique"] = ("unique(T[] v): T[]", 1, 1),
+        ["nextPermutation"] = ("nextPermutation(T[] v): bool, false after the last one", 1, 1),
+        ["previousPermutation"] = ("previousPermutation(T[] v): bool, false before the first one", 1, 1),
         ["binarySearch"] = ("binarySearch(T[] v, T value): int?", 2, 2),
         ["longestIncreasingSubsequence"] = ("longestIncreasingSubsequence(T[] v): T[]", 1, 1),
         ["maxSubarray"] = ("maxSubarray(T[] v): T[]", 1, 1),
         ["permutations"] = ("permutations(T[] v): T[][]", 1, 1),
         ["arrangements"] = ("arrangements(T[] v, int k): T[][]", 2, 2),
         ["combinations"] = ("combinations(T[] v, int k): T[][]", 2, 2),
+        ["distinctPermutations"] = ("distinctPermutations(T[] v): T[][]", 1, 1),
+        ["combinationsWithRepetition"] = ("combinationsWithRepetition(T[] v, int k): T[][]", 2, 2),
+        ["cartesianProduct"] = ("cartesianProduct(T[][] lists): T[][], with one element from each list", 1, 1),
+        ["inversions"] = ("inversions(T[] v): int, the pairs in the wrong order", 1, 1),
         ["subsets"] = ("subsets(T[] v): T[][]", 1, 1),
         ["setPartitions"] = ("setPartitions(T[] v): T[][][]", 1, 1),
 
@@ -301,7 +379,7 @@ public sealed partial class TypeChecker
             ("solveSystem(expr[] left, expr[] right, symbol[] unknowns): expr[], for linear systems, or solveSystem(expr[] left, expr[] right, symbol[] unknowns, set): expr[][], for all systems, where set is N, Z, Q, R or C", 3, 4),
         ["matrix"] = ("matrix(expr[][] rows): matrix", 1, 1),
         ["solveMatrix"] =
-            ("solveMatrix(matrix A, matrix B): matrix, for A*X = B, or solveMatrix(matrix A, matrix B, matrix C), for A*X*B = C; the result is empty if there are no solutions", 2, 3),
+            ("solveMatrix(matrix A, matrix B): matrix, for A * X = B, or solveMatrix(matrix A, matrix B, matrix C), for A * X * B = C; the result is empty if there are no solutions", 2, 3),
         ["solveRecurrence"] =
             ("solveRecurrence(expr left, expr right, expr f, symbol n, int start, expr[] values): expr, where the values are f(start), f(start + 1) and so on; the start is 0 if missing, and without values all solutions are given", 4, 6),
         ["solveOde"] =
@@ -323,25 +401,71 @@ public sealed partial class TypeChecker
         .. Builtins.Select(pair => (pair.Key, pair.Value.Signature))
     ];
 
+    private static bool IsBuiltin(string name) => FixedFunctions.ContainsKey(name) || Builtins.ContainsKey(name);
+
     private MoiType CheckBuiltin(CallExpr call, MoiType? expected)
     {
         if (FixedFunctions.TryGetValue(call.Function, out var function)) return CheckFixedFunction(call, function);
         if (!Builtins.TryGetValue(call.Function, out var builtin))
         {
-            throw Error(call, Messages.UnknownFunction(call.Function));
+            throw UnknownFunction(call, call.Function);
         }
         var args = call.Arguments;
         if (args.Count < builtin.Min || args.Count > builtin.Max) throw Error(call, Messages.Usage(builtin.Signature));
 
         switch (call.Function)
         {
+            case "readDocs":
+                return args.Count == 0 ? MoiType.Void : throw Error(call, Messages.ReadDocsAlone);
+
+            case "choose":
+                RequireSearch(call.Line, call.Column, Messages.ChooseOutsideSearch);
+                return CheckLoopSource(args[0]);
+
             case "print":
                 foreach (var argument in args) CheckValue(argument);
                 return MoiType.Void;
 
+            case "readInt" or "readRational" or "readDouble" or "readWord" or "readLine":
+                if (args.Count == 1) Expect(args[0], MoiType.String);
+                return call.Function switch
+                {
+                    "readInt" => MoiType.Int,
+                    "readRational" => MoiType.Rational,
+                    "readDouble" => MoiType.Double,
+                    _ => MoiType.String
+                };
+
+            case "readInts":
+                // The count, the question, or both, in this order
+                if (args.Count == 2) Expect(args[1], MoiType.String);
+                if (args.Count > 0 && (args.Count == 2 || CheckNotNull(args[0]) != MoiType.String)) Expect(args[0], MoiType.Int);
+                return new ArrayType(MoiType.Int);
+
             case "concat":
                 foreach (var argument in args) CheckValue(argument);
                 return MoiType.String;
+
+            case "abs":
+                var signed = CheckNumeric(args[0], call);
+                if (signed == MoiType.Complex) return MoiType.Double;
+                return signed.IsSymbolic ? MoiType.Expr : signed;
+
+            case "decimals" or "floor" or "ceil" or "round":
+                var rounded = CheckNumeric(args[0], call);
+                if (rounded == MoiType.Complex) throw Error(args[0], Messages.WrongType(MoiType.Double, rounded));
+                if (args.Count == 2) Expect(args[1], MoiType.Int);
+                if (call.Function == "decimals") return MoiType.String;
+                return args.Count == 2 ? MoiType.Rational : MoiType.Int;
+
+            case "toBase":
+                var converted = CheckNotNull(args[0]);
+                if (!converted.IsRealNumber) throw Error(args[0], Messages.WrongType(MoiType.Rational, converted));
+                Expect(args[1], MoiType.Int);
+                return MoiType.String;
+
+            case "sum" or "product":
+                return CheckTotal(call);
 
             case "join":
                 CheckListArgument(args[0]);
@@ -440,6 +564,25 @@ public sealed partial class TypeChecker
                 Expect(args[1], MoiType.String);
                 return call.Function == "countPrefix" ? MoiType.Int : new ArrayType(MoiType.String);
 
+            case "insert":
+                var enlarged = CheckListArgument(args[0]);
+                Expect(args[1], MoiType.Int);
+                ExpectElement(args[2], enlarged.Element);
+                return MoiType.Void;
+
+            case "removeAt":
+                Expect(args[1], MoiType.Int);
+                return CheckListArgument(args[0]).Element;
+
+            case "removeAll":
+                ExpectElement(args[1], CheckListArgument(args[0]).Element);
+                return MoiType.Int;
+
+            case "assert":
+                if (args.Count == 2) Expect(args[1], MoiType.String);
+                (_state, _) = CheckCondition(args[0]); // from here on, the condition is true
+                return MoiType.Void;
+
             case "append" or "fill":
                 ExpectElement(args[1], CheckListArgument(args[0]).Element);
                 return MoiType.Void;
@@ -476,6 +619,10 @@ public sealed partial class TypeChecker
                 RequireOrdered(CheckListArgument(args[0]).Element, args[0]);
                 return MoiType.Void;
 
+            case "sortBy":
+                CheckSortBy(args[0], args[1]);
+                return MoiType.Void;
+
             case "longestIncreasingSubsequence":
                 var sequence = CheckListArgument(args[0]);
                 RequireOrdered(sequence.Element, args[0]);
@@ -487,16 +634,65 @@ public sealed partial class TypeChecker
                     ? summed
                     : throw Error(args[0], Messages.ExpectedNumber(call.Function, summed));
 
-            case "permutations" or "arrangements" or "combinations" or "subsets" or "setPartitions":
+            case "inversions":
+                RequireOrdered(CheckListArgument(args[0]).Element, args[0]);
+                return MoiType.Int;
+
+            case "distinctPermutations":
+                var repeating = CheckListArgument(args[0]);
+                RequireOrdered(repeating.Element, args[0]);
+                return new ArrayType(repeating);
+
+            case "cartesianProduct":
+                var lists = CheckListArgument(args[0]);
+                if (lists.Element != MoiType.Unknown) _ = lists.Element as ArrayType ?? throw Error(args[0], Messages.ExpectedList(lists.Element));
+                return lists.Element == MoiType.Unknown ? new ArrayType(new ArrayType(MoiType.Unknown)) : lists;
+
+            case "permutations" or "arrangements" or "combinations" or "combinationsWithRepetition" or "subsets" or "setPartitions":
                 var chosen = new ArrayType(CheckListArgument(args[0]));
                 if (args.Count == 2) Expect(args[1], MoiType.Int);
                 return call.Function == "setPartitions" ? new ArrayType(chosen) : chosen;
 
-            case "binarySearch":
+            case "binarySearch" or "lowerBound" or "upperBound":
                 var searched = CheckListArgument(args[0]).Element;
                 RequireOrdered(searched, args[0]);
-                Expect(args[1], searched);
-                return new OptionalType(MoiType.Int);
+                ExpectElement(args[1], searched);
+                return call.Function == "binarySearch" ? new OptionalType(MoiType.Int) : MoiType.Int;
+
+            case "indexOf" or "lastIndexOf" or "count":
+                ExpectElement(args[1], CheckNotNull(args[0]) == MoiType.String ? MoiType.String : CheckListArgument(args[0]).Element);
+                return call.Function == "count" ? MoiType.Int : new OptionalType(MoiType.Int);
+
+            case "min" or "max":
+                return CheckExtreme(call);
+
+            case "reverse":
+                if (CheckNotNull(args[0]) == MoiType.String) return MoiType.String;
+                CheckListArgument(args[0]);
+                return MoiType.Void;
+
+            case "random":
+                if (args.Count == 0) return MoiType.Double;
+                if (args.Count == 1) throw Error(call, Messages.Usage(Builtins[call.Function].Signature));
+                foreach (var end in args) Expect(end, MoiType.Int);
+                return MoiType.Int;
+
+            case "shuffle":
+                CheckListArgument(args[0]);
+                return MoiType.Void;
+
+            case "rotate":
+                CheckListArgument(args[0]);
+                Expect(args[1], MoiType.Int);
+                return MoiType.Void;
+
+            case "unique":
+                var repeated = CheckListArgument(args[0]);
+                return repeated.Element.IsKey ? repeated : throw Error(args[0], Messages.NotOrdered(repeated.Element));
+
+            case "nextPermutation" or "previousPermutation":
+                RequireOrdered(CheckListArgument(args[0]).Element, args[0]);
+                return MoiType.Bool;
 
             case "addEdge":
                 Expect(args[0], MoiType.Graph);
@@ -656,6 +852,38 @@ public sealed partial class TypeChecker
         return isForMatrix ? MoiType.Matrix : function.Result;
     }
 
+    private MoiType CheckTotal(CallExpr call)
+    {
+        var list = CheckListArgument(call.Arguments[0]);
+        var element = list.Element == MoiType.Unknown ? MoiType.Int : list.Element;
+        if (!element.IsNumber && !element.IsSymbolic) throw Error(call.Arguments[0], Messages.ExpectedNumber(call.Function, list));
+        var result = element.IsSymbolic ? MoiType.Expr : element;
+        Widen(call, MoiType.Int, result); // an empty list gives the int 0 or 1
+        return result;
+    }
+
+    // min([1, 2, 3]) or min(1, 2, 3)
+    private MoiType CheckExtreme(CallExpr call)
+    {
+        var args = call.Arguments;
+        if (args.Count == 1)
+        {
+            var element = CheckListArgument(args[0]).Element;
+            RequireOrdered(element, args[0]);
+            return element;
+        }
+        var common = CheckNotNull(args[0]);
+        RequireOrdered(common, args[0]);
+        foreach (var argument in args.Skip(1))
+        {
+            var type = CheckNotNull(argument);
+            RequireOrdered(type, argument);
+            common = MoiType.Common(common, type) ?? throw Error(argument, Messages.WrongType(common, type));
+        }
+        foreach (var argument in args) Expect(argument, common);
+        return common;
+    }
+
     private MoiType CheckDivision(CallExpr call)
     {
         var left = CheckNumeric(call.Arguments[0], call);
@@ -736,10 +964,19 @@ public sealed partial class TypeChecker
     private static ArrayType ListOf(MoiType element, CallExpr call) =>
         element.WithoutNull == MoiType.Bool ? throw Error(call, Messages.NoBoolList) : new ArrayType(element);
 
+    // sortBy(students, "mark"): the name of the field must be known before the program runs
+    private void CheckSortBy(Expr list, Expr field)
+    {
+        var element = CheckListArgument(list).Element;
+        if (element is not ClassType type) throw Error(list, Messages.SortByNeedsObjects(element));
+        if (field is not StringExpr { Value: var name }) throw Error(field, Messages.FieldNameInQuotes);
+        RequireOrdered(FieldType(type, name, field), field);
+    }
+
     private MoiType CheckAnyCollection(Expr argument)
     {
         var type = CheckNotNull(argument);
-        return IsCollection(type) ? type : throw Error(argument, Messages.ExpectedCollection(type));
+        return IsCollection(type) || type is ClassType ? type : throw Error(argument, Messages.ExpectedCollectionOrObject(type));
     }
 
     // Returns the type of the elements

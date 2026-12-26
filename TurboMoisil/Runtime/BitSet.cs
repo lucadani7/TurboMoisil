@@ -61,6 +61,13 @@ public sealed class BitSet
         for (var i = from; i < to; i++) this[i] = !this[i];
     }
 
+    /// <summary>Returns what brings back the bits of now.</summary>
+    public Action SaveBits()
+    {
+        var words = (ulong[])_words.Clone();
+        return () => _words = (ulong[])words.Clone();
+    }
+
     public BitSet Copy() => new((ulong[])_words.Clone());
 
     public static BitSet operator &(BitSet a, BitSet b) => Combine(a, b, (x, y) => x & y);

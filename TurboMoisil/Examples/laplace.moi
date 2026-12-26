@@ -12,7 +12,7 @@ function main(): void {
     print(inverseLaplace(div(1, s * (s + 1)), s, t));
     print(inverseLaplace(div(1, (s ** 2 + 1) ** 2), s, t));
 
-    // y'' + y = 1, with y(0) = 0 and y'(0) = 0: s**2*Y + Y = 1/s
+    // y'' + y = 1, with y(0) = 0 and y'(0) = 0: s ** 2 * Y + Y = 1 / s
     print(inverseLaplace(div(laplace(1, t, s), s ** 2 + 1), s, t));
 
     showSteps();

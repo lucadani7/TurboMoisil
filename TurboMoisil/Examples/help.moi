@@ -1,0 +1,14 @@
+// help tells what a function does, from its name, without quotes
+function main(): void {
+    help(gcd);
+    print();
+    help(insert);
+    print();
+
+    // It also knows the functions of the program
+    help(average);
+}
+
+function average(int[] v): rational {
+    return div(sum(v), len(v));
+}

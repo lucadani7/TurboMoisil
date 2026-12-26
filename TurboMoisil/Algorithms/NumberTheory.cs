@@ -117,16 +117,20 @@ public static class NumberTheory
 
     private static void SplitLargeFactor(BigInteger n, List<BigInteger> factors, Action<string>? step)
     {
-        if (IsPrime(n))
+        while (true)
         {
-            step?.Invoke(Steps.LastFactor(n));
-            factors.Add(n);
-            return;
+            if (IsPrime(n))
+            {
+                step?.Invoke(Steps.LastFactor(n));
+                factors.Add(n);
+                return;
+            }
+
+            var divisor = FindDivisor(n);
+            step?.Invoke(Steps.Factor(n, divisor));
+            SplitLargeFactor(divisor, factors, step);
+            n /= divisor;
         }
-        var divisor = FindDivisor(n);
-        step?.Invoke(Steps.Factor(n, divisor));
-        SplitLargeFactor(divisor, factors, step);
-        SplitLargeFactor(n / divisor, factors, step);
     }
 
     // Pollard's rho: x -> x * x + c falls into a cycle modulo a divisor long before modulo n.
@@ -258,45 +262,44 @@ public static class NumberTheory
         return result;
     }
 
-    private const string Digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-
-    /// <summary>The digits of a number in another base: divide again and again, and read the remainders backwards.</summary>
-    public static string ToBase(BigInteger number, BigInteger newBase, Action<string>? step)
+    /// <summary>All the divisors, in increasing order.</summary>
+    public static List<BigInteger> Divisors(BigInteger n, Action<string>? step)
     {
-        RequireBase(newBase);
-        var digits = new List<char>();
-        var rest = BigInteger.Abs(number);
-        do
+        List<BigInteger> divisors = [1];
+        foreach (var (prime, exponent) in PrimePowers(n, step))
         {
-            var quotient = BigInteger.DivRem(rest, newBase, out var digit);
-            step?.Invoke(Steps.BaseDivision(rest, newBase, quotient, digit));
-            digits.Add(Digits[(int)digit]);
-            rest = quotient;
-        } while (!rest.IsZero);
-        if (number.Sign < 0) digits.Add('-');
-        digits.Reverse();
-        return string.Concat(digits);
-    }
-
-    /// <summary>The number with some digits in another base, by Horner's scheme.</summary>
-    public static BigInteger FromBase(string text, BigInteger oldBase, Action<string>? step)
-    {
-        RequireBase(oldBase);
-        var digits = text.StartsWith('-') ? text[1..] : text;
-        var number = BigInteger.Zero;
-        if (digits == "") throw new RuntimeException(Messages.NotInBase(text, oldBase));
-        foreach (var character in digits)
-        {
-            var digit = char.IsAscii(character) ? Digits.IndexOf(char.ToUpperInvariant(character)) : -1;
-            if (digit < 0 || digit >= oldBase) throw new RuntimeException(Messages.NotInBase(text, oldBase));
-            step?.Invoke(Steps.BaseHorner(number, oldBase, digit));
-            number = number * oldBase + digit;
+            if ((long)divisors.Count * (exponent + 1) > MaxDivisors) throw new RuntimeException(Messages.NumberTooLarge);
+            var known = divisors.Count;
+            for (var i = 0; i < known * exponent; i++) divisors.Add(divisors[^known] * prime);
         }
-        return text.StartsWith('-') ? -number : number;
+        divisors.Sort();
+        return divisors;
     }
 
-    private static void RequireBase(BigInteger value)
+    /// <summary>For p**a * q**b, the number of divisors is (a + 1)*(b + 1).</summary>
+    public static BigInteger DivisorCount(BigInteger n, Action<string>? step) => Multiply(
+        PrimePowers(n, step).Select(power => ($"{power.Exponent} + 1", (BigInteger)power.Exponent + 1)), step);
+
+    /// <summary>For p**a * q**b, the sum of the divisors is (p**(a + 1) - 1)/(p - 1) * (q**(b + 1) - 1)/(q - 1).</summary>
+    public static BigInteger DivisorSum(BigInteger n, Action<string>? step) => Multiply(
+        PrimePowers(n, step).Select(power => (
+            string.Join(" + ", Enumerable.Range(0, power.Exponent + 1).Select(k => BigInteger.Pow(power.Prime, k))),
+            (BigInteger.Pow(power.Prime, power.Exponent + 1) - 1) / (power.Prime - 1))), step);
+
+    private const int MaxDivisors = 10_000_000;
+
+    private static List<(BigInteger Prime, int Exponent)> PrimePowers(BigInteger n, Action<string>? step)
     {
-        if (value < 2 || value > Digits.Length) throw new RuntimeException(Messages.InvalidBase(Digits.Length));
+        var powers = Factorize(n, null).CountBy(prime => prime).Select(pair => (pair.Key, pair.Value)).ToList();
+        if (powers.Count > 0) step?.Invoke(Steps.PrimePowers(n, powers));
+        return powers;
+    }
+
+    private static BigInteger Multiply(IEnumerable<(string Text, BigInteger Value)> factors, Action<string>? step)
+    {
+        var all = factors.ToList();
+        var product = all.Aggregate(BigInteger.One, (result, factor) => result * factor.Value);
+        if (all.Count > 0) step?.Invoke(Steps.Product(all.Select(factor => factor.Text), product));
+        return product;
     }
 }

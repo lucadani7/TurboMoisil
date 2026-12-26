@@ -10,13 +10,13 @@ internal static class Moi
     public static string InMain(string statements) => $"function main(): void {{ {statements} }}";
 
     /// <summary>Runs statements and returns everything printed, one line per print.</summary>
-    public static string Run(string statements) => RunProgram(InMain(statements));
+    public static string Run(string statements, string data = "") => RunProgram(InMain(statements), data);
 
-    public static string RunProgram(string source)
+    public static string RunProgram(string source, string data = "")
     {
         var output = new List<string>();
         var program = TypeChecker.Check(Parser.Parse(source));
-        Interpreter.Run(program, output.Add, (_, _) => { });
+        Interpreter.Run(program, output.Add, (_, _) => { }, new InputReader(new StringReader(data)));
         return string.Join("\n", output);
     }
 

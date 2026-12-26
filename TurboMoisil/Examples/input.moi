@@ -1,0 +1,29 @@
+// The data is in input.in. To use it: moisil input.moi input.in
+// Without a file, the program reads from the keyboard, and the questions are shown
+function main(): void {
+    int n = readInt("How many pupils? ");
+    map<string, rational> averages = map();
+    for (var i = 0; i < n; i += 1) {
+        var name = readWord("Name: ");
+        var marks = readInts("Marks: ");
+        var sum = 0;
+        for (mark in marks) {
+            sum += mark;
+        }
+        averages[name] = div(sum, len(marks));
+    }
+    print(averages);
+
+    // An exact number, even when it is written with decimals
+    print(readRational("Price: ") * 3);
+
+    // After a number, readLine goes to the next line
+    print(readLine("A message: "));
+
+    // Until the end of the data
+    var total = 0;
+    while (hasInput()) {
+        total += readInt("Another number: ");
+    }
+    print(total);
+}

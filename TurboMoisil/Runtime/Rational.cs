@@ -80,5 +80,43 @@ public readonly record struct Rational : IComparable<Rational>
     public int CompareTo(Rational other) =>
         (Numerator * other.Denominator).CompareTo(other.Numerator * Denominator);
 
+    // More decimals than this are harder to read than the fraction
+    private const int MaxShortDecimals = 10;
+
+    /// <summary>With decimals if they are exact and few, like 3.5, or else as a fraction, like 26/3.</summary>
+    public string ToShortText()
+    {
+        // Only a denominator made of factors 2 and 5 gives decimals that end
+        for (var count = 0; count <= MaxShortDecimals; count++)
+        {
+            if ((BigInteger.Pow(10, count) % Denominator).IsZero) return ToDecimals(count);
+        }
+        return ToString();
+    }
+
+    /// <summary>Rounded to a number of decimals. A half goes away from 0, as in school: 0.125 gives 0.13.</summary>
+    public string ToDecimals(int count)
+    {
+        var scaled = BigInteger.Abs(Scale(count));
+        var digits = scaled.ToString(CultureInfo.InvariantCulture).PadLeft(count + 1, '0');
+        var sign = Numerator.Sign < 0 && !scaled.IsZero ? "-" : "";
+        return count == 0 ? sign + digits : $"{sign}{digits[..^count]}.{digits[^count..]}";
+    }
+
+    /// <summary>Rounded to a number of decimals, as in ToDecimals, but still a number.</summary>
+    public Rational Round(int count) => new(Scale(count), BigInteger.Pow(10, count));
+
+    /// <summary>The largest integer that is not above the number: -2.5 gives -3.</summary>
+    public BigInteger Floor()
+    {
+        var quotient = BigInteger.DivRem(Numerator, Denominator, out var remainder);
+        return remainder.Sign < 0 ? quotient - 1 : quotient;
+    }
+
+    // The number * 10**count, rounded to an integer
+    private BigInteger Scale(int count) =>
+        Numerator.Sign * ((2 * BigInteger.Abs(Numerator) * BigInteger.Pow(10, count) + Denominator) / (2 * Denominator));
+
+    /// <summary>As a fraction, or as an integer if the denominator is 1.</summary>
     public override string ToString() => Denominator.IsOne ? $"{Numerator}" : $"{Numerator}/{Denominator}";
 }

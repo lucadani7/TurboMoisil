@@ -1,3 +1,4 @@
+using System.Numerics;
 using TurboMoisil.Algorithms;
 using TurboMoisil.Language;
 using TurboMoisil.Runtime;
@@ -34,8 +35,8 @@ public sealed class Expression
     public static Expression From(object value) => value switch
     {
         Expression expression => expression,
-        System.Numerics.BigInteger n => new Expression(Number.Of(n)),
-        System.Numerics.Complex c => new Expression(
+        BigInteger n => new Expression(Number.Of(n)),
+        Complex c => new Expression(
             Algebra.Add(new Number(c.Real), Algebra.Multiply(new Number(c.Imaginary), Constant.I))),
         _ => new Expression(new Number(value))
     };
@@ -376,7 +377,7 @@ public sealed class Expression
         {
             case "complex" when Formula.HasImaginaryUnit:
                 var value = Evaluator.ToComplex(Formula);
-                return System.Numerics.Complex.IsFinite(value) ? value : throw new RuntimeException(Messages.DoubleOverflow);
+                return Complex.IsFinite(value) ? value : throw new RuntimeException(Messages.DoubleOverflow);
             case "rational":
                 throw new RuntimeException(Messages.NotFraction(Formula.ToString()));
         }
@@ -384,6 +385,70 @@ public sealed class Expression
         if (Formula.HasImaginaryUnit) throw new RuntimeException(Messages.NotReal(Formula.ToString()));
         return Evaluator.ToRational(Formula) is not { } approximation ? throw new RuntimeException(Messages.NoValueFound(Formula.ToString())) : Arithmetic.Convert(approximation, type);
     }
+
+    /// <summary>Close enough to the exact value to be rounded to a number of decimals.</summary>
+    public Rational ToRational(int decimals)
+    {
+        const double bitsPerDigit = 3.33;
+        const int guardBits = 16;
+        const int maxBits = 1 << 14;
+
+        // The first approximation also finds the errors: symbols, infinity, complex numbers
+        var known = ToNumber("double");
+        if (Formula is Number number) return (Rational)Arithmetic.Convert(number.Value, "rational");
+        var wholeBits = Math.Max(0, (int)Math.Log2(Math.Abs((double)known)) + 1);
+        return Evaluator.ToRational(Formula, maxBits, wholeBits + (int)(decimals * bitsPerDigit) + guardBits)
+            ?? throw new RuntimeException(Messages.TooManyDecimals(MaxDecimals));
+    }
+
+    /// <summary>|a|, which is sqrt(a ** 2) when the sign is not known, and sqrt(a ** 2 + b ** 2) for a + b*i.</summary>
+    public Expression Absolute()
+    {
+        RequireFinite(this);
+        if (Formula.HasImaginaryUnit)
+        {
+            var (real, imaginary) = Complexes.Split(Formula) ?? throw new RuntimeException(Messages.NoValueFound(Formula.ToString()));
+            return SquareRoot(new Expression(Algebra.Add(Square(real), Square(imaginary)), _conditions), null);
+        }
+        if (Formula.HasSymbols) return SquareRoot(new Expression(Square(Formula), _conditions), null);
+        return SignOf(Formula) < 0 ? -this : this;
+
+        static Formula Square(Formula formula) => Algebra.Raise(formula, Number.Of(2));
+    }
+
+    /// <summary>The integer given by floor, ceil or round.</summary>
+    public BigInteger ToInteger(string function)
+    {
+        if (Formula is Number number) return Arithmetic.ToInteger(function, number.Value);
+        return function switch
+        {
+            "floor" => Floor(Formula),
+            "ceil" => -Floor(Algebra.Negate(Formula)),
+            _ when SignOf(Formula) < 0 => -Floor(Algebra.Add(Algebra.Negate(Formula), Number.Half)),
+            _ => Floor(Algebra.Add(Formula, Number.Half))
+        };
+    }
+
+    private static BigInteger Floor(Formula formula)
+    {
+        const int decimals = 20;
+        var value = new Expression(formula).ToRational(decimals);
+        var nearest = value.Round(0).Numerator;
+
+        // Very close to an integer, only the sign of the difference tells on which side the number is
+        var difference = value - new Rational(nearest, 1);
+        if (!difference.Round(decimals / 2).Numerator.IsZero) return value.Floor();
+        return SignOf(Algebra.Subtract(formula, Number.Of(nearest))) < 0 ? nearest - 1 : nearest;
+    }
+
+    private static int SignOf(Formula formula)
+    {
+        if (formula.HasSymbols) throw new RuntimeException(Messages.HasSymbols(formula.ToString(), "int"));
+        return Evaluator.Sign(formula) ?? throw new RuntimeException(Messages.SignNotKnown(formula.ToString()));
+    }
+
+    /// <summary>For numbers like pi. Fractions can have more.</summary>
+    private const int MaxDecimals = 1000;
 
     // ---------- Conditions ----------
 

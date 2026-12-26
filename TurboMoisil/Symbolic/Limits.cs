@@ -92,7 +92,7 @@ internal static class Limits
     {
         if (limit.Value is not { } value) return limit;
         var forms = new[] { value, Simplifier.Expand(value), Simplifier.Simplify(value) };
-        return LimitValue.Of(forms.MinBy(form => $"{form}".Length)!);
+        return LimitValue.Of(forms.MinBy(form => form.PrintedLength)!);
     }
 
     /// <summary>Changes the variable, so that the point becomes infinity: x is replaced with a + 1/x or a - 1/x.</summary>

@@ -18,8 +18,8 @@ public class SpecialFunctionTests
     [InlineData("gamma(5)", "24")]
     [InlineData("gamma(1)", "1")]
     [InlineData("gamma(div(1, 2))", "sqrt(pi)")]
-    [InlineData("gamma(div(7, 2))", "15*sqrt(pi)/8")]
-    [InlineData("gamma(div(-3, 2))", "4*sqrt(pi)/3")]
+    [InlineData("gamma(div(7, 2))", "15 * sqrt(pi) / 8")]
+    [InlineData("gamma(div(-3, 2))", "4 * sqrt(pi) / 3")]
     [InlineData("gamma(21)", "2432902008176640000")]
     public void Exact_gamma(string expression, string expected) => Assert.Equal(expected, Eval(expression));
 
@@ -34,7 +34,7 @@ public class SpecialFunctionTests
     [Theory]
     [InlineData("legendre(0, x)", "1")]
     [InlineData("legendre(1, x)", "x")]
-    [InlineData("legendre(4, x)", "35*x**4/8 - 15*x**2/4 + 3/8")]
+    [InlineData("legendre(4, x)", "35 * x ** 4 / 8 - 15 * x ** 2 / 4 + 3/8")]
     [InlineData("legendre(3, div(1, 2))", "-7/16")]
     [InlineData("legendre(20, 1)", "1")]
     [InlineData("integral(legendre(2, x) * legendre(3, x), x, -1, 1)", "0")]
@@ -55,7 +55,7 @@ public class SpecialFunctionTests
     [InlineData("besselY(-1, 1)", 0.78121282130028872)]
     public void Bessel_functions(string expression, double expected) => IsNear(expected, expression);
 
-    // J(n + 1)*Y(n) - J(n)*Y(n + 1) is 2/(pi*x)
+    // J(n + 1) * Y(n) - J(n) * Y(n + 1) is 2 / (pi * x)
     [Theory]
     [InlineData(0, "0.3")]
     [InlineData(2, "7.5")]
@@ -80,5 +80,5 @@ public class SpecialFunctionTests
 
     [Fact]
     public void Gamma_is_explained() => Assert.Equal(
-        "gamma: gamma(x + 1) = x*gamma(x), so gamma(9/2) = (105/16)*gamma(1/2), and gamma(1/2) = sqrt(pi)", Moi.Steps("gamma(div(9, 2));"));
+        "gamma: gamma(x + 1) = x * gamma(x), so gamma(9/2) = (105/16) * gamma(1/2), and gamma(1/2) = sqrt(pi)", Moi.Steps("gamma(div(9, 2));"));
 }

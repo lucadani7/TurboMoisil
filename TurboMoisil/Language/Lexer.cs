@@ -11,6 +11,7 @@ public sealed class Lexer
     {
         ["var"] = TokenType.Var,
         ["function"] = TokenType.Function,
+        ["class"] = TokenType.Class,
         ["int"] = TokenType.Int,
         ["rational"] = TokenType.Rational,
         ["double"] = TokenType.Double,
@@ -26,6 +27,7 @@ public sealed class Lexer
         ["if"] = TokenType.If,
         ["else"] = TokenType.Else,
         ["while"] = TokenType.While,
+        ["do"] = TokenType.Do,
         ["for"] = TokenType.For,
         ["in"] = TokenType.In,
         ["break"] = TokenType.Break,
@@ -46,6 +48,7 @@ public sealed class Lexer
     private int _position;
     private int _line = 1;
     private int _column = 1;
+    private Comment? _comment;
 
     // Where the current token starts
     private int _start;
@@ -81,13 +84,20 @@ public sealed class Lexer
             }
             else if (Current == '/' && Next == '/')
             {
-                while (!IsAtEnd && Current != '\n') Advance();
+                SkipComment();
             }
             else
             {
                 return;
             }
         }
+    }
+
+    private void SkipComment()
+    {
+        var (start, line, column) = (_position, _line, _column);
+        while (!IsAtEnd && Current != '\n') Advance();
+        if (_tokens.Count > 0 && _tokens[^1].Line == line) _comment = new Comment(_source[(start + 2).._position], line, column);
     }
 
     private void ReadToken()
@@ -255,6 +265,7 @@ public sealed class Lexer
             '[' => TokenType.LeftBracket,
             ']' => TokenType.RightBracket,
             ',' => TokenType.Comma,
+            '.' => TokenType.Dot,
             ':' => TokenType.Colon,
             ';' => TokenType.Semicolon,
             '/' => throw ErrorAtStart(Messages.UseDivisionFunctions),
@@ -298,7 +309,12 @@ public sealed class Lexer
     }
 
     private void Add(TokenType type) => Add(type, CurrentText);
-    private void Add(TokenType type, string text) => _tokens.Add(new Token(type, text, _startLine, _startColumn));
+
+    private void Add(TokenType type, string text)
+    {
+        _tokens.Add(new Token(type, text, _startLine, _startColumn) { CommentBefore = _comment });
+        _comment = null;
+    }
 
     private LanguageException ErrorAtStart(string message) => new(message, _startLine, _startColumn);
     private LanguageException ErrorHere(string message) => new(message, _line, _column);

@@ -1,0 +1,4674 @@
+# The functions of Turbo Moisil
+
+This page is written by `moisil --docs` from the texts of `help`, so do not change it by hand. The examples are checked by the tests.
+
+- **Printing, help and checks**: [`print`](#print), [`help`](#help), [`readDocs`](#readdocs), [`showSteps`](#showsteps), [`hideSteps`](#hidesteps), [`assert`](#assert)
+- **Reading data**: [`readInt`](#readint), [`readInts`](#readints), [`readRational`](#readrational), [`readDouble`](#readdouble), [`readWord`](#readword), [`readLine`](#readline), [`hasInput`](#hasinput)
+- **Numbers**: [`div`](#div), [`intdiv`](#intdiv), [`abs`](#abs), [`floor`](#floor), [`ceil`](#ceil), [`round`](#round), [`decimals`](#decimals), [`min`](#min), [`max`](#max), [`sum`](#sum), [`product`](#product), [`int`](#int), [`rational`](#rational), [`double`](#double), [`complex`](#complex), [`expr`](#expr)
+- **Exact functions**: [`sqrt`](#sqrt), [`exp`](#exp), [`ln`](#ln), [`log`](#log), [`sin`](#sin), [`cos`](#cos), [`tan`](#tan), [`arcsin`](#arcsin), [`arccos`](#arccos), [`arctan`](#arctan)
+- **Number theory**: [`gcd`](#gcd), [`lcm`](#lcm), [`extendedGcd`](#extendedgcd), [`isPrime`](#isprime), [`primes`](#primes), [`factorize`](#factorize), [`divisors`](#divisors), [`divisorCount`](#divisorcount), [`divisorSum`](#divisorsum), [`totient`](#totient), [`powMod`](#powmod), [`modInverse`](#modinverse), [`chineseRemainder`](#chineseremainder), [`fibonacci`](#fibonacci)
+- **Numeral systems**: [`toBase`](#tobase), [`fromBase`](#frombase), [`fractionFromBase`](#fractionfrombase), [`convertBase`](#convertbase)
+- **Random numbers**: [`random`](#random), [`randomSeed`](#randomseed), [`shuffle`](#shuffle), [`geneticSearch`](#geneticsearch)
+- **Lists**: [`len`](#len), [`isEmpty`](#isempty), [`append`](#append), [`insert`](#insert), [`remove`](#remove), [`removeAt`](#removeat), [`removeAll`](#removeall), [`contains`](#contains), [`count`](#count), [`indexOf`](#indexof), [`lastIndexOf`](#lastindexof), [`reverse`](#reverse), [`rotate`](#rotate), [`fill`](#fill), [`unique`](#unique), [`range`](#range), [`concat`](#concat), [`equals`](#equals), [`compare`](#compare), [`mismatch`](#mismatch), [`copyOf`](#copyof), [`copyOfRange`](#copyofrange), [`toList`](#tolist)
+- **Sorting and searching**: [`sort`](#sort), [`sortBy`](#sortby), [`bubbleSort`](#bubblesort), [`insertionSort`](#insertionsort), [`selectionSort`](#selectionsort), [`mergeSort`](#mergesort), [`quickSort`](#quicksort), [`heapSort`](#heapsort), [`countingSort`](#countingsort), [`radixSort`](#radixsort), [`binarySearch`](#binarysearch), [`lowerBound`](#lowerbound), [`upperBound`](#upperbound), [`inversions`](#inversions)
+- **Texts**: [`substring`](#substring), [`split`](#split), [`join`](#join), [`replace`](#replace), [`trim`](#trim), [`repeat`](#repeat), [`startsWith`](#startswith), [`endsWith`](#endswith), [`toUpper`](#toupper), [`toLower`](#tolower), [`isLetter`](#isletter), [`isDigit`](#isdigit), [`isSpace`](#isspace), [`code`](#code), [`char`](#char), [`parseInt`](#parseint), [`parseDouble`](#parsedouble), [`isPalindrome`](#ispalindrome), [`isAnagram`](#isanagram), [`kmp`](#kmp), [`levenshtein`](#levenshtein), [`longestPalindrome`](#longestpalindrome), [`longestCommonSubsequence`](#longestcommonsubsequence), [`runLength`](#runlength), [`huffman`](#huffman), [`caesar`](#caesar), [`evaluate`](#evaluate), [`postfix`](#postfix)
+- **Stacks, queues, sets and maps**: [`stack`](#stack), [`push`](#push), [`pop`](#pop), [`queue`](#queue), [`priorityQueue`](#priorityqueue), [`enqueue`](#enqueue), [`dequeue`](#dequeue), [`peek`](#peek), [`set`](#set), [`add`](#add), [`map`](#map), [`containsKey`](#containskey), [`keys`](#keys), [`values`](#values)
+- **Bitsets**: [`bitset`](#bitset), [`cardinality`](#cardinality), [`nextSetBit`](#nextsetbit), [`nextClearBit`](#nextclearbit), [`flip`](#flip)
+- **Trees**: [`sumTree`](#sumtree), [`minTree`](#mintree), [`maxTree`](#maxtree), [`fenwickTree`](#fenwicktree), [`query`](#query), [`update`](#update), [`increase`](#increase), [`trie`](#trie), [`countPrefix`](#countprefix), [`wordsWithPrefix`](#wordswithprefix), [`lowestCommonAncestor`](#lowestcommonancestor), [`treeDiameter`](#treediameter)
+- **Graphs**: [`graph`](#graph), [`digraph`](#digraph), [`addEdge`](#addedge), [`totalCost`](#totalcost), [`degrees`](#degrees), [`bfs`](#bfs), [`dfs`](#dfs), [`components`](#components), [`isAcyclic`](#isacyclic), [`findCycle`](#findcycle), [`topologicalSort`](#topologicalsort), [`strongComponents`](#strongcomponents), [`criticalNodes`](#criticalnodes), [`criticalEdges`](#criticaledges), [`isBipartite`](#isbipartite), [`bipartition`](#bipartition), [`eulerianPath`](#eulerianpath), [`eulerianCycle`](#euleriancycle), [`hamiltonianPath`](#hamiltonianpath), [`hamiltonianCycle`](#hamiltoniancycle)
+- **Shortest paths, trees of smallest cost and flows**: [`dijkstra`](#dijkstra), [`dial`](#dial), [`bellmanFord`](#bellmanford), [`floydWarshall`](#floydwarshall), [`shortestPath`](#shortestpath), [`kruskal`](#kruskal), [`prim`](#prim), [`maxFlow`](#maxflow), [`minCostMaxFlow`](#mincostmaxflow), [`maxMatching`](#maxmatching)
+- **Dynamic programming, choices and puzzles**: [`knapsack`](#knapsack), [`coinChange`](#coinchange), [`subsetSum`](#subsetsum), [`activitySelection`](#activityselection), [`longestIncreasingSubsequence`](#longestincreasingsubsequence), [`maxSubarray`](#maxsubarray), [`matrixChain`](#matrixchain), [`matrixChainOrder`](#matrixchainorder), [`trianglePath`](#trianglepath), [`pickFromEnds`](#pickfromends), [`countParenthesizations`](#countparenthesizations), [`choose`](#choose), [`queens`](#queens), [`knightTour`](#knighttour), [`hanoi`](#hanoi), [`lee`](#lee), [`exactCover`](#exactcover), [`josephus`](#josephus)
+- **Combinatorics**: [`factorial`](#factorial), [`permutations`](#permutations), [`distinctPermutations`](#distinctpermutations), [`arrangements`](#arrangements), [`countArrangements`](#countarrangements), [`combinations`](#combinations), [`combinationsWithRepetition`](#combinationswithrepetition), [`cartesianProduct`](#cartesianproduct), [`subsets`](#subsets), [`partitions`](#partitions), [`countPartitions`](#countpartitions), [`setPartitions`](#setpartitions), [`binomial`](#binomial), [`binomialMod`](#binomialmod), [`binomialTerms`](#binomialterms), [`multinomial`](#multinomial), [`derangements`](#derangements), [`eulerian`](#eulerian), [`catalan`](#catalan), [`parentheses`](#parentheses), [`bell`](#bell), [`stirling1`](#stirling1), [`stirling2`](#stirling2), [`countDivisible`](#countdivisible), [`grayCode`](#graycode), [`nextPermutation`](#nextpermutation), [`previousPermutation`](#previouspermutation), [`permutationRank`](#permutationrank), [`permutationAt`](#permutationat), [`permutationSign`](#permutationsign), [`cycles`](#cycles)
+- **Geometry**: [`point`](#point), [`getX`](#getx), [`getY`](#gety), [`distance`](#distance), [`squaredDistance`](#squareddistance), [`slope`](#slope), [`lineEquation`](#lineequation), [`lineIntersection`](#lineintersection), [`orientation`](#orientation), [`segmentsIntersect`](#segmentsintersect), [`segmentIntersection`](#segmentintersection), [`polygonArea`](#polygonarea), [`convexHull`](#convexhull), [`graham`](#graham), [`jarvis`](#jarvis)
+- **Algebra**: [`solve`](#solve), [`solveSystem`](#solvesystem), [`simplify`](#simplify), [`expand`](#expand), [`factor`](#factor), [`substitute`](#substitute), [`coefficients`](#coefficients), [`degree`](#degree), [`quotient`](#quotient), [`remainder`](#remainder), [`commonFactor`](#commonfactor), [`horner`](#horner), [`combineLog`](#combinelog), [`expandLog`](#expandlog), [`conditions`](#conditions)
+- **Matrices**: [`matrix`](#matrix), [`identity`](#identity), [`rows`](#rows), [`columns`](#columns), [`transpose`](#transpose), [`determinant`](#determinant), [`inverse`](#inverse), [`rank`](#rank), [`trace`](#trace), [`rowEchelon`](#rowechelon), [`solveMatrix`](#solvematrix), [`gauss`](#gauss), [`eigenvalues`](#eigenvalues), [`eigenvectors`](#eigenvectors), [`characteristicPolynomial`](#characteristicpolynomial), [`diagonalize`](#diagonalize)
+- **Limits, derivatives and integrals**: [`limit`](#limit), [`limitLeft`](#limitleft), [`limitRight`](#limitright), [`diff`](#diff), [`integral`](#integral), [`taylor`](#taylor), [`laurent`](#laurent), [`residue`](#residue)
+- **Transforms**: [`laplace`](#laplace), [`inverseLaplace`](#inverselaplace), [`fourierSeries`](#fourierseries), [`fourierCoefficients`](#fouriercoefficients), [`fft`](#fft), [`inverseFft`](#inversefft), [`zTransform`](#ztransform), [`inverseZTransform`](#inverseztransform)
+- **Differential equations and recurrences**: [`solveOde`](#solveode), [`solveRecurrence`](#solverecurrence)
+- **Special functions**: [`gamma`](#gamma), [`legendre`](#legendre), [`besselJ`](#besselj), [`besselY`](#bessely)
+
+## Printing, help and checks
+
+### print
+
+`print(values...): void`
+
+Shows some values on one line, with spaces between them.
+
+```moi
+print("sum:", 2 + 3, [1, 2]);
+```
+
+```
+sum: 5 [1, 2]
+```
+
+### help
+
+`help(function): void, with the name of a function, without quotes`
+
+Tells what a function does. It needs the name of the function, without quotes.
+
+```moi
+help(gcd);
+```
+
+```
+What gcd does, with its parameters and an example, as on this page
+```
+
+### readDocs
+
+`readDocs(): void`
+
+Opens the whole documentation in the browser. It takes no arguments and needs an Internet connection.
+
+```moi
+readDocs();
+```
+
+```
+The documentation opens in the browser
+```
+
+### showSteps
+
+`showSteps(): void`
+
+After it, algorithms print the steps they make.
+
+```moi
+showSteps();
+print(gcd(48, 18));
+```
+
+```
+  gcd: 48 % 18 = 12
+  gcd: 18 % 12 = 6
+  gcd: 12 % 6 = 0
+6
+```
+
+### hideSteps
+
+`hideSteps(): void`
+
+After it, algorithms no longer print their steps.
+
+```moi
+showSteps();
+hideSteps();
+print(gcd(48, 18));
+```
+
+```
+6
+```
+
+### assert
+
+`assert(bool condition, string message): void, where the message is optional`
+
+Stops the program with a message if the condition is false. It is for things that must always be true.
+
+```moi
+int mark = 9;
+assert(mark <= 10, "a mark is at most 10");
+print("fine");
+```
+
+```
+fine
+```
+
+## Reading data
+
+### readInt
+
+`readInt(string question): int, where the question is optional and is shown only at the keyboard`
+
+Reads an integer from the data. The question is optional, and is shown only at the keyboard.
+
+```moi
+int n = readInt("n = ");
+print(n + 1);
+```
+
+With the data:
+
+```
+5
+```
+
+```
+6
+```
+
+### readInts
+
+`readInts(int count, string question): int[], where both are optional; without the count, it reads a line`
+
+Reads some integers from the data, or all those on a line if the count is missing.
+
+```moi
+int[] v = readInts(3);
+print(v);
+```
+
+With the data:
+
+```
+4 5 6
+```
+
+```
+[4, 5, 6]
+```
+
+### readRational
+
+`readRational(string question): rational, where the question is optional and is shown only at the keyboard`
+
+Reads an exact number from the data, written like 1/3 or like 0.25.
+
+```moi
+rational x = readRational();
+print(x + 1);
+```
+
+With the data:
+
+```
+1/3
+```
+
+```
+4/3
+```
+
+### readDouble
+
+`readDouble(string question): double, where the question is optional and is shown only at the keyboard`
+
+Reads a double from the data. The question is optional, and is shown only at the keyboard.
+
+```moi
+double x = readDouble("x = ");
+print(x * 2);
+```
+
+With the data:
+
+```
+2.5
+```
+
+```
+5.0
+```
+
+### readWord
+
+`readWord(string question): string, where the question is optional and is shown only at the keyboard`
+
+Reads one word from the data, up to the next space.
+
+```moi
+string word = readWord();
+print(word);
+```
+
+With the data:
+
+```
+Turbo Moisil
+```
+
+```
+Turbo
+```
+
+### readLine
+
+`readLine(string question): string, where the question is optional and is shown only at the keyboard`
+
+Reads a whole line of text from the data.
+
+```moi
+string line = readLine();
+print(line);
+```
+
+With the data:
+
+```
+Grigore Moisil
+```
+
+```
+Grigore Moisil
+```
+
+### hasInput
+
+`hasInput(): bool, true if there is anything left to read`
+
+Tells if there is anything left to read.
+
+```moi
+var sum = 0;
+while (hasInput()) {
+    sum += readInt();
+}
+print(sum);
+```
+
+With the data:
+
+```
+1 2 3
+```
+
+```
+6
+```
+
+## Numbers
+
+### div
+
+`div(a, b): rational, or the wider type of a and b`
+
+Divides two numbers exactly. For the integer quotient there is intdiv.
+
+```moi
+print(div(7, 2), div(1, 3));
+```
+
+```
+3.5 1/3
+```
+
+### intdiv
+
+`intdiv(int a, int b): int`
+
+The integer quotient of two integers. For the exact quotient there is div.
+
+```moi
+print(intdiv(7, 2));
+```
+
+```
+3
+```
+
+### abs
+
+`abs(x): T, or double for a complex`
+
+Gives a number without its sign. For a complex number, it is the distance from 0.
+
+```moi
+print(abs(-3), abs(2.5));
+```
+
+```
+3 2.5
+```
+
+### floor
+
+`floor(x): int, rounded down`
+
+Rounds a number down to an integer.
+
+```moi
+print(floor(2.9), floor(-2.1));
+```
+
+```
+2 -3
+```
+
+### ceil
+
+`ceil(x): int, rounded up`
+
+Rounds a number up to an integer.
+
+```moi
+print(ceil(2.1), ceil(-2.9));
+```
+
+```
+3 -2
+```
+
+### round
+
+`round(x): int, or round(x, int count): rational, with a number of decimals`
+
+Rounds a number to an integer, or to some decimals. A half goes away from 0.
+
+```moi
+print(round(2.5), round(div(26, 3), 2));
+```
+
+```
+3 8.67
+```
+
+### decimals
+
+`decimals(x, int count): string, rounded, like 8.67`
+
+Writes a number with a fixed number of decimals, as a text. It also keeps the zeros.
+
+```moi
+print(decimals(div(26, 3), 2), decimals(5, 2));
+```
+
+```
+8.67 5.00
+```
+
+### min
+
+`min(T[] v): T, or min(a, b...): T`
+
+The smallest element of a list, or the smallest of some values.
+
+```moi
+print(min([3, 9, 4]), min(2, 7));
+```
+
+```
+3 2
+```
+
+### max
+
+`max(T[] v): T, or max(a, b...): T`
+
+The largest element of a list, or the largest of some values.
+
+```moi
+print(max([3, 9, 4]), max(2, 7));
+```
+
+```
+9 7
+```
+
+### sum
+
+`sum(T[] v): T`
+
+The sum of the elements of a list.
+
+```moi
+print(sum([1, 2, 3]), sum([0.5, 1]));
+```
+
+```
+6 1.5
+```
+
+### product
+
+`product(T[] v): T`
+
+The product of the elements of a list.
+
+```moi
+print(product([2, 3, 4]));
+```
+
+```
+24
+```
+
+### int
+
+`int(x): int`
+
+Converts a number to an integer, by dropping its decimals.
+
+```moi
+print(int(2.7), int(-2.7));
+```
+
+```
+2 -2
+```
+
+### rational
+
+`rational(x): rational`
+
+Converts a number to an exact fraction.
+
+```moi
+print(rational(0.375));
+```
+
+```
+0.375
+```
+
+### double
+
+`double(x): double`
+
+Converts a number to a double, which is approximate.
+
+```moi
+print(double(div(1, 3)));
+```
+
+```
+0.3333333333333333
+```
+
+### complex
+
+`complex(real, imaginary): complex, where imaginary is optional`
+
+Makes a complex number from its real and imaginary parts.
+
+```moi
+print(complex(2, 3) * complex(0, 1));
+```
+
+```
+-3+2i
+```
+
+### expr
+
+`expr(x): expr`
+
+Converts a number to an exact expression.
+
+```moi
+print(expr(2) ** div(1, 2));
+```
+
+```
+sqrt(2)
+```
+
+## Exact functions
+
+### sqrt
+
+`sqrt(x): expr, or double for a double`
+
+The square root of a number. The result stays exact.
+
+```moi
+print(sqrt(16), sqrt(8), sqrt(2.0));
+```
+
+```
+4 2 * sqrt(2) 1.4142135623730951
+```
+
+### exp
+
+`exp(x): expr, or double for a double`
+
+The number e raised to a power.
+
+```moi
+symbol x;
+print(exp(0), exp(1), diff(exp(2 * x), x));
+```
+
+```
+1 e 2 * e ** (2 * x)
+```
+
+### ln
+
+`ln(x): expr, or double for a double`
+
+The natural logarithm, with the base e.
+
+```moi
+print(ln(1), ln(e), ln(8));
+```
+
+```
+0 1 3 * ln(2)
+```
+
+### log
+
+`log(x, base): expr, or double for a double`
+
+The logarithm of a number in a given base.
+
+```moi
+print(log(8, 2), log(1000, 10));
+```
+
+```
+3 3
+```
+
+### sin
+
+`sin(x): expr, or double for a double`
+
+The sine of an angle in radians. The result is exact when the angle is.
+
+```moi
+print(sin(0), sin(div(pi, 6)));
+```
+
+```
+0 1/2
+```
+
+### cos
+
+`cos(x): expr, or double for a double`
+
+The cosine of an angle in radians. The result is exact when the angle is.
+
+```moi
+print(cos(pi), cos(div(pi, 4)));
+```
+
+```
+-1 sqrt(2) / 2
+```
+
+### tan
+
+`tan(x): expr, or double for a double`
+
+The tangent of an angle in radians. The result is exact when the angle is.
+
+```moi
+print(tan(div(pi, 4)));
+```
+
+```
+1
+```
+
+### arcsin
+
+`arcsin(x): expr, or double for a double`
+
+The angle, in radians, that has the given sine.
+
+```moi
+print(arcsin(1));
+```
+
+```
+pi / 2
+```
+
+### arccos
+
+`arccos(x): expr, or double for a double`
+
+The angle, in radians, that has the given cosine.
+
+```moi
+print(arccos(0));
+```
+
+```
+pi / 2
+```
+
+### arctan
+
+`arctan(x): expr, or double for a double`
+
+The angle, in radians, that has the given tangent.
+
+```moi
+print(arctan(1));
+```
+
+```
+pi / 4
+```
+
+## Number theory
+
+### gcd
+
+`gcd(int a, int b): int`
+
+The greatest common divisor of two integers, by Euclid's algorithm.
+
+```moi
+print(gcd(48, 18));
+```
+
+```
+6
+```
+
+### lcm
+
+`lcm(int a, int b): int`
+
+The least common multiple of two integers.
+
+```moi
+print(lcm(4, 6));
+```
+
+```
+12
+```
+
+### extendedGcd
+
+`extendedGcd(int a, int b): int[], with [gcd, x, y]`
+
+The greatest common divisor of a and b, and two numbers x and y for which a * x + b * y equals it.
+
+```moi
+print(extendedGcd(30, 12));
+```
+
+```
+[6, 1, -2]
+```
+
+### isPrime
+
+`isPrime(int n): bool`
+
+Tells if a number is prime.
+
+```moi
+print(isPrime(97), isPrime(91));
+```
+
+```
+true false
+```
+
+### primes
+
+`primes(int n): int[]`
+
+All the prime numbers up to n, by the sieve of Eratosthenes.
+
+```moi
+print(primes(20));
+```
+
+```
+[2, 3, 5, 7, 11, 13, 17, 19]
+```
+
+### factorize
+
+`factorize(int n): int[]`
+
+The prime factors of a number.
+
+```moi
+print(factorize(60));
+```
+
+```
+[2, 2, 3, 5]
+```
+
+### divisors
+
+`divisors(int n): int[]`
+
+All the divisors of a number, from the smallest.
+
+```moi
+print(divisors(12));
+```
+
+```
+[1, 2, 3, 4, 6, 12]
+```
+
+### divisorCount
+
+`divisorCount(int n): int`
+
+How many divisors a number has.
+
+```moi
+print(divisorCount(12));
+```
+
+```
+6
+```
+
+### divisorSum
+
+`divisorSum(int n): int`
+
+The sum of the divisors of a number, with 1 and the number itself.
+
+```moi
+print(divisorSum(12));
+```
+
+```
+28
+```
+
+### totient
+
+`totient(int n): int`
+
+How many numbers from 1 to n have no common divisor with n, except 1.
+
+```moi
+print(totient(12));
+```
+
+```
+4
+```
+
+### powMod
+
+`powMod(int value, int exponent, int modulus): int`
+
+The remainder of a power divided by the modulus, without working out the whole power.
+
+```moi
+print(powMod(2, 100, 7));
+```
+
+```
+2
+```
+
+### modInverse
+
+`modInverse(int value, int modulus): int?`
+
+The number that multiplied by the value gives 1 modulo the modulus, or null if there is none.
+
+```moi
+print(modInverse(3, 7), modInverse(2, 4));
+```
+
+```
+5 null
+```
+
+### chineseRemainder
+
+`chineseRemainder(int[] remainders, int[] moduli): int?`
+
+The smallest number with the given remainders, or null if there is none. Here it gives 2 when divided by 3, and 3 when divided by 5.
+
+```moi
+print(chineseRemainder([2, 3], [3, 5]));
+```
+
+```
+8
+```
+
+### fibonacci
+
+`fibonacci(int n): int`
+
+The Fibonacci number at a position, where the first two are 0 and 1.
+
+```moi
+print(fibonacci(10));
+```
+
+```
+55
+```
+
+## Numeral systems
+
+### toBase
+
+`toBase(x, int base): string, with a base from 2 to 36, where the period is between parentheses, like 0.0(0011)`
+
+Writes a number in another base. The digits that repeat forever are between parentheses.
+
+```moi
+print(toBase(2026, 16), toBase(0.1, 2));
+```
+
+```
+7EA 0.0(0011)
+```
+
+### fromBase
+
+`fromBase(string digits, int base): int, with a base from 2 to 36`
+
+Reads an integer written in another base.
+
+```moi
+print(fromBase("7EA", 16), fromBase("1010", 2));
+```
+
+```
+2026 10
+```
+
+### fractionFromBase
+
+`fractionFromBase(string digits, int base): rational, where the period is between parentheses, like 0.0(0011)`
+
+Reads a number that has a point, written in another base. The digits that repeat forever are between parentheses.
+
+```moi
+print(fractionFromBase("0.1", 2), fractionFromBase("0.(3)", 10));
+```
+
+```
+0.5 1/3
+```
+
+### convertBase
+
+`convertBase(string digits, int from, int to): string, with bases from 2 to 36`
+
+Writes a number from one base in another. It can have a point and a period.
+
+```moi
+print(convertBase("7EA", 16, 2), convertBase("0.1", 3, 10));
+```
+
+```
+11111101010 0.(3)
+```
+
+## Random numbers
+
+### random
+
+`random(int from, int to): int, where both can also be chosen, or random(): double, from 0 to 1`
+
+A random integer between two others, which can also be chosen. Without arguments, a random number at least 0 and less than 1.
+
+```moi
+randomSeed(5);
+print(random(1, 6), random(1, 6));
+```
+
+```
+4 2
+```
+
+### randomSeed
+
+`randomSeed(int seed): void, so that the same random numbers come each time`
+
+After the same seed, the same random numbers follow. It helps to repeat a run.
+
+```moi
+randomSeed(5);
+var first = random(1, 100);
+randomSeed(5);
+print(first == random(1, 100));
+```
+
+```
+true
+```
+
+### shuffle
+
+`shuffle(T[] v): void`
+
+Puts the elements of a list in a random order.
+
+```moi
+randomSeed(1);
+int[] v = [1, 2, 3, 4];
+shuffle(v);
+print(v);
+```
+
+```
+[1, 2, 4, 3]
+```
+
+### geneticSearch
+
+`geneticSearch(expr f, symbol[] unknowns, int from, int to): int[], the integers found that make f small`
+
+Looks for integers that make an expression as small as possible, by a genetic algorithm. The result may not be the best one.
+
+```moi
+randomSeed(1);
+symbol x;
+print(geneticSearch((x - 7) ** 2, [x], 0, 20));
+```
+
+```
+[7]
+```
+
+## Lists
+
+### len
+
+`len(c): int, for a list, a string or another collection`
+
+How many elements a collection has, or how many characters a text has.
+
+```moi
+print(len([5, 7, 9]), len("moisil"));
+```
+
+```
+3 6
+```
+
+### isEmpty
+
+`isEmpty(c): bool`
+
+Tells if a text or a collection has nothing in it.
+
+```moi
+print(isEmpty([]), isEmpty("a"));
+```
+
+```
+true false
+```
+
+### append
+
+`append(T[] v, T value): void`
+
+Puts a value at the end of a list.
+
+```moi
+int[] v = [1, 2];
+append(v, 3);
+print(v);
+```
+
+```
+[1, 2, 3]
+```
+
+### insert
+
+`insert(T[] v, int position, T value): void, where the elements from that position move to the right`
+
+Puts a value at a position of a list. The elements from there on move to the right.
+
+```moi
+int[] v = [1, 3];
+insert(v, 1, 2);
+print(v);
+```
+
+```
+[1, 2, 3]
+```
+
+### remove
+
+`remove(c, value): bool, for a set, a trie or a key of a map, true if it was there`
+
+Takes a value out of a set, a word out of a trie, or a key out of a map. The result tells if it was there.
+
+```moi
+var s = set([1, 2]);
+print(remove(s, 1), remove(s, 5), s);
+```
+
+```
+true false {2}
+```
+
+### removeAt
+
+`removeAt(T[] v, int position): T, the element that was there`
+
+Takes the element at a position out of a list, and returns it.
+
+```moi
+int[] v = [10, 20, 30];
+print(removeAt(v, 1), v);
+```
+
+```
+20 [10, 30]
+```
+
+### removeAll
+
+`removeAll(T[] v, T value): int, how many were removed`
+
+Takes out of a list all the elements equal to a value. The result is how many there were.
+
+```moi
+int[] v = [5, 1, 5];
+print(removeAll(v, 5), v);
+```
+
+```
+2 [1]
+```
+
+### contains
+
+`contains(c, T value): bool, for a string, a list, a set or a trie`
+
+Tells if a value is in a list, a set or a trie, or if a text contains another. The operator in does the same.
+
+```moi
+print(contains([1, 2, 3], 2), contains("banana", "nan"));
+```
+
+```
+true true
+```
+
+### count
+
+`count(c, T value): int, for a string or a list`
+
+How many times a value appears in a list, or a text in another.
+
+```moi
+print(count([1, 2, 1], 1), count("banana", "an"));
+```
+
+```
+2 2
+```
+
+### indexOf
+
+`indexOf(c, T value): int?, for a string or a list`
+
+The first position of a value in a list, or of a text in another, or null if it is not there.
+
+```moi
+print(indexOf([5, 7, 7], 7), indexOf("banana", "na"), indexOf([1], 2));
+```
+
+```
+1 2 null
+```
+
+### lastIndexOf
+
+`lastIndexOf(c, T value): int?, for a string or a list`
+
+The last position of a value in a list, or of a text in another, or null if it is not there.
+
+```moi
+print(lastIndexOf([5, 7, 7], 7), lastIndexOf("banana", "na"));
+```
+
+```
+2 4
+```
+
+### reverse
+
+`reverse(string s): string, or reverse(T[] v): void`
+
+Gives a text written backwards, or changes a list so that its last element comes first.
+
+```moi
+print(reverse("moisil"));
+int[] v = [1, 2, 3];
+reverse(v);
+print(v);
+```
+
+```
+lisiom
+[3, 2, 1]
+```
+
+### rotate
+
+`rotate(T[] v, int places): void, to the left`
+
+Moves the elements of a list to the left. Those that leave at the start come back at the end.
+
+```moi
+int[] v = [1, 2, 3, 4];
+rotate(v, 1);
+print(v);
+```
+
+```
+[2, 3, 4, 1]
+```
+
+### fill
+
+`fill(T[] v, T value): void`
+
+Changes all the elements of a list to one value.
+
+```moi
+int[] v = [1, 2, 3];
+fill(v, 0);
+print(v);
+```
+
+```
+[0, 0, 0]
+```
+
+### unique
+
+`unique(T[] v): T[]`
+
+Makes a new list where each value appears only once.
+
+```moi
+print(unique([3, 1, 3, 2, 1]));
+```
+
+```
+[3, 1, 2]
+```
+
+### range
+
+`range(int from, int to, int step): int[], where step is optional`
+
+A list of integers from one number up to another, which is not included. The step can also be negative.
+
+```moi
+print(range(0, 5), range(10, 0, -3));
+```
+
+```
+[0, 1, 2, 3, 4] [10, 7, 4, 1]
+```
+
+### concat
+
+`concat(values...): string`
+
+Joins some values of any type in one text.
+
+```moi
+print(concat("x = ", 5, ", y = ", 2.5));
+```
+
+```
+x = 5, y = 2.5
+```
+
+### equals
+
+`equals(a, b): bool, for two collections or objects of the same type`
+
+Tells if two collections or objects have equal contents.
+
+```moi
+print(equals([1, 2], [1, 2]), equals(set([1, 2]), set([2, 3])));
+```
+
+```
+true false
+```
+
+### compare
+
+`compare(T[] a, T[] b): int`
+
+Compares two lists like words in a dictionary. The result is negative, 0 or positive, for before, equal or after.
+
+```moi
+print(compare([1, 2], [1, 3]), compare([2], [1, 9]), compare([1], [1]));
+```
+
+```
+-1 1 0
+```
+
+### mismatch
+
+`mismatch(T[] a, T[] b): int?`
+
+The first position where two lists differ, or null if they are equal.
+
+```moi
+print(mismatch([1, 2, 3], [1, 5, 3]));
+```
+
+```
+1
+```
+
+### copyOf
+
+`copyOf(c), for any collection or object`
+
+Makes a new collection or object with the same contents, so that changing one does not change the other.
+
+```moi
+int[] v = [1, 2];
+var w = copyOf(v);
+append(w, 3);
+print(v, w);
+```
+
+```
+[1, 2] [1, 2, 3]
+```
+
+### copyOfRange
+
+`copyOfRange(T[] v, int from, int to): T[]`
+
+Makes a new list from the positions from..to-1 of another.
+
+```moi
+print(copyOfRange([10, 20, 30, 40], 1, 3));
+```
+
+```
+[20, 30]
+```
+
+### toList
+
+`toList(c): T[], for any collection except bitset and map`
+
+Puts the elements of a collection in a new list.
+
+```moi
+print(toList(set([3, 1, 2])));
+```
+
+```
+[1, 2, 3]
+```
+
+## Sorting and searching
+
+### sort
+
+`sort(T[] v): void`
+
+Sorts a list from the smallest element to the largest.
+
+```moi
+int[] v = [3, 1, 2];
+sort(v);
+print(v);
+```
+
+```
+[1, 2, 3]
+```
+
+### sortBy
+
+`sortBy(T[] v, string field): void, for a list of objects, where the field is written between quotes`
+
+Sorts a list of objects by one of their fields. For objects of a class Student with a field mark: sortBy(students, "mark").
+
+```moi
+open class Student {
+    string name;
+    int mark;
+}
+
+function main(): void {
+    var students = [Student("Ana", 10), Student("Dan", 7)];
+    sortBy(students, "mark");
+    print(students[0].name);
+}
+```
+
+```
+Dan
+```
+
+### bubbleSort
+
+`bubbleSort(T[] v): void`
+
+Sorts a list by swapping neighbours that are in the wrong order.
+
+```moi
+int[] v = [3, 1, 2];
+bubbleSort(v);
+print(v);
+```
+
+```
+[1, 2, 3]
+```
+
+### insertionSort
+
+`insertionSort(T[] v): void`
+
+Sorts a list by putting each element in its place among the previous ones.
+
+```moi
+int[] v = [3, 1, 2];
+insertionSort(v);
+print(v);
+```
+
+```
+[1, 2, 3]
+```
+
+### selectionSort
+
+`selectionSort(T[] v): void`
+
+Sorts a list by finding the smallest element, then the next one, and so on.
+
+```moi
+int[] v = [3, 1, 2];
+selectionSort(v);
+print(v);
+```
+
+```
+[1, 2, 3]
+```
+
+### mergeSort
+
+`mergeSort(T[] v): void`
+
+Sorts a list by sorting its halves and then merging them.
+
+```moi
+int[] v = [3, 1, 2];
+mergeSort(v);
+print(v);
+```
+
+```
+[1, 2, 3]
+```
+
+### quickSort
+
+`quickSort(T[] v): void`
+
+Sorts a list by splitting it around an element: smaller ones before it, and larger ones after.
+
+```moi
+int[] v = [3, 1, 2];
+quickSort(v);
+print(v);
+```
+
+```
+[1, 2, 3]
+```
+
+### heapSort
+
+`heapSort(T[] v): void`
+
+Sorts a list by using a heap, which always knows the largest element.
+
+```moi
+int[] v = [3, 1, 2];
+heapSort(v);
+print(v);
+```
+
+```
+[1, 2, 3]
+```
+
+### countingSort
+
+`countingSort(int[] v): void`
+
+Sorts integers by counting how many times each appears. It is very fast when they are close to each other.
+
+```moi
+int[] v = [3, 1, 3, 2];
+countingSort(v);
+print(v);
+```
+
+```
+[1, 2, 3, 3]
+```
+
+### radixSort
+
+`radixSort(int[] v): void`
+
+Sorts integers digit by digit.
+
+```moi
+int[] v = [170, 45, 75];
+radixSort(v);
+print(v);
+```
+
+```
+[45, 75, 170]
+```
+
+### binarySearch
+
+`binarySearch(T[] v, T value): int?`
+
+Finds the position of a value in a sorted list by halving it again and again, or null if it is not there.
+
+```moi
+print(binarySearch([1, 3, 5, 7], 5), binarySearch([1, 3], 2));
+```
+
+```
+2 null
+```
+
+### lowerBound
+
+`lowerBound(T[] v, T value): int, the first position with at least the value`
+
+In a sorted list, the first position whose element is at least the value.
+
+```moi
+print(lowerBound([1, 3, 3, 5], 3));
+```
+
+```
+1
+```
+
+### upperBound
+
+`upperBound(T[] v, T value): int, the first position with more than the value`
+
+In a sorted list, the first position whose element is greater than the value.
+
+```moi
+print(upperBound([1, 3, 3, 5], 3));
+```
+
+```
+3
+```
+
+### inversions
+
+`inversions(T[] v): int, the pairs in the wrong order`
+
+How many pairs of elements are in the wrong order.
+
+```moi
+print(inversions([3, 1, 2]));
+```
+
+```
+2
+```
+
+## Texts
+
+### substring
+
+`substring(string s, int from, int to): string, where to is optional`
+
+The part of a text at the positions from..to-1, or up to its end if the last position is missing.
+
+```moi
+print(substring("moisil", 0, 3), substring("moisil", 3));
+```
+
+```
+moi sil
+```
+
+### split
+
+`split(string s, string separator): string[]`
+
+Cuts a text into pieces at each separator.
+
+```moi
+print(split("a,b,c", ","));
+```
+
+```
+["a", "b", "c"]
+```
+
+### join
+
+`join(T[] v, string separator): string`
+
+Joins the elements of a list in one text, with a separator between them.
+
+```moi
+print(join([1, 2, 3], " + "));
+```
+
+```
+1 + 2 + 3
+```
+
+### replace
+
+`replace(string s, string pattern, string replacement): string`
+
+Changes a text everywhere it appears in another.
+
+```moi
+print(replace("banana", "na", "NA"));
+```
+
+```
+baNANA
+```
+
+### trim
+
+`trim(string s): string`
+
+Takes out the spaces at the start and at the end of a text.
+
+```moi
+print(concat("[", trim("  moi  "), "]"));
+```
+
+```
+[moi]
+```
+
+### repeat
+
+`repeat(string s, int times): string`
+
+Writes a text several times.
+
+```moi
+print(repeat("ab", 3));
+```
+
+```
+ababab
+```
+
+### startsWith
+
+`startsWith(string s, string prefix): bool`
+
+Tells if a text starts with another.
+
+```moi
+print(startsWith("moisil", "moi"));
+```
+
+```
+true
+```
+
+### endsWith
+
+`endsWith(string s, string suffix): bool`
+
+Tells if a text ends with another.
+
+```moi
+print(endsWith("program.moi", ".moi"));
+```
+
+```
+true
+```
+
+### toUpper
+
+`toUpper(string s): string`
+
+Writes a text with capital letters.
+
+```moi
+print(toUpper("Turbo Moisil"));
+```
+
+```
+TURBO MOISIL
+```
+
+### toLower
+
+`toLower(string s): string`
+
+Writes a text with small letters.
+
+```moi
+print(toLower("Turbo Moisil"));
+```
+
+```
+turbo moisil
+```
+
+### isLetter
+
+`isLetter(string character): bool`
+
+Tells if a character is a letter.
+
+```moi
+print(isLetter("a"), isLetter("7"));
+```
+
+```
+true false
+```
+
+### isDigit
+
+`isDigit(string character): bool`
+
+Tells if a character is a digit.
+
+```moi
+print(isDigit("7"), isDigit("a"));
+```
+
+```
+true false
+```
+
+### isSpace
+
+`isSpace(string character): bool`
+
+Tells if a character is a space, a tab or a new line.
+
+```moi
+print(isSpace(" "), isSpace("a"));
+```
+
+```
+true false
+```
+
+### code
+
+`code(string character): int`
+
+The Unicode code of a character.
+
+```moi
+print(code("A"));
+```
+
+```
+65
+```
+
+### char
+
+`char(int code): string`
+
+The character with a given Unicode code.
+
+```moi
+print(char(65));
+```
+
+```
+A
+```
+
+### parseInt
+
+`parseInt(string s): int?`
+
+Reads an integer from a text, or gives null if the text is not an integer.
+
+```moi
+print(parseInt("42"), parseInt("4x"));
+```
+
+```
+42 null
+```
+
+### parseDouble
+
+`parseDouble(string s): double?`
+
+Reads a double from a text, or gives null if the text is not a number.
+
+```moi
+print(parseDouble("2.5"), parseDouble("abc"));
+```
+
+```
+2.5 null
+```
+
+### isPalindrome
+
+`isPalindrome(string s): bool`
+
+Tells if a text is the same when read backwards.
+
+```moi
+print(isPalindrome("level"), isPalindrome("moi"));
+```
+
+```
+true false
+```
+
+### isAnagram
+
+`isAnagram(string a, string b): bool`
+
+Tells if two texts are made of the same letters.
+
+```moi
+print(isAnagram("listen", "silent"));
+```
+
+```
+true
+```
+
+### kmp
+
+`kmp(string text, string pattern): int[]`
+
+All the positions where a pattern appears in a text, by the algorithm of Knuth, Morris and Pratt.
+
+```moi
+print(kmp("ababa", "aba"));
+```
+
+```
+[0, 2]
+```
+
+### levenshtein
+
+`levenshtein(string a, string b): int`
+
+How many letters must be added, removed or changed to turn one text into another.
+
+```moi
+print(levenshtein("kitten", "sitting"));
+```
+
+```
+3
+```
+
+### longestPalindrome
+
+`longestPalindrome(string s): string`
+
+The longest part of a text that is the same when read backwards.
+
+```moi
+print(longestPalindrome("bananas"));
+```
+
+```
+anana
+```
+
+### longestCommonSubsequence
+
+`longestCommonSubsequence(string a, string b): string`
+
+The longest text whose letters appear in both texts in the same order, but not always next to each other.
+
+```moi
+print(longestCommonSubsequence("ABCBDAB", "BDCABA"));
+```
+
+```
+BDAB
+```
+
+### runLength
+
+`runLength(string s): string`
+
+Shortens a text by writing how many times each letter repeats.
+
+```moi
+print(runLength("aaabcc"));
+```
+
+```
+a3b1c2
+```
+
+### huffman
+
+`huffman(string s): map<string, string>`
+
+A code of 0 and 1 for each character of a text, shorter for those that appear often.
+
+```moi
+print(huffman("aaabbc"));
+```
+
+```
+{"a": "0", "b": "11", "c": "10"}
+```
+
+### caesar
+
+`caesar(string s, int shift): string`
+
+Moves each letter of a text by some places in the alphabet. A negative shift decodes it.
+
+```moi
+print(caesar("abc xyz", 3), caesar("def abc", -3));
+```
+
+```
+def abc abc xyz
+```
+
+### evaluate
+
+`evaluate(string expression): rational, with + - * / ** and parentheses`
+
+Works out an expression written as a text. In this text, / is the exact division.
+
+```moi
+print(evaluate("(1 + 2) * 3 / 2"));
+```
+
+```
+4.5
+```
+
+### postfix
+
+`postfix(string expression): string`
+
+Writes an expression with the operators after their numbers, so that no parentheses are needed.
+
+```moi
+print(postfix("(1 + 2) * 3"));
+```
+
+```
+1 2 + 3 *
+```
+
+## Stacks, queues, sets and maps
+
+### stack
+
+`stack(T[] v): stack<T>, where v is optional`
+
+Creates a stack, from which the last element put in comes out first.
+
+```moi
+var s = stack([1, 2]);
+push(s, 3);
+print(pop(s), s);
+```
+
+```
+3 [1, 2]
+```
+
+### push
+
+`push(stack<T> s, T value): void`
+
+Puts a value on top of a stack.
+
+```moi
+var s = stack([1]);
+push(s, 2);
+print(s);
+```
+
+```
+[1, 2]
+```
+
+### pop
+
+`pop(stack<T> s): T`
+
+Takes out the last element put in a stack.
+
+```moi
+var s = stack([1, 2, 3]);
+print(pop(s), s);
+```
+
+```
+3 [1, 2]
+```
+
+### queue
+
+`queue(T[] v): queue<T>, where v is optional`
+
+Creates a queue, from which the elements come out in the order in which they were put.
+
+```moi
+var q = queue([1, 2]);
+enqueue(q, 3);
+print(dequeue(q), q);
+```
+
+```
+1 [2, 3]
+```
+
+### priorityQueue
+
+`priorityQueue(T[] v): priorityQueue<T>, where v is optional`
+
+Creates a queue from which the smallest element always comes out first.
+
+```moi
+var q = priorityQueue([5, 1, 3]);
+print(dequeue(q), dequeue(q));
+```
+
+```
+1 3
+```
+
+### enqueue
+
+`enqueue(q, T value): void, for a queue or a priorityQueue`
+
+Puts a value in a queue or a priorityQueue.
+
+```moi
+var q = queue([1, 2]);
+enqueue(q, 3);
+print(q);
+```
+
+```
+[1, 2, 3]
+```
+
+### dequeue
+
+`dequeue(q): T, for a queue or a priorityQueue`
+
+Takes out the first element of a queue, or the smallest one of a priorityQueue.
+
+```moi
+var q = queue([5, 2]);
+var p = priorityQueue([5, 2]);
+print(dequeue(q), dequeue(p));
+```
+
+```
+5 2
+```
+
+### peek
+
+`peek(c): T, for a stack, a queue or a priorityQueue`
+
+The element that would be taken out next, which stays in its place.
+
+```moi
+var s = stack([1, 2]);
+print(peek(s), s);
+```
+
+```
+2 [1, 2]
+```
+
+### set
+
+`set(T[] v): set<T>, where v is optional`
+
+Creates a set, where each value appears once and the values are in order.
+
+```moi
+print(set([3, 1, 3, 2]));
+```
+
+```
+{1, 2, 3}
+```
+
+### add
+
+`add(c, T value): bool, for a set or a trie, true if it was not there`
+
+Puts a value in a set, or a word in a trie. The result tells if it was new.
+
+```moi
+var s = set([1, 2]);
+print(add(s, 3), add(s, 1), s);
+```
+
+```
+true false {1, 2, 3}
+```
+
+### map
+
+`map(): map<K, V>`
+
+Creates an empty map, which keeps a value for each key.
+
+```moi
+map<string, int> marks = map();
+marks["Ana"] = 10;
+print(marks, marks["Ana"]);
+```
+
+```
+{"Ana": 10} 10
+```
+
+### containsKey
+
+`containsKey(map<K, V> m, K key): bool`
+
+Tells if a map has a value for a key.
+
+```moi
+map<string, int> m = map();
+m["Ana"] = 10;
+print(containsKey(m, "Ana"), containsKey(m, "Dan"));
+```
+
+```
+true false
+```
+
+### keys
+
+`keys(map<K, V> m): K[]`
+
+The keys of a map, in order.
+
+```moi
+map<string, int> m = map();
+m["b"] = 2;
+m["a"] = 1;
+print(keys(m));
+```
+
+```
+["a", "b"]
+```
+
+### values
+
+`values(map<K, V> m): V[]`
+
+The values of a map, in the order of their keys.
+
+```moi
+map<string, int> m = map();
+m["b"] = 2;
+m["a"] = 1;
+print(values(m));
+```
+
+```
+[1, 2]
+```
+
+## Bitsets
+
+### bitset
+
+`bitset(int size): bitset, where size is optional and only reserves space`
+
+Creates an empty set of indexes, which works like a long row of true and false values.
+
+```moi
+var b = bitset();
+b[3] = true;
+print(b, b[3], b[4]);
+```
+
+```
+{3} true false
+```
+
+### cardinality
+
+`cardinality(bitset b): int`
+
+How many bits are set in a bitset.
+
+```moi
+var b = bitset();
+b[2] = true;
+b[7] = true;
+print(cardinality(b));
+```
+
+```
+2
+```
+
+### nextSetBit
+
+`nextSetBit(bitset b, int from): int?`
+
+The first position from the given one where a bitset has a bit, or null if there is none.
+
+```moi
+var b = bitset();
+b[5] = true;
+print(nextSetBit(b, 0), nextSetBit(b, 6));
+```
+
+```
+5 null
+```
+
+### nextClearBit
+
+`nextClearBit(bitset b, int from): int`
+
+The first position from the given one where a bitset has no bit.
+
+```moi
+var b = bitset();
+b[0] = true;
+b[1] = true;
+print(nextClearBit(b, 0));
+```
+
+```
+2
+```
+
+### flip
+
+`flip(bitset b, int from, int to): void`
+
+Changes the bits of a bitset at the positions from..to-1.
+
+```moi
+var b = bitset();
+b[1] = true;
+flip(b, 0, 3);
+print(b);
+```
+
+```
+{0, 2}
+```
+
+## Trees
+
+### sumTree
+
+`sumTree(T[] v): segmentTree<T>`
+
+Creates a segment tree over a list, which quickly gives the sum of any part of it.
+
+```moi
+var t = sumTree([1, 2, 3, 4]);
+update(t, 0, 10);
+print(query(t, 0, 2));
+```
+
+```
+12
+```
+
+### minTree
+
+`minTree(T[] v): segmentTree<T>`
+
+Creates a segment tree over a list, which quickly gives the smallest element of any part of it.
+
+```moi
+var t = minTree([3, 9, 4, 1]);
+print(query(t, 0, 3));
+```
+
+```
+3
+```
+
+### maxTree
+
+`maxTree(T[] v): segmentTree<T>`
+
+Creates a segment tree over a list, which quickly gives the largest element of any part of it.
+
+```moi
+var t = maxTree([3, 9, 4, 1]);
+print(query(t, 2, 4));
+```
+
+```
+4
+```
+
+### fenwickTree
+
+`fenwickTree(T[] v): fenwickTree<T>`
+
+Creates a tree over a list of numbers, which quickly gives the sum of any part of it, even after changes.
+
+```moi
+var t = fenwickTree([1, 2, 3, 4]);
+print(query(t, 1, 3));
+update(t, 1, 10);
+print(query(t, 1, 3));
+```
+
+```
+5
+13
+```
+
+### query
+
+`query(tree, int from, int to): T, for positions from..to-1`
+
+The answer of a tree for the positions from..to-1: a sum, the smallest or the largest element.
+
+```moi
+var t = sumTree([1, 2, 3, 4]);
+print(query(t, 1, 3));
+```
+
+```
+5
+```
+
+### update
+
+`update(tree, int position, T value): void`
+
+Changes an element of a segment tree or of a Fenwick tree.
+
+```moi
+var t = sumTree([1, 2, 3]);
+update(t, 1, 10);
+print(t);
+```
+
+```
+[1, 10, 3]
+```
+
+### increase
+
+`increase(tree, int position, T amount): void`
+
+Adds an amount to an element of a segment tree or of a Fenwick tree.
+
+```moi
+var t = sumTree([1, 2, 3]);
+increase(t, 0, 5);
+print(t, query(t, 0, 3));
+```
+
+```
+[6, 2, 3] 11
+```
+
+### trie
+
+`trie(string[] words): trie, where words is optional`
+
+Creates a trie, which quickly finds the words that start with a prefix.
+
+```moi
+var t = trie(["car", "card", "dog"]);
+print(t, contains(t, "car"));
+```
+
+```
+{"car", "card", "dog"} true
+```
+
+### countPrefix
+
+`countPrefix(trie t, string prefix): int`
+
+How many words of a trie start with a prefix.
+
+```moi
+var t = trie(["car", "card", "dog"]);
+print(countPrefix(t, "car"));
+```
+
+```
+2
+```
+
+### wordsWithPrefix
+
+`wordsWithPrefix(trie t, string prefix): string[]`
+
+The words of a trie that start with a prefix, in order.
+
+```moi
+var t = trie(["car", "card", "dog"]);
+print(wordsWithPrefix(t, "ca"));
+```
+
+```
+["car", "card"]
+```
+
+### lowestCommonAncestor
+
+`lowestCommonAncestor(graph tree, int root, int a, int b): int`
+
+The nearest node that is above both a and b in a tree with a given root.
+
+```moi
+var t = graph(5);
+addEdge(t, 0, 1);
+addEdge(t, 0, 2);
+addEdge(t, 1, 3);
+addEdge(t, 1, 4);
+print(lowestCommonAncestor(t, 0, 3, 4));
+```
+
+```
+1
+```
+
+### treeDiameter
+
+`treeDiameter(graph tree): int[], with the nodes of the longest path`
+
+The nodes on the longest way in a tree.
+
+```moi
+var t = graph(5);
+addEdge(t, 0, 1);
+addEdge(t, 0, 2);
+addEdge(t, 1, 3);
+addEdge(t, 1, 4);
+print(treeDiameter(t));
+```
+
+```
+[3, 1, 0, 2]
+```
+
+## Graphs
+
+### graph
+
+`graph(int size): graph`
+
+Creates a graph whose edges can be followed both ways. Its nodes are 0..size-1.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1, 5);
+print(g);
+```
+
+```
+graph(3) {0-1: 5}
+```
+
+### digraph
+
+`digraph(int size): graph`
+
+Creates a directed graph, whose edges can be followed only one way. Its nodes are 0..size-1.
+
+```moi
+var g = digraph(2);
+addEdge(g, 0, 1, 5);
+print(g);
+```
+
+```
+digraph(2) {0->1: 5}
+```
+
+### addEdge
+
+`addEdge(graph g, int from, int to, int cost): void, where cost is optional`
+
+Adds an edge to a graph. Without a cost, the cost is 1.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1);
+addEdge(g, 1, 2, 5);
+print(g);
+```
+
+```
+graph(3) {0-1: 1, 1-2: 5}
+```
+
+### totalCost
+
+`totalCost(graph g): int`
+
+The sum of the costs of the edges of a graph.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1, 4);
+addEdge(g, 0, 2, 1);
+addEdge(g, 2, 1, 2);
+print(totalCost(g), totalCost(kruskal(g)));
+```
+
+```
+7 3
+```
+
+### degrees
+
+`degrees(graph g): int[]`
+
+How many edges each node of a graph has.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1);
+addEdge(g, 1, 2);
+print(degrees(g));
+```
+
+```
+[1, 2, 1]
+```
+
+### bfs
+
+`bfs(graph g, int start): int[]`
+
+Visits a graph level by level, from the nearest nodes to the farthest. The result has the nodes in the order of the visit.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1, 4);
+addEdge(g, 0, 2, 1);
+addEdge(g, 2, 1, 2);
+print(bfs(g, 0));
+```
+
+```
+[0, 1, 2]
+```
+
+### dfs
+
+`dfs(graph g, int start): int[]`
+
+Visits a graph by going as far as possible before turning back. The result has the nodes in the order of the visit.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1, 4);
+addEdge(g, 0, 2, 1);
+addEdge(g, 2, 1, 2);
+print(dfs(g, 0));
+```
+
+```
+[0, 1, 2]
+```
+
+### components
+
+`components(graph g): int[][]`
+
+The connected components of a graph: groups of nodes with a way between any two.
+
+```moi
+var g = graph(4);
+addEdge(g, 0, 1);
+addEdge(g, 2, 3);
+print(components(g));
+```
+
+```
+[[0, 1], [2, 3]]
+```
+
+### isAcyclic
+
+`isAcyclic(graph g): bool`
+
+Tells if a graph has no cycles.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1);
+addEdge(g, 1, 2);
+addEdge(g, 2, 0);
+print(isAcyclic(g));
+```
+
+```
+false
+```
+
+### findCycle
+
+`findCycle(graph g): int[]?`
+
+The nodes of a cycle in a graph, or null if there is none.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1);
+addEdge(g, 1, 2);
+addEdge(g, 2, 0);
+print(findCycle(g));
+```
+
+```
+[0, 1, 2, 0]
+```
+
+### topologicalSort
+
+`topologicalSort(graph g): int[]`
+
+The nodes of a directed graph in an order where each edge goes forward.
+
+```moi
+var g = digraph(3);
+addEdge(g, 2, 1);
+addEdge(g, 1, 0);
+print(topologicalSort(g));
+```
+
+```
+[2, 1, 0]
+```
+
+### strongComponents
+
+`strongComponents(graph g): int[][]`
+
+The groups of nodes of a directed graph where each node can be reached from any other.
+
+```moi
+var g = digraph(3);
+addEdge(g, 0, 1);
+addEdge(g, 1, 0);
+addEdge(g, 1, 2);
+print(strongComponents(g));
+```
+
+```
+[[0, 1], [2]]
+```
+
+### criticalNodes
+
+`criticalNodes(graph g): int[]`
+
+The nodes without which a part of the graph would be cut off.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1);
+addEdge(g, 1, 2);
+print(criticalNodes(g));
+```
+
+```
+[1]
+```
+
+### criticalEdges
+
+`criticalEdges(graph g): int[][], with [from, to] pairs`
+
+The edges without which a part of the graph would be cut off.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1);
+addEdge(g, 1, 2);
+print(criticalEdges(g));
+```
+
+```
+[[0, 1], [1, 2]]
+```
+
+### isBipartite
+
+`isBipartite(graph g): bool`
+
+Tells if the nodes of a graph can be split in two groups, so that every edge goes from one to the other.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1);
+addEdge(g, 1, 2);
+addEdge(g, 2, 0);
+print(isBipartite(g));
+```
+
+```
+false
+```
+
+### bipartition
+
+`bipartition(graph g): int[][]?`
+
+Splits the nodes of a graph in two groups, so that every edge goes from one to the other. The result is null if this is not possible.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1);
+addEdge(g, 1, 2);
+print(bipartition(g));
+```
+
+```
+[[0, 2], [1]]
+```
+
+### eulerianPath
+
+`eulerianPath(graph g): int[]?`
+
+A way through a graph that uses each edge exactly once, or null if there is none.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1);
+addEdge(g, 1, 2);
+print(eulerianPath(g));
+```
+
+```
+[0, 1, 2]
+```
+
+### eulerianCycle
+
+`eulerianCycle(graph g): int[]?`
+
+A way through a graph that uses each edge exactly once and returns to the start, or null if there is none.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1);
+addEdge(g, 1, 2);
+addEdge(g, 2, 0);
+print(eulerianCycle(g));
+```
+
+```
+[0, 1, 2, 0]
+```
+
+### hamiltonianPath
+
+`hamiltonianPath(graph g): int[]?`
+
+A way through a graph that visits each node exactly once, or null if there is none.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1);
+addEdge(g, 1, 2);
+print(hamiltonianPath(g));
+```
+
+```
+[2, 1, 0]
+```
+
+### hamiltonianCycle
+
+`hamiltonianCycle(graph g): int[]?`
+
+A way through a graph that visits each node exactly once and returns to the start, or null if there is none.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1);
+addEdge(g, 1, 2);
+addEdge(g, 2, 0);
+print(hamiltonianCycle(g));
+```
+
+```
+[0, 2, 1, 0]
+```
+
+## Shortest paths, trees of smallest cost and flows
+
+### dijkstra
+
+`dijkstra(graph g, int start): int?[]`
+
+The smallest cost from a node to each of the others, or null where there is no way. Costs cannot be negative.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1, 4);
+addEdge(g, 0, 2, 1);
+addEdge(g, 2, 1, 2);
+print(dijkstra(g, 0));
+```
+
+```
+[0, 3, 1]
+```
+
+### dial
+
+`dial(graph g, int start): int?[], for small costs`
+
+The smallest cost from a node to each of the others, by Dial's algorithm. It is fast when the costs are small integers.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1, 4);
+addEdge(g, 0, 2, 1);
+addEdge(g, 2, 1, 2);
+print(dial(g, 0));
+```
+
+```
+[0, 3, 1]
+```
+
+### bellmanFord
+
+`bellmanFord(graph g, int start): int?[]`
+
+The smallest cost from a node to each of the others, or null where there is no way. Costs can be negative.
+
+```moi
+var g = digraph(3);
+addEdge(g, 0, 1, 4);
+addEdge(g, 0, 2, 5);
+addEdge(g, 2, 1, -3);
+print(bellmanFord(g, 0));
+```
+
+```
+[0, 2, 5]
+```
+
+### floydWarshall
+
+`floydWarshall(graph g): int?[][]`
+
+The smallest cost between any two nodes of a graph, as a table.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1);
+addEdge(g, 1, 2);
+addEdge(g, 2, 0);
+print(floydWarshall(g));
+```
+
+```
+[[0, 1, 1], [1, 0, 1], [1, 1, 0]]
+```
+
+### shortestPath
+
+`shortestPath(graph g, int from, int to): int[]?`
+
+The nodes on the cheapest way between two nodes, or null if there is no way.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1, 4);
+addEdge(g, 0, 2, 1);
+addEdge(g, 2, 1, 2);
+print(shortestPath(g, 0, 1));
+```
+
+```
+[0, 2, 1]
+```
+
+### kruskal
+
+`kruskal(graph g): graph`
+
+The cheapest edges that connect all the nodes of a graph, by Kruskal's algorithm.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1, 4);
+addEdge(g, 0, 2, 1);
+addEdge(g, 2, 1, 2);
+print(kruskal(g));
+```
+
+```
+graph(3) {0-2: 1, 2-1: 2}
+```
+
+### prim
+
+`prim(graph g): graph`
+
+The cheapest edges that connect all the nodes of a graph, by Prim's algorithm.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1, 4);
+addEdge(g, 0, 2, 1);
+addEdge(g, 2, 1, 2);
+print(prim(g));
+```
+
+```
+graph(3) {0-2: 1, 2-1: 2}
+```
+
+### maxFlow
+
+`maxFlow(graph g, int source, int sink): int`
+
+The largest amount that can flow through a graph between two nodes, where the cost of an edge is its capacity.
+
+```moi
+var g = digraph(4);
+addEdge(g, 0, 1, 3);
+addEdge(g, 0, 2, 2);
+addEdge(g, 1, 3, 2);
+addEdge(g, 2, 3, 4);
+print(maxFlow(g, 0, 3));
+```
+
+```
+4
+```
+
+### minCostMaxFlow
+
+`minCostMaxFlow(graph g, int[] capacities, int source, int sink): int[], with [flow, cost]`
+
+The largest flow between two nodes and its smallest cost. The capacities are in the order in which the edges were added.
+
+```moi
+var g = digraph(3);
+addEdge(g, 0, 1, 2);
+addEdge(g, 1, 2, 3);
+print(minCostMaxFlow(g, [4, 3], 0, 2));
+```
+
+```
+[3, 15]
+```
+
+### maxMatching
+
+`maxMatching(graph g): int[][], with pairs of nodes`
+
+The largest number of edges of a bipartite graph without common nodes.
+
+```moi
+var g = graph(3);
+addEdge(g, 0, 1);
+addEdge(g, 1, 2);
+print(maxMatching(g));
+```
+
+```
+[[0, 1]]
+```
+
+## Dynamic programming, choices and puzzles
+
+### knapsack
+
+`knapsack(int[] weights, int[] values, int capacity): int[]`
+
+Chooses the items with the greatest total value that fit in a knapsack. The result has their positions.
+
+```moi
+print(knapsack([2, 3, 4], [3, 4, 6], 5));
+```
+
+```
+[0, 1]
+```
+
+### coinChange
+
+`coinChange(int[] coins, int sum): int[]?`
+
+The fewest coins that give a sum, or null if it cannot be done. Each coin can be used many times.
+
+```moi
+print(coinChange([1, 5, 10, 25], 30));
+```
+
+```
+[5, 25]
+```
+
+### subsetSum
+
+`subsetSum(int[] numbers, int sum): int[]?`
+
+Chooses numbers from a list that have a given sum. The result has their positions, or is null if this is not possible.
+
+```moi
+print(subsetSum([3, 34, 4, 12, 5, 2], 9));
+```
+
+```
+[2, 4]
+```
+
+### activitySelection
+
+`activitySelection(int[] starts, int[] ends): int[]`
+
+Chooses the largest number of activities that do not overlap. The result has their positions in the lists.
+
+```moi
+print(activitySelection([1, 3, 0, 5], [4, 5, 6, 7]));
+```
+
+```
+[0, 3]
+```
+
+### longestIncreasingSubsequence
+
+`longestIncreasingSubsequence(T[] v): T[]`
+
+The longest part of a list that grows, whose elements are not always next to each other.
+
+```moi
+print(longestIncreasingSubsequence([3, 1, 4, 1, 5, 9, 2, 6]));
+```
+
+```
+[1, 4, 5, 6]
+```
+
+### maxSubarray
+
+`maxSubarray(T[] v): T[]`
+
+The part of a list, with neighbouring elements, that has the largest sum.
+
+```moi
+print(maxSubarray([-2, 1, -3, 4, -1, 2, 1, -5, 4]));
+```
+
+```
+[4, -1, 2, 1]
+```
+
+### matrixChain
+
+`matrixChain(int[] sizes): int`
+
+The fewest multiplications of numbers for a product of matrices. The sizes 10, 20, 5 mean a 10 x 20 matrix and a 20 x 5 one.
+
+```moi
+print(matrixChain([10, 20, 5, 30]));
+```
+
+```
+2500
+```
+
+### matrixChainOrder
+
+`matrixChainOrder(int[] sizes): string`
+
+How to put parentheses in a product of matrices, so that there are the fewest multiplications.
+
+```moi
+print(matrixChainOrder([10, 20, 5, 30]));
+```
+
+```
+((A1 * A2) * A3)
+```
+
+### trianglePath
+
+`trianglePath(int[][] triangle): int[], with the greatest sum from the top to the base`
+
+The way with the greatest sum from the top of a triangle of numbers to its base. The result has the numbers on it.
+
+```moi
+print(trianglePath([[1], [2, 3], [9, 1, 4]]));
+```
+
+```
+[1, 2, 9]
+```
+
+### pickFromEnds
+
+`pickFromEnds(int[] v): int, the greatest sum of the first of two players`
+
+Two players take numbers in turn from the ends of a list. The result is the most that the first one can surely get.
+
+```moi
+print(pickFromEnds([4, 18, 2, 20]));
+```
+
+```
+38
+```
+
+### countParenthesizations
+
+`countParenthesizations(string expression): int, for T and F with & | ^ between them`
+
+In how many ways parentheses can be added so that a logical expression is true. T is true and F is false.
+
+```moi
+print(countParenthesizations("T|F&T"));
+```
+
+```
+2
+```
+
+### choose
+
+`choose(v): T, a value of a collection that leads to success, only inside search`
+
+Takes a value from a collection so that the search succeeds. It is used inside search, where failure goes back to the last choice.
+
+```moi
+search {
+    var x = choose(range(1, 10));
+    if (x ** 2 != 49) {
+        failure;
+    }
+    print(x);
+}
+```
+
+```
+7
+```
+
+### queens
+
+`queens(int n): int[][]`
+
+Places n queens on an n x n chessboard so that they do not attack each other. Each solution has the column for each row.
+
+```moi
+print(queens(4));
+```
+
+```
+[[1, 3, 0, 2], [2, 0, 3, 1]]
+```
+
+### knightTour
+
+`knightTour(int n): int[][]?`
+
+A way for a knight to visit every square of an n x n chessboard once, or null if there is none. The numbers show the order.
+
+```moi
+print(knightTour(5));
+```
+
+```
+[[1, 20, 9, 14, 3], [10, 15, 2, 19, 24], [21, 8, 25, 4, 13], [16, 11, 6, 23, 18], [7, 22, 17, 12, 5]]
+```
+
+### hanoi
+
+`hanoi(int disks): int[][], with [from, to] pairs`
+
+The moves that solve the Towers of Hanoi. Each has the rod that a disk leaves and the rod where it goes.
+
+```moi
+print(hanoi(2));
+```
+
+```
+[[1, 2], [1, 3], [2, 3]]
+```
+
+### lee
+
+`lee(int[][] maze, int startRow, int startColumn, int endRow, int endColumn): int[][]?, with [row, column] pairs`
+
+The shortest way through a maze, where 0 is free and 1 is a wall, or null if there is none.
+
+```moi
+print(lee([[0, 1], [0, 0]], 0, 0, 1, 1));
+```
+
+```
+[[0, 0], [1, 0], [1, 1]]
+```
+
+### exactCover
+
+`exactCover(int[][] table): int[]?, with the chosen rows`
+
+Chooses rows of a table of 0 and 1 so that each column has exactly one 1, or gives null if this is not possible.
+
+```moi
+print(exactCover([[1, 0, 0], [0, 1, 1], [1, 1, 0]]));
+```
+
+```
+[0, 1]
+```
+
+### josephus
+
+`josephus(int n, int k): int, the last of the people 1..n when every k-th one leaves`
+
+People 1..n stand in a circle, and every k-th one leaves. The result is the last one left.
+
+```moi
+print(josephus(41, 3));
+```
+
+```
+31
+```
+
+## Combinatorics
+
+### factorial
+
+`factorial(int n): int`
+
+The product 1 * 2 * ... * n, which is also the number of permutations of n elements.
+
+```moi
+print(factorial(5));
+```
+
+```
+120
+```
+
+### permutations
+
+`permutations(T[] v): T[][]`
+
+All the orders of a list.
+
+```moi
+print(permutations([1, 2, 3]));
+```
+
+```
+[[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]
+```
+
+### distinctPermutations
+
+`distinctPermutations(T[] v): T[][]`
+
+All the different orders of a list that can have equal elements.
+
+```moi
+print(distinctPermutations([1, 1, 2]));
+```
+
+```
+[[1, 1, 2], [1, 2, 1], [2, 1, 1]]
+```
+
+### arrangements
+
+`arrangements(T[] v, int k): T[][]`
+
+All the ordered choices of k elements from a list.
+
+```moi
+print(arrangements([1, 2, 3], 2));
+```
+
+```
+[[1, 2], [1, 3], [2, 1], [2, 3], [3, 1], [3, 2]]
+```
+
+### countArrangements
+
+`countArrangements(int n, int k): int`
+
+In how many ways k elements can be chosen from n, when the order matters.
+
+```moi
+print(countArrangements(5, 2));
+```
+
+```
+20
+```
+
+### combinations
+
+`combinations(T[] v, int k): T[][]`
+
+All the choices of k elements from a list, without order.
+
+```moi
+print(combinations([1, 2, 3], 2));
+```
+
+```
+[[1, 2], [1, 3], [2, 3]]
+```
+
+### combinationsWithRepetition
+
+`combinationsWithRepetition(T[] v, int k): T[][]`
+
+All the choices of k elements from a list, without order, where an element can be taken more than once.
+
+```moi
+print(combinationsWithRepetition([1, 2, 3], 2));
+```
+
+```
+[[1, 1], [1, 2], [1, 3], [2, 2], [2, 3], [3, 3]]
+```
+
+### cartesianProduct
+
+`cartesianProduct(T[][] lists): T[][], with one element from each list`
+
+All the lists with one element from each of the given lists.
+
+```moi
+print(cartesianProduct([[1, 2], [3, 4]]));
+```
+
+```
+[[1, 3], [1, 4], [2, 3], [2, 4]]
+```
+
+### subsets
+
+`subsets(T[] v): T[][]`
+
+All the subsets of a list.
+
+```moi
+print(subsets([1, 2, 3]));
+```
+
+```
+[[], [1], [2], [1, 2], [3], [1, 3], [2, 3], [1, 2, 3]]
+```
+
+### partitions
+
+`partitions(int n): int[][]`
+
+All the ways to write n as a sum of positive integers, without order.
+
+```moi
+print(partitions(4));
+```
+
+```
+[[4], [3, 1], [2, 2], [2, 1, 1], [1, 1, 1, 1]]
+```
+
+### countPartitions
+
+`countPartitions(int n): int`
+
+In how many ways n can be written as a sum of positive integers, without order.
+
+```moi
+print(countPartitions(5));
+```
+
+```
+7
+```
+
+### setPartitions
+
+`setPartitions(T[] v): T[][][]`
+
+All the ways to put the elements of a list in groups.
+
+```moi
+print(setPartitions([1, 2, 3]));
+```
+
+```
+[[[1, 2, 3]], [[1, 2], [3]], [[1, 3], [2]], [[1], [2, 3]], [[1], [2], [3]]]
+```
+
+### binomial
+
+`binomial(int n, int k): int`
+
+In how many ways k elements can be chosen from n, without order.
+
+```moi
+print(binomial(5, 2));
+```
+
+```
+10
+```
+
+### binomialMod
+
+`binomialMod(int n, int k, int p): int, for a prime p`
+
+The binomial coefficient modulo a prime, by the theorem of Lucas. It works even for very large n.
+
+```moi
+print(binomialMod(10, 3, 7));
+```
+
+```
+1
+```
+
+### binomialTerms
+
+`binomialTerms(expr a, expr b, int n): expr[], the terms of (a + b) ** n`
+
+The terms of (a + b) ** n, by Newton's binomial theorem.
+
+```moi
+symbol x;
+print(binomialTerms(x, 2, 3));
+```
+
+```
+[x ** 3, 6 * x ** 2, 12 * x, 8]
+```
+
+### multinomial
+
+`multinomial(int[] counts): int, the different orders of items of more kinds`
+
+How many different orders some items have, when there are more of each kind.
+
+```moi
+print(multinomial([2, 1, 1]));
+```
+
+```
+12
+```
+
+### derangements
+
+`derangements(int n): int, the permutations where nothing stays in its place`
+
+How many permutations of n elements leave nothing in its place.
+
+```moi
+print(derangements(4));
+```
+
+```
+9
+```
+
+### eulerian
+
+`eulerian(int n, int k): int, the permutations of n elements with k rises`
+
+The Eulerian number: how many permutations of n elements have exactly k places where the next element is larger.
+
+```moi
+print(eulerian(4, 1));
+```
+
+```
+11
+```
+
+### catalan
+
+`catalan(int n): int, the ways to write n pairs of parentheses`
+
+The Catalan number: in how many ways n pairs of parentheses can be written correctly.
+
+```moi
+print(catalan(3));
+```
+
+```
+5
+```
+
+### parentheses
+
+`parentheses(int n): string[], all the correct ways to write n pairs`
+
+All the correct ways to write n pairs of parentheses.
+
+```moi
+print(parentheses(2));
+```
+
+```
+["(())", "()()"]
+```
+
+### bell
+
+`bell(int n): int, the ways to put n elements in groups`
+
+The Bell number: in how many ways n elements can be put in groups.
+
+```moi
+print(bell(4));
+```
+
+```
+15
+```
+
+### stirling1
+
+`stirling1(int n, int k): int, the coefficient of x ** k in x * (x - 1) * ... * (x - n + 1)`
+
+The Stirling number of the first kind: the coefficient of x ** k in x * (x - 1) * ... * (x - n + 1).
+
+```moi
+print(stirling1(4, 2));
+```
+
+```
+11
+```
+
+### stirling2
+
+`stirling2(int n, int k): int, the ways to put n elements in k groups`
+
+The Stirling number of the second kind: in how many ways n elements can be put in k groups.
+
+```moi
+print(stirling2(4, 2));
+```
+
+```
+7
+```
+
+### countDivisible
+
+`countDivisible(int n, int[] divisors): int, how many of 1..n are divisible by at least one`
+
+How many numbers from 1 to n are divisible by at least one of the divisors.
+
+```moi
+print(countDivisible(20, [2, 3]));
+```
+
+```
+13
+```
+
+### grayCode
+
+`grayCode(int n): string[], all the texts of n bits, where one bit changes each time`
+
+All the texts of n bits, in an order where a single bit changes each time.
+
+```moi
+print(grayCode(2));
+```
+
+```
+["00", "01", "11", "10"]
+```
+
+### nextPermutation
+
+`nextPermutation(T[] v): bool, false after the last one`
+
+Changes a list to its next order, as in a dictionary. The result is false after the last one.
+
+```moi
+int[] v = [1, 2, 3];
+print(nextPermutation(v), v);
+```
+
+```
+true [1, 3, 2]
+```
+
+### previousPermutation
+
+`previousPermutation(T[] v): bool, false before the first one`
+
+Changes a list to its previous order, as in a dictionary. The result is false before the first one.
+
+```moi
+int[] v = [1, 3, 2];
+print(previousPermutation(v), v);
+```
+
+```
+true [1, 2, 3]
+```
+
+### permutationRank
+
+`permutationRank(int[] permutation): int, its position in dictionary order, from 0`
+
+The position of a permutation in the dictionary order, from 0.
+
+```moi
+print(permutationRank([2, 0, 1]));
+```
+
+```
+4
+```
+
+### permutationAt
+
+`permutationAt(int n, int position): int[], the permutation of 0..n-1 at a position from 0`
+
+The permutation of 0..n-1 at a position of the dictionary order, where the first position is 0.
+
+```moi
+print(permutationAt(3, 4));
+```
+
+```
+[2, 0, 1]
+```
+
+### permutationSign
+
+`permutationSign(int[] permutation): int, 1 for even and -1 for odd`
+
+1 for a permutation made of an even number of swaps, and -1 for an odd one.
+
+```moi
+print(permutationSign([2, 1, 3]));
+```
+
+```
+-1
+```
+
+### cycles
+
+`cycles(int[] permutation): int[][]`
+
+The cycles of a permutation.
+
+```moi
+print(cycles([2, 3, 1, 5, 4]));
+```
+
+```
+[[1, 2, 3], [4, 5]]
+```
+
+## Geometry
+
+### point
+
+`point(rational x, rational y): point`
+
+Creates a point from its two coordinates.
+
+```moi
+print(point(1, div(5, 2)));
+```
+
+```
+(1, 2.5)
+```
+
+### getX
+
+`getX(point p): rational`
+
+The first coordinate of a point.
+
+```moi
+print(getX(point(3, 4)));
+```
+
+```
+3
+```
+
+### getY
+
+`getY(point p): rational`
+
+The second coordinate of a point.
+
+```moi
+print(getY(point(3, 4)));
+```
+
+```
+4
+```
+
+### distance
+
+`distance(point a, point b): expr`
+
+The distance between two points.
+
+```moi
+print(distance(point(0, 0), point(3, 4)), distance(point(0, 0), point(1, 1)));
+```
+
+```
+5 sqrt(2)
+```
+
+### squaredDistance
+
+`squaredDistance(point a, point b): rational`
+
+The square of the distance between two points, which needs no square root.
+
+```moi
+print(squaredDistance(point(0, 0), point(1, 1)));
+```
+
+```
+2
+```
+
+### slope
+
+`slope(point a, point b): rational?`
+
+The slope of the line through two points, or null if it is vertical.
+
+```moi
+print(slope(point(0, 0), point(2, 1)));
+```
+
+```
+0.5
+```
+
+### lineEquation
+
+`lineEquation(point a, point b): int[], with [a, b, c] from ax + by + c = 0`
+
+The numbers a, b and c from the equation ax + by + c = 0 of the line through two points.
+
+```moi
+print(lineEquation(point(0, 1), point(1, 3)));
+```
+
+```
+[2, -1, 1]
+```
+
+### lineIntersection
+
+`lineIntersection(point a, point b, point c, point d): point?`
+
+The point where the line through a and b meets the line through c and d, or null if they are parallel.
+
+```moi
+print(lineIntersection(point(0, 0), point(2, 2), point(0, 2), point(2, 0)));
+```
+
+```
+(1, 1)
+```
+
+### orientation
+
+`orientation(point a, point b, point c): int, 1 for a left turn, -1 for a right turn`
+
+Tells how the way from a to b and then to c turns: 1 to the left, -1 to the right, and 0 straight ahead.
+
+```moi
+print(orientation(point(0, 0), point(1, 0), point(1, 1)));
+```
+
+```
+1
+```
+
+### segmentsIntersect
+
+`segmentsIntersect(point a, point b, point c, point d): bool`
+
+Tells if the segment from a to b meets the segment from c to d.
+
+```moi
+print(segmentsIntersect(point(0, 0), point(1, 1), point(2, 0), point(3, 5)));
+```
+
+```
+false
+```
+
+### segmentIntersection
+
+`segmentIntersection(point a, point b, point c, point d): point?`
+
+The point where the segment from a to b meets the segment from c to d, or null if they do not meet in one point.
+
+```moi
+print(segmentIntersection(point(0, 0), point(2, 2), point(0, 2), point(2, 0)));
+```
+
+```
+(1, 1)
+```
+
+### polygonArea
+
+`polygonArea(point[] corners): rational`
+
+The area of a polygon, from its corners in order.
+
+```moi
+print(polygonArea([point(0, 0), point(4, 0), point(4, 3)]));
+```
+
+```
+6
+```
+
+### convexHull
+
+`convexHull(point[] points): point[]`
+
+The smallest convex polygon that contains all the points. The result has its corners.
+
+```moi
+print(convexHull([point(0, 0), point(4, 0), point(4, 4), point(0, 4), point(1, 2)]));
+```
+
+```
+[(0, 0), (4, 0), (4, 4), (0, 4)]
+```
+
+### graham
+
+`graham(point[] points): point[]`
+
+The convex hull of some points, by Graham's algorithm.
+
+```moi
+print(graham([point(0, 0), point(2, 0), point(1, 2), point(1, 1)]));
+```
+
+```
+[(0, 0), (2, 0), (1, 2)]
+```
+
+### jarvis
+
+`jarvis(point[] points): point[]`
+
+The convex hull of some points, by Jarvis's algorithm, which goes around them.
+
+```moi
+print(jarvis([point(0, 0), point(2, 0), point(1, 2), point(1, 1)]));
+```
+
+```
+[(0, 0), (2, 0), (1, 2)]
+```
+
+## Algebra
+
+### solve
+
+`solve(expr f, expr g, symbol x, set): expr[], where g is optional and set is N, Z, Q, R or C, or the two ends of an interval`
+
+The solutions of the equation f = g on a set: N, Z, Q, R or C. Without g, the equation is f = 0.
+
+```moi
+symbol x;
+print(solve(x ** 2 - 5 * x + 6, 0, x, R));
+print(solve(x ** 2 + 1, 0, x, C));
+```
+
+```
+[2, 3]
+[-i, i]
+```
+
+### solveSystem
+
+`solveSystem(expr[] left, expr[] right, symbol[] unknowns): expr[], for linear systems, or solveSystem(expr[] left, expr[] right, symbol[] unknowns, set): expr[][], for all systems, where set is N, Z, Q, R or C`
+
+Solves a system of equations: each expression on the left equals the one on the right at the same position.
+
+```moi
+symbol x;
+symbol y;
+print(solveSystem([x + y, x - y], [5, 1], [x, y]));
+print(solveSystem([x ** 2 + y ** 2, x + y], [25, 7], [x, y], R));
+```
+
+```
+[3, 2]
+[[3, 4], [4, 3]]
+```
+
+### simplify
+
+`simplify(expr f): expr`
+
+Writes an expression in a simpler form.
+
+```moi
+symbol x;
+print(simplify(sin(x) ** 2 + cos(x) ** 2));
+```
+
+```
+1
+```
+
+### expand
+
+`expand(expr f): expr`
+
+Multiplies out the parentheses of an expression.
+
+```moi
+symbol x;
+print(expand((x + 1) ** 2));
+```
+
+```
+x ** 2 + 2 * x + 1
+```
+
+### factor
+
+`factor(expr f): expr`
+
+Writes a polynomial as a product.
+
+```moi
+symbol x;
+print(factor(x ** 2 - 5 * x + 6));
+```
+
+```
+(x - 2) * (x - 3)
+```
+
+### substitute
+
+`substitute(expr f, symbol x, expr value): expr`
+
+Puts a value in place of a symbol.
+
+```moi
+symbol x;
+print(substitute(x ** 2 + 1, x, 3));
+```
+
+```
+10
+```
+
+### coefficients
+
+`coefficients(expr f, symbol x): expr[], from the largest power`
+
+The coefficients of a polynomial, from the largest power to the smallest.
+
+```moi
+symbol x;
+print(coefficients(x ** 3 - 2 * x + 5, x));
+```
+
+```
+[1, 0, -2, 5]
+```
+
+### degree
+
+`degree(expr f, symbol x): int`
+
+The largest power of a symbol in a polynomial.
+
+```moi
+symbol x;
+print(degree(x ** 3 - x, x));
+```
+
+```
+3
+```
+
+### quotient
+
+`quotient(expr f, expr g, symbol x): expr`
+
+The quotient of two polynomials.
+
+```moi
+symbol x;
+print(quotient(x ** 2 + 1, x - 1, x));
+```
+
+```
+x + 1
+```
+
+### remainder
+
+`remainder(expr f, expr g, symbol x): expr`
+
+The remainder of the division of two polynomials.
+
+```moi
+symbol x;
+print(remainder(x ** 2 + 1, x - 1, x));
+```
+
+```
+2
+```
+
+### commonFactor
+
+`commonFactor(expr f, expr g): expr`
+
+The greatest common divisor of two polynomials.
+
+```moi
+symbol x;
+print(commonFactor(x ** 2 - 1, x ** 2 - 3 * x + 2));
+```
+
+```
+x - 1
+```
+
+### horner
+
+`horner(expr f, symbol x, expr value): expr[], with the coefficients of the quotient and the remainder`
+
+Divides a polynomial by x - value, by Horner's scheme. The last number is the remainder, which is also the value of the polynomial.
+
+```moi
+symbol x;
+print(horner(x ** 2 - 5 * x + 6, x, 2));
+```
+
+```
+[1, -3, 0]
+```
+
+### combineLog
+
+`combineLog(expr f): expr`
+
+Writes a sum of logarithms as a single logarithm.
+
+```moi
+symbol x;
+symbol y;
+print(combineLog(ln(x) + ln(y)));
+```
+
+```
+ln(x * y), for x > 0, y > 0
+```
+
+### expandLog
+
+`expandLog(expr f): expr`
+
+Writes a logarithm as a sum of simpler ones.
+
+```moi
+symbol x;
+symbol y;
+print(expandLog(ln(x * y)));
+```
+
+```
+ln(x) + ln(y), for x > 0, y > 0
+```
+
+### conditions
+
+`conditions(expr f): string[]`
+
+The conditions under which a result is true, as texts.
+
+```moi
+symbol x;
+symbol y;
+print(conditions(combineLog(ln(x) + ln(y))));
+```
+
+```
+["x > 0", "y > 0"]
+```
+
+## Matrices
+
+### matrix
+
+`matrix(expr[][] rows): matrix`
+
+Creates a matrix from its rows.
+
+```moi
+matrix a = matrix([[1, 2], [3, 4]]);
+print(a * a);
+```
+
+```
+[[7, 10], [15, 22]]
+```
+
+### identity
+
+`identity(int n): matrix`
+
+The identity matrix, with 1 on its diagonal and 0 elsewhere.
+
+```moi
+print(identity(2));
+```
+
+```
+[[1, 0], [0, 1]]
+```
+
+### rows
+
+`rows(matrix A): int`
+
+How many rows a matrix has.
+
+```moi
+print(rows([[1, 2, 3], [4, 5, 6]]));
+```
+
+```
+2
+```
+
+### columns
+
+`columns(matrix A): int`
+
+How many columns a matrix has.
+
+```moi
+print(columns([[1, 2, 3], [4, 5, 6]]));
+```
+
+```
+3
+```
+
+### transpose
+
+`transpose(matrix A): matrix`
+
+Changes the rows of a matrix into columns.
+
+```moi
+print(transpose([[1, 2], [3, 4]]));
+```
+
+```
+[[1, 3], [2, 4]]
+```
+
+### determinant
+
+`determinant(matrix A): expr`
+
+The determinant of a square matrix.
+
+```moi
+print(determinant([[1, 2], [3, 4]]));
+```
+
+```
+-2
+```
+
+### inverse
+
+`inverse(matrix A): matrix`
+
+The inverse of a matrix.
+
+```moi
+print(inverse([[1, 2], [3, 4]]));
+```
+
+```
+[[-2, 1], [3/2, -1/2]]
+```
+
+### rank
+
+`rank(matrix A): int`
+
+The rank of a matrix: how many of its rows do not depend on the others.
+
+```moi
+print(rank([[1, 2], [2, 4]]));
+```
+
+```
+1
+```
+
+### trace
+
+`trace(matrix A): expr`
+
+The sum of the elements on the diagonal of a matrix.
+
+```moi
+print(trace([[1, 2], [3, 4]]));
+```
+
+```
+5
+```
+
+### rowEchelon
+
+`rowEchelon(matrix A): matrix`
+
+The reduced row echelon form of a matrix, by Gauss-Jordan elimination.
+
+```moi
+print(rowEchelon([[1, 2], [3, 4]]));
+```
+
+```
+[[1, 0], [0, 1]]
+```
+
+### solveMatrix
+
+`solveMatrix(matrix A, matrix B): matrix, for A * X = B, or solveMatrix(matrix A, matrix B, matrix C), for A * X * B = C; the result is empty if there are no solutions`
+
+Solves a matrix equation: A * X = B, or A * X * B = C.
+
+```moi
+print(solveMatrix([[2, 0], [0, 4]], [[2], [4]]));
+```
+
+```
+[[1], [1]]
+```
+
+### gauss
+
+`gauss(rational[][] coefficients, rational[] constants): rational[]?`
+
+Solves a system of linear equations by Gaussian elimination, from its coefficients and its constants. The result is null without a single solution.
+
+```moi
+print(gauss([[1, 1], [1, -1]], [5, 1]));
+```
+
+```
+[3, 2]
+```
+
+### eigenvalues
+
+`eigenvalues(matrix A): expr[]`
+
+The eigenvalues of a matrix.
+
+```moi
+print(eigenvalues([[2, 1], [1, 2]]));
+```
+
+```
+[1, 3]
+```
+
+### eigenvectors
+
+`eigenvectors(matrix A, expr value): expr[][]`
+
+The eigenvectors of a matrix for one of its eigenvalues.
+
+```moi
+print(eigenvectors([[2, 1], [1, 2]], 3));
+```
+
+```
+[[1, 1]]
+```
+
+### characteristicPolynomial
+
+`characteristicPolynomial(matrix A, symbol x): expr`
+
+The polynomial whose solutions are the eigenvalues of a matrix.
+
+```moi
+symbol x;
+print(characteristicPolynomial([[2, 1], [1, 2]], x));
+```
+
+```
+x ** 2 - 4 * x + 3
+```
+
+### diagonalize
+
+`diagonalize(matrix A): matrix[], with P and D, where A = P * D * P ** -1`
+
+Writes a matrix as P * D * P ** -1, where D has numbers only on its diagonal. The result has P and D. Not every matrix can be written this way.
+
+```moi
+print(diagonalize([[2, 1], [1, 2]]));
+```
+
+```
+[[[-1, 1], [1, 1]], [[1, 0], [0, 3]]]
+```
+
+## Limits, derivatives and integrals
+
+### limit
+
+`limit(expr f, symbol x, expr point): expr`
+
+The limit of an expression when a symbol goes to a point, which can also be infinity.
+
+```moi
+symbol x;
+print(limit(sin(x) * x ** -1, x, 0), limit(x ** -1, x, infinity));
+```
+
+```
+1 0
+```
+
+### limitLeft
+
+`limitLeft(expr f, symbol x, expr point): expr`
+
+The limit of an expression when a symbol goes to a point from smaller values.
+
+```moi
+symbol x;
+print(limitLeft(x ** -1, x, 0));
+```
+
+```
+-infinity
+```
+
+### limitRight
+
+`limitRight(expr f, symbol x, expr point): expr`
+
+The limit of an expression when a symbol goes to a point from larger values.
+
+```moi
+symbol x;
+print(limitRight(x ** -1, x, 0));
+```
+
+```
+infinity
+```
+
+### diff
+
+`diff(expr f, symbol x, int times): expr, where times is optional`
+
+The derivative of an expression.
+
+```moi
+symbol x;
+print(diff(x ** 3, x), diff(x ** 3, x, 2));
+```
+
+```
+3 * x ** 2 6 * x
+```
+
+### integral
+
+`integral(expr f, symbol x, expr from, expr to): expr, where from and to are optional together`
+
+The integral of an expression. With two ends it is a number, and without them it is an antiderivative.
+
+```moi
+symbol x;
+print(integral(2 * x, x), integral(2 * x, x, 0, 3));
+```
+
+```
+x ** 2 9
+```
+
+### taylor
+
+`taylor(expr f, symbol x, expr point, int degree): expr`
+
+The Taylor series of a function around a point, up to a power.
+
+```moi
+symbol x;
+print(taylor(exp(x), x, 0, 3));
+```
+
+```
+x ** 3 / 6 + x ** 2 / 2 + x + 1
+```
+
+### laurent
+
+`laurent(expr f, symbol x, expr point, int degree): expr`
+
+The Laurent series of a function around a point, up to a power.
+
+```moi
+symbol x;
+print(laurent(exp(x) * x ** -2, x, 0, 1));
+```
+
+```
+x / 6 + 1/2 + 1 / x + 1 / x ** 2
+```
+
+### residue
+
+`residue(expr f, symbol x, expr point): expr`
+
+The residue of a function at a point, used in complex analysis.
+
+```moi
+symbol z;
+print(residue(exp(z) * z ** -2, z, 0));
+```
+
+```
+1
+```
+
+## Transforms
+
+### laplace
+
+`laplace(expr f, symbol t, symbol s): expr`
+
+The Laplace transform of a function.
+
+```moi
+symbol t;
+symbol s;
+print(laplace(sin(t), t, s));
+```
+
+```
+1 / (s ** 2 + 1), for s > 0
+```
+
+### inverseLaplace
+
+`inverseLaplace(expr f, symbol s, symbol t): expr`
+
+Goes back from a Laplace transform to the original function.
+
+```moi
+symbol s;
+symbol t;
+print(inverseLaplace((s ** 2 + 1) ** -1, s, t));
+```
+
+```
+sin(t)
+```
+
+### fourierSeries
+
+`fourierSeries(expr f, symbol x, expr from, expr to, int n): expr, where the interval is -pi, pi if missing; for several pieces: fourierSeries(expr[] pieces, symbol x, expr[] ends, int n)`
+
+The first n waves of the Fourier series of a function.
+
+```moi
+symbol x;
+print(fourierSeries(x, x, 2));
+```
+
+```
+2 * sin(x) - sin(2 * x)
+```
+
+### fourierCoefficients
+
+`fourierCoefficients(expr f, symbol x, expr from, expr to, symbol k): expr[], with a0, ak and bk, where the interval is -pi, pi if missing; for several pieces: fourierCoefficients(expr[] pieces, symbol x, expr[] ends, symbol k)`
+
+The coefficients a0, ak and bk of the Fourier series of a function.
+
+```moi
+symbol x;
+symbol k;
+print(fourierCoefficients(x, x, -pi, pi, k));
+```
+
+```
+[0, 0, (-2 * (-1) ** k / k, for k in Z)]
+```
+
+### fft
+
+`fft(complex[] v): complex[], where the list can have any numbers`
+
+The discrete Fourier transform of a list, by the fast algorithm.
+
+```moi
+print(fft([1, 2, 3, 4]));
+```
+
+```
+[10+0i, -2+2i, -2+0i, -2-2i]
+```
+
+### inverseFft
+
+`inverseFft(complex[] v): complex[], where the list can have any numbers`
+
+Goes back from the discrete Fourier transform to the original list.
+
+```moi
+print(inverseFft([10, 0, 0, 0]));
+```
+
+```
+[2.5+0i, 2.5+0i, 2.5+0i, 2.5+0i]
+```
+
+### zTransform
+
+`zTransform(expr f, symbol n, symbol z): expr`
+
+The Z transform of a sequence.
+
+```moi
+symbol n;
+symbol z;
+print(zTransform(2 ** n, n, z));
+```
+
+```
+z / (z - 2), for |z| > 2
+```
+
+### inverseZTransform
+
+`inverseZTransform(expr f, symbol z, symbol n): expr`
+
+Goes back from a Z transform to the original sequence.
+
+```moi
+symbol z;
+symbol n;
+print(inverseZTransform(z * (z - 2) ** -1, z, n));
+```
+
+```
+2 ** n
+```
+
+## Differential equations and recurrences
+
+### solveOde
+
+`solveOde(expr left, expr right, expr y, symbol t, expr point, expr[] values): expr, where the values are y, y', y'' and so on at the point; the point is 0 if missing, and without values all solutions are given`
+
+Solves a differential equation. With starting values, the result has no constants left.
+
+```moi
+symbol t;
+symbol y(t);
+print(solveOde(diff(y(t), t), 2 * y(t), y, t, 0, [3]));
+```
+
+```
+3 * e ** (2 * t)
+```
+
+### solveRecurrence
+
+`solveRecurrence(expr left, expr right, expr f, symbol n, int start, expr[] values): expr, where the values are f(start), f(start + 1) and so on; the start is 0 if missing, and without values all solutions are given`
+
+Finds a formula for a sequence given by a recurrence and its first values.
+
+```moi
+symbol n;
+symbol f(n);
+print(solveRecurrence(f(n + 1), 2 * f(n), f, n, 0, [3]));
+```
+
+```
+3 * 2 ** n
+```
+
+## Special functions
+
+### gamma
+
+`gamma(x): expr, or double for a double`
+
+The gamma function, which continues the factorial: gamma(n) is (n - 1)! for a positive integer.
+
+```moi
+print(gamma(5), gamma(div(1, 2)));
+```
+
+```
+24 sqrt(pi)
+```
+
+### legendre
+
+`legendre(int n, expr x): expr`
+
+The Legendre polynomial of degree n.
+
+```moi
+symbol x;
+print(legendre(2, x));
+```
+
+```
+3 * x ** 2 / 2 - 1/2
+```
+
+### besselJ
+
+`besselJ(double order, double x): double`
+
+The Bessel function of the first kind.
+
+```moi
+print(besselJ(0, 0));
+```
+
+```
+1.0
+```
+
+### besselY
+
+`besselY(int order, double x): double`
+
+The Bessel function of the second kind.
+
+```moi
+print(round(besselY(0, 1), 4));
+```
+
+```
+0.0883
+```

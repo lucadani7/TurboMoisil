@@ -15,6 +15,7 @@ public enum TokenType
     // Declarations
     Var,
     Function,
+    Class,
 
     // Types
     Int,
@@ -34,6 +35,7 @@ public enum TokenType
     If,
     Else,
     While,
+    Do,
     For,
     In,
     Break,
@@ -94,6 +96,7 @@ public enum TokenType
     Colon,
     Semicolon,
     Arrow,
+    Dot,
 
     EndOfFile
 }

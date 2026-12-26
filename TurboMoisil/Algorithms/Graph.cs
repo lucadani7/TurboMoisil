@@ -34,6 +34,19 @@ public sealed class Graph
         if (!IsDirected && from != to) _leaving[to].Add(new Edge(to, from, cost));
     }
 
+    /// <summary>Returns what removes the edges added from now on.</summary>
+    public Action SaveEdges()
+    {
+        var count = _edges.Count;
+        var counts = _leaving.Select(edges => edges.Count).ToArray();
+        return () =>
+        {
+            if (_edges.Count == count) return;
+            _edges.RemoveRange(count, _edges.Count - count);
+            for (var i = 0; i < counts.Length; i++) _leaving[i].RemoveRange(counts[i], _leaving[i].Count - counts[i]);
+        };
+    }
+
     public override string ToString()
     {
         var arrow = IsDirected ? "->" : "-";

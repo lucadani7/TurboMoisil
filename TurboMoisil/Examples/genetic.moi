@@ -1,0 +1,23 @@
+// A genetic algorithm looks for integers that make a formula as small as possible.
+// It gives the best ones it found, which may not be the best possible.
+function main(): void {
+    randomSeed(2026);
+    symbol x;
+    symbol y;
+    symbol z;
+
+    // A sum of squares is 0 only when each of them is 0, so this solves x ** 2 + y ** 2 = 25 and x + y = 7
+    print(geneticSearch((x ** 2 + y ** 2 - 25) ** 2 + (x + y - 7) ** 2, [x, y], 0, 10));
+
+    // Two million values for each unknown are too many to try all the pairs
+    print(geneticSearch((x - 123456) ** 2 + (y + 98765) ** 2, [x, y], -10 ** 6, 10 ** 6));
+
+    // Three cubes with the sum 99, and how the best candidate changes
+    showSteps();
+    var cubes = geneticSearch((x ** 3 + y ** 3 + z ** 3 - 99) ** 2, [x, y, z], -20, 20);
+    hideSteps();
+    print(cubes[0] ** 3 + cubes[1] ** 3 + cubes[2] ** 3);
+
+    // It works for any formula, not only for polynomials
+    print(geneticSearch(x * sin(x), [x], 0, 20));
+}

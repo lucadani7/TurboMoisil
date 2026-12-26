@@ -1,0 +1,34 @@
+function main(): void {
+    // With the same seed, the program prints the same results each time
+    randomSeed(2026);
+
+    // Two dice: both ends can be chosen
+    print(random(1, 6), random(1, 6));
+
+    var names = ["Ana", "Mihai", "Ioana", "Vlad"];
+    shuffle(names);
+    print(names);
+
+    // How often does each side of a die appear?
+    var counts = [0, 0, 0, 0, 0, 0];
+    for (var i = 0; i < 6000; i += 1) {
+        counts[random(1, 6) - 1] += 1;
+    }
+    print(counts);
+
+    // The points inside a quarter of a circle give an approximate pi
+    var inside = 0;
+    var total = 100000;
+    for (var i = 0; i < total; i += 1) {
+        var x = random();
+        var y = random();
+        if (x * x + y * y < 1) {
+            inside += 1;
+        }
+    }
+    print(decimals(div(4 * inside, total), 3));
+
+    showSteps();
+    var v = [1, 2, 3, 4];
+    shuffle(v);
+}

@@ -195,4 +195,110 @@ public static class DynamicProgramming
         string Order(int i, int j) =>
             i == j ? $"A{i + 1}" : $"({Order(i, split[i, j])} * {Order(split[i, j] + 1, j)})";
     }
+
+    /// <summary>
+    /// The numbers with the greatest sum on a way from the top of a triangle to its base,
+    /// where each step goes down or down and right.
+    /// </summary>
+    public static List<BigInteger> TrianglePath(IReadOnlyList<List<BigInteger>> triangle, Action<string>? step)
+    {
+        for (var row = 0; row < triangle.Count; row++)
+        {
+            if (triangle[row].Count != row + 1) throw new RuntimeException(Messages.TriangleRow(row, triangle[row].Count));
+        }
+        if (triangle.Count == 0) return [];
+
+        // best[row][column]: the greatest sum of a way that ends there
+        var best = new List<BigInteger[]> { new[] { triangle[0][0] } };
+        for (var row = 1; row < triangle.Count; row++)
+        {
+            var above = best[row - 1];
+            var sums = new BigInteger[row + 1];
+            for (var column = 0; column <= row; column++)
+            {
+                sums[column] = triangle[row][column] + above[ParentInTriangle(above, column)];
+            }
+            best.Add(sums);
+            step?.Invoke(Steps.TriangleSums(row, sums));
+        }
+
+        var last = Array.IndexOf(best[^1], best[^1].Max());
+        var path = new List<BigInteger>();
+        for (var row = triangle.Count - 1; row >= 0; row--)
+        {
+            path.Add(triangle[row][last]);
+            if (row > 0) last = ParentInTriangle(best[row - 1], last);
+        }
+        path.Reverse();
+        return path;
+    }
+
+    private static int ParentInTriangle(BigInteger[] above, int column) =>
+        column == above.Length || column > 0 && above[column - 1] > above[column] ? column - 1 : column;
+
+    /// <summary>
+    /// Two players take turns, and each takes the first or the last number that is left.
+    /// Returns the greatest sum of the first player, when both play and possible.
+    /// </summary>
+    public static BigInteger PickFromEnds(List<BigInteger> v, Action<string>? step)
+    {
+        if (v.Count == 0) return 0;
+
+        // lead[i, j]: how much more than the other gets the player whose turn it is, from the numbers i..j
+        var lead = Tables.Create<BigInteger>(v.Count, v.Count);
+        for (var i = v.Count - 1; i >= 0; i--)
+        {
+            lead[i, i] = v[i];
+            for (var j = i + 1; j < v.Count; j++) lead[i, j] = BigInteger.Max(v[i] - lead[i + 1, j], v[j] - lead[i, j - 1]);
+        }
+
+        if (step is not null)
+        {
+            var (first, last) = (0, v.Count - 1);
+            for (var turn = 0; first <= last; turn++)
+            {
+                var takesFirst = first == last || v[first] - lead[first + 1, last] == lead[first, last];
+                step(Steps.Take(turn % 2 + 1, takesFirst ? v[first] : v[last]));
+                if (takesFirst) first++;
+                else last--;
+            }
+        }
+        var total = v.Aggregate(BigInteger.Zero, (sum, value) => sum + value);
+        return (total + lead[0, v.Count - 1]) / 2;
+    }
+
+    /// <summary>In how many ways can parentheses be put in an expression like T | F and F, so that it is true.</summary>
+    public static BigInteger CountParenthesizations(string expression, Action<string>? step)
+    {
+        var symbols = expression.Where(c => !char.IsWhiteSpace(c)).ToList();
+        if (symbols.Where((t, i) => !(i % 2 == 0 ? "TF" : "&|^").Contains(t)).Any() || symbols.Count % 2 == 0)
+        {
+            throw new RuntimeException(Messages.LogicExpression);
+        }
+
+        var n = (symbols.Count + 1) / 2;
+        if (n > MaxMatrices) throw new RuntimeException(Messages.TooManyValues(MaxMatrices));
+        var ways = new (BigInteger True, BigInteger False)[n, n];
+        for (var i = n - 1; i >= 0; i--)
+        {
+            ways[i, i] = symbols[2 * i] == 'T' ? (1, 0) : (0, 1);
+            for (var j = i + 1; j < n; j++)
+            {
+                for (var k = i; k < j; k++)
+                {
+                    var (a, b) = (ways[i, k], ways[k + 1, j]);
+                    var all = (a.True + a.False) * (b.True + b.False);
+                    var isTrue = symbols[2 * k + 1] switch
+                    {
+                        '&' => a.True * b.True,
+                        '|' => all - a.False * b.False,
+                        _ => a.True * b.False + a.False * b.True
+                    };
+                    ways[i, j] = (ways[i, j].True + isTrue, ways[i, j].False + all - isTrue);
+                }
+                step?.Invoke(Steps.Parenthesizations(string.Join(" ", symbols[(2 * i)..(2 * j + 1)]), ways[i, j].True, ways[i, j].False));
+            }
+        }
+        return ways[0, n - 1].True;
+    }
 }

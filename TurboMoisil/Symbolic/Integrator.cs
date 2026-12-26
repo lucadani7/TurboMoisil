@@ -46,7 +46,7 @@ internal sealed partial class Integrator
     {
         formula = Algebra.Add([.. Algebra.TermsOf(formula).Where(term => Univariate.Depends(term, symbol))]);
         var simpler = Simplifier.Simplify(formula);
-        return $"{simpler}".Length < $"{formula}".Length ? simpler : formula;
+        return simpler.PrintedLength < formula.PrintedLength ? simpler : formula;
     }
 
     private static bool IsAntiderivative(Formula result, Formula formula, Symbol symbol)

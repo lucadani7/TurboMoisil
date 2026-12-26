@@ -6,7 +6,7 @@ public class InterpreterTests
 {
     [Theory]
     [InlineData("0.5 + div(1, 2)", "1.0")]
-    [InlineData("1 + div(1, 2)", "3/2")]
+    [InlineData("1 + div(1, 2)", "1.5")]
     [InlineData("div(10, 2)", "5")]
     [InlineData("intdiv(-7, 2)", "-3")]
     [InlineData("-7 % 2", "-1")]
@@ -19,7 +19,7 @@ public class InterpreterTests
     [InlineData("(-1) ** 1000000000000", "1")]
     [InlineData("int(-2.7)", "-2")]
     [InlineData("int(div(-7, 2))", "-3")]
-    [InlineData("rational(0.5)", "1/2")]
+    [InlineData("rational(0.5)", "0.5")]
     [InlineData("sqrt(2.0)", "1.4142135623730951")]
     [InlineData("sqrt(complex(-1, 0))", "0+1i")]
     [InlineData("complex(0, 1) ** 2", "-1+0i")]

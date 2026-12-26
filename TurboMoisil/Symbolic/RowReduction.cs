@@ -100,7 +100,7 @@ internal sealed class RowReduction
         if (candidates.Count == 0) return null;
         if (_hasDecimals) return candidates.OrderBy(i => _rows[i][column].HasSymbols).ThenByDescending(i => Size(_rows[i][column])).First();
         return candidates.OrderBy(i => _rows[i][column].HasSymbols).ThenBy(i => _rows[i][column] is not Number)
-            .ThenBy(i => _rows[i][column] is not Number { IsOne: true }).ThenBy(i => $"{_rows[i][column]}".Length).First();
+            .ThenBy(i => _rows[i][column] is not Number { IsOne: true }).ThenBy(i => _rows[i][column].PrintedLength).First();
     }
 
     private string Print() => $"[{string.Join(", ", _rows.Select(row =>

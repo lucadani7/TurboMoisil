@@ -29,6 +29,9 @@ public abstract class Formula : IEquatable<Formula>
     public override bool Equals(object? other) => Equals(other as Formula);
     public override int GetHashCode() => Key.GetHashCode();
     public override string ToString() => FormulaPrinter.Print(this);
+
+    /// <summary>How long the formula looks, without the spaces around * / **.</summary>
+    public int PrintedLength => FormulaPrinter.LengthOf(this);
 }
 
 /// <param name="value">A Rational, or a double when the program asked for one.</param>
@@ -50,7 +53,7 @@ public sealed class Number(object value) : Formula
     public bool IsOne => Value is Rational { Numerator.IsOne: true, Denominator.IsOne: true };
 
     public override IEnumerable<Formula> Parts => [];
-    protected override string BuildKey() => Values.Format(Value);
+    protected override string BuildKey() => Values.FormatInFormula(Value);
 }
 
 /// <summary>A name without a value. Symbols stand for real numbers, except k from pi/2 + 2*k*pi, which is a whole number.</summary>

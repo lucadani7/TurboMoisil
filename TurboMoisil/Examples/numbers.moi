@@ -1,0 +1,24 @@
+// Numbers: rounding, sums and products
+function main(): void {
+    print(abs(-7), abs(div(-7, 2)), abs(3 + 4i));
+    print(floor(2.7), ceil(2.1), round(2.5));
+    print(floor(-2.5), ceil(-2.5), round(-2.5));
+
+    // round gives a number, and decimals gives a text for printing
+    var average = div(26, 3);
+    print(average, round(average, 2), decimals(average, 4));
+
+    var marks = [9, 10, 7, 8];
+    print(sum(marks), product(marks), div(sum(marks), len(marks)));
+
+    // 20! is the product of the numbers from 1 to 20
+    print(product(range(1, 21)));
+
+    // They work on exact numbers and on formulas too
+    print(floor(pi * 10 ** 30));
+    symbol x;
+    print(sum([x, 2 * x, 3 * x]), product([x + 1, x - 1]));
+
+    // The distance from 0 of an unknown number
+    print(abs(x), solve(abs(x - 1), 3, x, R));
+}

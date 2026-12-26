@@ -1,6 +1,7 @@
 using System.Numerics;
 using TurboMoisil.Language;
 using TurboMoisil.Runtime;
+using TurboMoisil.Symbolic;
 
 namespace TurboMoisil.Algorithms;
 
@@ -186,4 +187,201 @@ public static class Combinatorics
             groups.RemoveAt(groups.Count - 1);
         }
     }
+
+    private const long MaxStirlingCells = 20_000_000;
+
+    /// <summary>
+    /// The signed Stirling numbers of the first kind: the coefficient of x**k in x*(x - 1)*...*(x - n + 1).
+    /// Without its sign, it counts the permutations of n elements that have k cycles.
+    /// </summary>
+    public static BigInteger StirlingFirst(BigInteger n, BigInteger k, Action<string>? step) =>
+        Stirling(n, k, (row, _) => 1 - row, step);
+
+    /// <summary>The Stirling numbers of the second kind: in how many ways n elements can be put in k groups that are not empty.</summary>
+    public static BigInteger StirlingSecond(BigInteger n, BigInteger k, Action<string>? step) =>
+        Stirling(n, k, (_, column) => column, step);
+
+    // Both kinds have the rule S(n, k) = S(n - 1, k - 1) + factor*S(n - 1, k), and only the factor is different
+    private static BigInteger Stirling(BigInteger n, BigInteger k, Func<int, int, int> factor, Action<string>? step)
+    {
+        if (n.Sign < 0) throw new RuntimeException(Messages.CannotBeNegative("n"));
+        if (k.Sign < 0) throw new RuntimeException(Messages.CannotBeNegative("k"));
+        if (k > n) return 0;
+        if (n * (k + 1) > MaxStirlingCells) throw new RuntimeException(Messages.NumberTooLarge);
+
+        var (rows, last) = ((int)n, (int)k);
+        var numbers = new BigInteger[last + 1];
+        numbers[0] = 1;
+        for (var row = 1; row <= rows; row++)
+        {
+            // From right to left, so that the numbers of the row before are still there
+            for (var column = Math.Min(row, last); column > 0; column--)
+            {
+                numbers[column] = numbers[column - 1] + factor(row, column) * numbers[column];
+            }
+            numbers[0] = 0;
+            step?.Invoke(Steps.StirlingRow(row, numbers[..(Math.Min(row, last) + 1)]));
+        }
+        return numbers[last];
+    }
+
+    private const int MaxFactorial = 1_000_000;
+    private const int MaxBell = 5_000;
+    private const int MaxCatalan = 100_000;
+    private const int MaxBinomialPower = 2_000;
+
+    /// <summary>1*2*...*n: in how many orders n items can be put.</summary>
+    public static BigInteger Factorial(BigInteger n, Action<string>? step)
+    {
+        RequireUpTo(n, MaxFactorial);
+        var result = Multiply(1, (int)n);
+        step?.Invoke(Steps.Factorial(n, result));
+        return result;
+
+        // In halves, because it is faster to multiply large numbers of the same size
+        static BigInteger Multiply(int from, int to)
+        {
+            if (from > to) return 1;
+            if (from == to) return from;
+            var middle = from + (to - from) / 2;
+            return Multiply(from, middle) * Multiply(middle + 1, to);
+        }
+    }
+
+    /// <summary>In how many ways n elements can be put in groups, by the triangle of Bell.</summary>
+    public static BigInteger Bell(BigInteger n, Action<string>? step)
+    {
+        RequireUpTo(n, MaxBell);
+
+        // Each row starts with the last number of the row before, and then each number is the one on the left
+        // plus the one above that. The first number of a row is the answer for that row.
+        var row = new List<BigInteger> { 1 };
+        for (var i = 1; i <= n; i++)
+        {
+            var next = new List<BigInteger>(row.Count + 1) { row[^1] };
+            foreach (var above in row) next.Add(next[^1] + above);
+            row = next;
+            step?.Invoke(Steps.BellRow(i, row));
+        }
+        return row[0];
+    }
+
+    /// <summary>In how many ways n pairs of parentheses can be written correctly.</summary>
+    public static BigInteger Catalan(BigInteger n, Action<string>? step)
+    {
+        RequireUpTo(n, MaxCatalan);
+        BigInteger choices = 1;
+        for (var i = 1; i <= n; i++) choices = choices * (n + i) / i; // binomial(n + i, i), always exact
+        var result = choices / (n + 1);
+        step?.Invoke(Steps.Catalan(n, choices, result));
+        return result;
+    }
+
+    /// <summary>The terms of (a + b)**n by Newton's formula, from a**n to b**n.</summary>
+    public static List<Expression> BinomialTerms(Expression a, Expression b, BigInteger n, Action<string>? step)
+    {
+        RequireUpTo(n, MaxBinomialPower);
+        var terms = new List<Expression>();
+        BigInteger coefficient = 1;
+        for (var k = 0; k <= n; k++)
+        {
+            var (first, second) = (Expression.From(n - k), Expression.From((BigInteger)k));
+            var term = Expression.From(coefficient) * Expression.Power(a, first) * Expression.Power(b, second);
+            step?.Invoke(Steps.BinomialTerm(k + 1, n, k, a, b, term));
+            terms.Add(term);
+            coefficient = coefficient * (n - k) / (k + 1);
+        }
+        return terms;
+    }
+
+    private static void RequireUpTo(BigInteger n, int max)
+    {
+        if (n.Sign < 0) throw new RuntimeException(Messages.CannotBeNegative("n"));
+        if (n > max) throw new RuntimeException(Messages.NumberTooLarge);
+    }
+
+    /// <summary>All the different orders, in dictionary order. Equal items do not count as different here.</summary>
+    public static List<List<object?>> DistinctPermutations(List<object?> items)
+    {
+        var current = items.Order(Values.Order).ToList();
+        var counts = new List<BigInteger>();
+        for (var i = 0; i < current.Count; i++)
+        {
+            if (i > 0 && Values.AreEqual(current[i - 1], current[i])) counts[^1]++;
+            else counts.Add(1);
+        }
+        RequireReasonable(Counting.Multinomial(counts, null), items.Count);
+        var results = new List<List<object?>>();
+        do
+        {
+            results.Add([.. current]);
+        } while (ListOrder.MovePermutation(current, true, null));
+        return results;
+    }
+
+    /// <summary>All the choices of k items, where the order does not matter and an item can be chosen again.</summary>
+    public static List<List<object?>> CombinationsWithRepetition(List<object?> items, BigInteger size)
+    {
+        if (size.Sign < 0) throw new RuntimeException(Messages.CannotBeNegative("k"));
+        if (items.Count == 0) return size.IsZero ? [[]] : [];
+        RequireReasonable(Binomial(items.Count + size - 1, size), size);
+        var results = new List<List<object?>>();
+        var chosen = new int[(int)size];
+        while (true)
+        {
+            results.Add([.. chosen.Select(index => items[index])]);
+
+            // Advance the last index that still has room, and bring the ones after it to the same value
+            var i = chosen.Length - 1;
+            while (i >= 0 && chosen[i] == items.Count - 1) i--;
+            if (i < 0) return results;
+            Array.Fill(chosen, chosen[i] + 1, i, chosen.Length - i);
+        }
+    }
+
+    /// <summary>All the ways to take one item from each list.</summary>
+    public static List<List<object?>> CartesianProduct(List<List<object?>> lists)
+    {
+        RequireReasonable(lists.Aggregate(BigInteger.One, (count, list) => count * list.Count), lists.Count);
+        return lists.Aggregate(new List<List<object?>> { new() }, (results, list) =>
+            [.. results.SelectMany(start => list.Select(item => new List<object?>(start) { item }))]);
+    }
+
+    /// <summary>All the ways to write n pairs of parentheses correctly.</summary>
+    public static List<string> Parentheses(BigInteger n)
+    {
+        RequireUpTo(n, MaxCatalan);
+        RequireReasonable(Catalan(n, null), 2 * n);
+        var results = new List<string>();
+        var text = new char[2 * (int)n];
+        Write(0, 0);
+        return results;
+
+        void Write(int place, int open)
+        {
+            if (place == text.Length)
+            {
+                results.Add(new string(text));
+                return;
+            }
+            if (open < text.Length - place)
+            {
+                text[place] = '(';
+                Write(place + 1, open + 1);
+            }
+            if (open == 0) return;
+            text[place] = ')';
+            Write(place + 1, open - 1);
+        }
+    }
+
+    /// <summary>All the texts of n bits, where each differs from the one before in a single place. The same is true for the last and the first.</summary>
+    public static List<string> GrayCode(BigInteger n)
+    {
+        RequireUpTo(n, MaxGrayBits);
+        var bits = (int)n;
+        return [.. Enumerable.Range(0, 1 << bits).Select(i => bits == 0 ? "" : Convert.ToString(i ^ (i >> 1), 2).PadLeft(bits, '0'))];
+    }
+
+    private const int MaxGrayBits = 18;
 }

@@ -18,11 +18,11 @@ function main(): void {
     print(solveSystem([m * x + y, x + m * y], [1, 1], [x, y]));
     print(solveSystem([x + y, 2 * x + 2 * y], [3, 1], [x, y])); // no solutions
 
-    // A*X = B, and A*X*B = C
+    // A * X = B, and A * X * B = C
     print(solveMatrix(A, [[5], [6]]));
     print(solveMatrix(A, B, identity(2)));
 
-    // Eigenvalues, A = P*D*P**-1, and e**(t*A)
+    // Eigenvalues, A = P * D * P ** -1, and e ** (t * A)
     print(eigenvalues([[2, 1], [1, 2]]), eigenvectors([[2, 1], [1, 2]], 3));
     print(diagonalize([[2, 1], [1, 2]]));
     print(exp([[0, t], [-t, 0]]));

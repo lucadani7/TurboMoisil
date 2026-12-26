@@ -1,0 +1,35 @@
+// The numbers of Stirling
+function main(): void {
+    symbol x;
+
+    // First kind: the coefficients of x * (x - 1) * (x - 2) * (x - 3)
+    print(expand(product([x, x - 1, x - 2, x - 3])));
+    for (var k = 0; k <= 4; k += 1) {
+        print(k, stirling1(4, k));
+    }
+
+    // Without the sign: the permutations of 4 elements with 2 cycles
+    print(abs(stirling1(4, 2)));
+
+    // Second kind: 4 elements in 2 groups
+    print(stirling2(4, 2));
+    var pairs = 0;
+    for (partition in setPartitions(["a", "b", "c", "d"])) {
+        if (len(partition) == 2) {
+            pairs += 1;
+        }
+    }
+    print(pairs);
+
+    // All the partitions of a set together: the numbers of Bell
+    for (var n = 1; n <= 5; n += 1) {
+        int[] row = [];
+        for (var k = 0; k <= n; k += 1) {
+            append(row, stirling2(n, k));
+        }
+        print(row, sum(row));
+    }
+
+    showSteps();
+    print(stirling1(4, 2));
+}

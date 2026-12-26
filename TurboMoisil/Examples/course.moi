@@ -1,0 +1,46 @@
+// More problems from an algorithms course
+function main(): void {
+    // Expressions, calculated exactly, and their Polish form
+    print(evaluate("7*2/3+6-(2+1)"), postfix("7*2/3+6-(2+1)"));
+
+    // The greatest sum on a way down
+    print(trianglePath([[4], [3, 5], [1, 4, 2], [7, 5, 6, 20], [1, 1, 7, 19, 9]]));
+
+    // Two players take numbers from the ends
+    print(pickFromEnds([9, 100, 6, 8, 4, 7]));
+    print(countParenthesizations("T | F & F"));
+    print(divisors(28), divisorCount(360), divisorSum(28));
+
+    // Rows that cover each column exactly once, with Dancing Links
+    print(exactCover([
+        [1, 0, 0, 1],
+        [0, 1, 1, 0],
+        [0, 1, 0, 1],
+        [1, 0, 0, 0]
+    ]));
+
+    // Lists
+    var v = [1, 2, 3];
+    while (nextPermutation(v)) {
+        print(v);
+    }
+    print(min(3, 1, 2), max(v), unique([3, 1, 3, 2, 1]), lowerBound([2, 3, 5, 7], 4));
+    rotate(v, 1);
+    print(v);
+    reverse(v);
+    print(v);
+
+    // Trees and cycles
+    var tree = graph(5);
+    addEdge(tree, 0, 1);
+    addEdge(tree, 1, 2);
+    addEdge(tree, 1, 3);
+    addEdge(tree, 3, 4);
+    print(treeDiameter(tree), degrees(tree), isAcyclic(tree));
+    addEdge(tree, 0, 4);
+    print(findCycle(tree));
+
+    showSteps();
+    evaluate("2 * (3 + 4) ** 2");
+    divisorCount(360);
+}

@@ -87,7 +87,7 @@ public sealed class Matrix
         var expanded = Simplifier.Expand(formula);
         if (expanded is Number) return expanded;
         var simple = Simplifier.Simplify(expanded);
-        return $"{simple}".Length <= $"{expanded}".Length ? simple : expanded;
+        return simple.PrintedLength <= expanded.PrintedLength ? simple : expanded;
     }
 
     /// <summary>Changes each element.</summary>

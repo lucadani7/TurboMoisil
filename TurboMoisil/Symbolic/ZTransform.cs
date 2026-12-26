@@ -218,7 +218,7 @@ internal sealed class ZTransform(Symbol index, Symbol variable, Action<string>? 
     private static Formula Shortest(Formula formula)
     {
         var simple = Simplifier.Simplify(formula);
-        return $"{simple}".Length < $"{formula}".Length ? simple : formula;
+        return simple.PrintedLength < formula.PrintedLength ? simple : formula;
     }
 
     // With a = r*(cos(t) + sin(t)*i), the sum of p*a**n and its conjugate is 2*r**n*(re(p)*cos(n*t) - im(p)*sin(n*t))

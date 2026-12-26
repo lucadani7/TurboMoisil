@@ -182,7 +182,7 @@ internal sealed class EquationSystem
     {
         // The simplest equation with only one unknown
         var simple = system.Select(equation => (Equation: equation, Unknowns: unknowns.FindAll(unknown => Depends(equation, unknown))))
-            .Where(item => item.Unknowns.Count == 1).OrderBy(item => DegreeOf(item.Equation, item.Unknowns[0])).ThenBy(item => $"{item.Equation}".Length).ToList();
+            .Where(item => item.Unknowns.Count == 1).OrderBy(item => DegreeOf(item.Equation, item.Unknowns[0])).ThenBy(item => item.Equation.PrintedLength).ToList();
         if (simple.Count == 0) return null;
         var (equation, unknown) = (simple[0].Equation, simple[0].Unknowns[0]);
         var roots = Roots(equation, unknown);
@@ -273,7 +273,7 @@ internal sealed class EquationSystem
             }
         }
         if (ways.Count == 0) return null;
-        var best = ways.MinBy(way => $"{way.Value}".Length);
+        var best = ways.MinBy(way => way.Value.PrintedLength);
         _steps.Add(Steps.Express(best.Equation, best.Unknown, best.Value));
         return PutInOthers(system, unknowns, best.Equation, best.Unknown, best.Value);
     }
@@ -418,7 +418,7 @@ internal sealed class EquationSystem
             }
         }
         if (ways.Count == 0) return null;
-        var (chosen, solved, divisor, other) = ways.MinBy(way => $"{way.Coefficient}".Length + $"{way.Remainder}".Length);
+        var (chosen, solved, divisor, other) = ways.MinBy(way => way.Coefficient.PrintedLength + way.Remainder.PrintedLength);
         var value = Simplifier.Simplify(Algebra.Negate(Algebra.Divide(other, divisor)));
         _steps.Add(Steps.Express(chosen, solved, value));
         var result = PutInOthers(system, unknowns, chosen, solved, value);

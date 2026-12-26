@@ -11,7 +11,7 @@ public class TreeTests
     [Theory]
     [InlineData("var t = minTree([5, 2, 9, 1]); print(query(t, 0, 3)); update(t, 1, 8); print(query(t, 0, 3), t);", "2\n5 [5, 8, 9, 1]")]
     [InlineData("segmentTree<double> t = sumTree([1, div(1, 2)]); increase(t, 0, 2); print(query(t, 0, 2));", "3.5")]
-    [InlineData("fenwickTree<rational> t = fenwickTree([div(1, 2), 1]); print(query(t, 0, 2));", "3/2")]
+    [InlineData("fenwickTree<rational> t = fenwickTree([div(1, 2), 1]); print(query(t, 0, 2));", "1.5")]
     [InlineData("print(equals(minTree([1]), maxTree([1])), equals(minTree([1]), minTree([1])), len(sumTree([1, 2])));", "false true 2")]
     [InlineData("var t = fenwickTree([1, 2]); var u = copyOf(t); update(u, 0, 5); print(t, query(u, 0, 2));", "[1, 2] 7")]
     [InlineData("var t = trie([\"mare\", \"mar\", \"munte\"]); print(t, contains(t, \"ma\"), countPrefix(t, \"ma\"), wordsWithPrefix(t, \"ma\"));", "{\"mar\", \"mare\", \"munte\"} false 2 [\"mar\", \"mare\"]")]

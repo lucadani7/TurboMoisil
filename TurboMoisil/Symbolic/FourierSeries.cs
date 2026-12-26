@@ -128,8 +128,8 @@ internal sealed class FourierSeries
         var simple = Simplifier.Simplify(formula);
         var (top, bottom) = Simplifier.ToFraction(simple);
         var factored = Algebra.Divide(Factor(top), Factor(bottom));
-        var shortest = $"{simple}".Length < $"{formula}".Length ? simple : formula;
-        return $"{factored}".Length <= $"{shortest}".Length + 2 ? factored : shortest;
+        var shortest = simple.PrintedLength < formula.PrintedLength ? simple : formula;
+        return factored.PrintedLength <= shortest.PrintedLength + 2 ? factored : shortest;
     }
 
     // pi*(k**2 + 1), and not pi + pi*k**2

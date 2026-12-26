@@ -113,7 +113,7 @@ public static class Simplifier
         _ => formula
     };
 
-    private static int Size(Formula formula) => FormulaPrinter.Print(formula).Length;
+    private static int Size(Formula formula) => formula.PrintedLength;
 
     /// <summary>The parts above and below the line. Both are expanded and have no common factor.</summary>
     public static (Formula Numerator, Formula Denominator) ToFraction(Formula formula, Action<string>? step = null)

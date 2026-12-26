@@ -1,0 +1,27 @@
+// Numeral systems, with any base from 2 to 36. Digits after 9 are letters: A is 10, B is 11
+function main(): void {
+    // From base 10 to another base
+    print(toBase(2026, 2), toBase(2026, 8), toBase(2026, 16));
+
+    // From another base to base 10
+    print(fromBase("11111101010", 2), fromBase("7EA", 16));
+
+    // From one base to another
+    print(convertBase("7EA", 16, 2), convertBase("1202", 3, 7));
+    print(convertBase("-zz", 36, 5));
+
+    // The same number in all the bases up to 10
+    print([toBase(100, base) for (base in range(2, 11))]);
+
+    // Numbers can be as large as needed
+    print(toBase(2 ** 100, 16));
+
+    // Fractions too. The digits between parentheses repeat forever.
+    print(toBase(3.5, 2), toBase(0.1, 2), toBase(div(1, 3), 10));
+    print(fractionFromBase("0.0(0011)", 2), convertBase("0.1", 3, 10));
+
+    // Through base 10, step by step
+    showSteps();
+    print(convertBase("1F", 16, 8));
+    print(toBase(div(1, 6), 2));
+}

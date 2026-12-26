@@ -37,7 +37,12 @@ public sealed partial class TypeChecker
     private MoiType CheckValue(Expr expr, MoiType? expected = null)
     {
         var type = CheckExpr(expr, expected);
-        return type == MoiType.Void ? throw Error(expr, Messages.NoValue(((CallExpr)expr).Function)) : type;
+        return type == MoiType.Void ? throw Error(expr, Messages.NoValue(expr switch
+        {
+            MethodCallExpr call => call.Function,
+            HelpExpr => "help",
+            _ => ((CallExpr)expr).Function
+        })) : type;
     }
 
     private MoiType CheckNotNull(Expr expr)
@@ -46,8 +51,13 @@ public sealed partial class TypeChecker
         return type is OptionalType ? throw Error(expr, MayBeNull(expr)) : type;
     }
 
-    private static string MayBeNull(Expr expr) =>
-        expr is NameExpr name ? Messages.MayBeNull(name.Name) : Messages.MayBeNull("This value");
+    private string MayBeNull(Expr expr) => expr switch
+    {
+        FieldExpr field => Messages.FieldMayBeNull(field.Name),
+        NameExpr name when FindVariable(name.Name) is { IsField: true } => Messages.FieldMayBeNull(name.Name),
+        NameExpr name => Messages.MayBeNull(name.Name),
+        _ => Messages.MayBeNull("This value")
+    };
 
     // ---------- Expressions ----------
 
@@ -61,9 +71,13 @@ public sealed partial class TypeChecker
         BoolExpr => MoiType.Bool,
         NullExpr => MoiType.Null,
         ListExpr e => CheckList(e, expected),
+        ListRuleExpr e => CheckListRule(e, expected),
         NameExpr e => CheckName(e),
         CallExpr e => CheckCall(e, expected),
         IndexExpr e => CheckIndex(e),
+        HelpExpr e => CheckHelp(e),
+        FieldExpr e => CheckField(e),
+        MethodCallExpr e => CheckMethodCall(e),
         UnaryExpr e => CheckUnary(e),
         BinaryExpr e => CheckBinary(e),
         ConditionalExpr e => CheckConditional(e, expected),
@@ -91,6 +105,23 @@ public sealed partial class TypeChecker
         return new ArrayType(element);
     }
 
+    private ArrayType CheckListRule(ListRuleExpr e, MoiType? expected)
+    {
+        var element = CheckLoopSource(e.Source);
+        var before = _state;
+        _scopes.Push([]); // the name exists only in the rule
+        _state = _state.Assign(Declare(e.Name, element, e.Line, e.Column), notNull: false);
+        if (e.Condition is not null) (_state, _) = CheckCondition(e.Condition);
+
+        var wanted = expected?.WithoutNull as ArrayType;
+        if (wanted is { HasUnknown: false }) Expect(e.Value, wanted.Element);
+        else wanted = new ArrayType(CheckValue(e.Value));
+
+        _scopes.Pop();
+        _state = before;
+        return wanted.Element.WithoutNull == MoiType.Bool ? throw Error(e, Messages.NoBoolList) : wanted;
+    }
+
     private MoiType CheckName(NameExpr name)
     {
         if (FindVariable(name.Name) is not { } variable)
@@ -106,6 +137,7 @@ public sealed partial class TypeChecker
                 _ => throw Error(name, Messages.UnknownName(name.Name))
             };
         }
+        if (variable.IsField) _ownMembers.Add(name);
         if (!_state.HasValue(variable)) throw Error(name, Messages.UsedBeforeValue(name.Name));
         return _state.IsNotNull(variable) ? variable.Type.WithoutNull : variable.Type;
     }
@@ -131,6 +163,18 @@ public sealed partial class TypeChecker
 
     private MoiType CheckCall(CallExpr call, MoiType? expected)
     {
+        if (_classes.TryGetValue(call.Function, out var type))
+        {
+            CheckArguments(call, call.Function, call.Arguments, type.Fields); // Student("Ana", 10)
+            return new ClassType(type.Name);
+        }
+        if (OwnFunction(call) is { } own)
+        {
+            _ownMembers.Add(call);
+            CheckArguments(call, own.Name, call.Arguments, own.Parameters);
+            return MoiType.From(own.ResultType);
+        }
+
         // Functions of the program come first, so any built-in one can be rewritten
         if (!_functions.TryGetValue(call.Function, out var function))
         {
@@ -141,16 +185,69 @@ public sealed partial class TypeChecker
             return MoiType.Expr;
         }
 
-        if (call.Arguments.Count != function.Parameters.Count)
-        {
-            throw Error(call, Messages.WrongArgumentCount(call.Function, function.Parameters.Count, call.Arguments.Count));
-        }
-        for (var i = 0; i < call.Arguments.Count; i++)
-        {
-            Expect(call.Arguments[i], MoiType.From(function.Parameters[i].Type));
-        }
+        CheckArguments(call, call.Function, call.Arguments, function.Parameters);
         return MoiType.From(function.ResultType);
     }
+
+    private void CheckArguments(Expr call, string name, IReadOnlyList<Expr> arguments, IReadOnlyList<ParameterNode> parameters)
+    {
+        if (arguments.Count != parameters.Count) throw Error(call, Messages.WrongArgumentCount(name, parameters.Count, arguments.Count));
+        for (var i = 0; i < arguments.Count; i++) Expect(arguments[i], MoiType.From(parameters[i].Type));
+    }
+
+    // ---------- Classes ----------
+
+    // Inside a class, its own functions come first. A class can have a function print() and still
+    // use print(name) in it: with another number of arguments, the function from outside is meant.
+    private FunctionNode? OwnFunction(CallExpr call)
+    {
+        var own = _class?.Functions.FirstOrDefault(function => function.Name == call.Function);
+        if (own is null || own.Parameters.Count == call.Arguments.Count) return own;
+        return _functions.ContainsKey(call.Function) || IsBuiltin(call.Function) ? null : own;
+    }
+
+    private MoiType CheckField(FieldExpr e)
+    {
+        var target = CheckNotNull(e.Target);
+        return target is ClassType type
+            ? FieldType(type, e.Name, e)
+            : throw Error(e, IsFunction(e.Name) ? Messages.WriteAsFunction(e.Name) : Messages.NoFields(target));
+    }
+
+    // Also checks that the field can be used here
+    private MoiType FieldType(ClassType target, string field, Expr place)
+    {
+        var type = _classes[target.Name];
+        if (type.Fields.FirstOrDefault(candidate => candidate.Name == field) is not { } found)
+        {
+            throw Error(place, type.Functions.Any(function => function.Name == field) ? Messages.FieldIsFunction(field) : Messages.NoSuchField(type.Name, field));
+        }
+        if (!type.IsOpen && _class != type) throw Error(place, Messages.HiddenField(type.Name, field));
+        return MoiType.From(found.Type);
+    }
+
+    private MoiType CheckMethodCall(MethodCallExpr e)
+    {
+        var target = CheckNotNull(e.Target);
+        if (target is not ClassType { Name: var name }) throw Error(e, IsFunction(e.Function) ? Messages.WriteAsFunction(e.Function) : Messages.NoFunctions(target));
+
+        var type = _classes[name];
+        if (type.Functions.FirstOrDefault(function => function.Name == e.Function) is not { } found)
+        {
+            throw Error(e, type.Fields.Any(field => field.Name == e.Function) ? Messages.FunctionIsField(e.Function) : Messages.NoSuchFunction(name, e.Function));
+        }
+        CheckArguments(e, e.Function, e.Arguments, found.Parameters);
+        return MoiType.From(found.ResultType);
+    }
+
+    private MoiType CheckHelp(HelpExpr e) =>
+        IsFunction(e.Function) || _classes.ContainsKey(e.Function) ? MoiType.Void : throw UnknownFunction(e, e.Function);
+
+    // Also asks if a similar name was meant
+    private LanguageException UnknownFunction(Expr place, string name) => Error(place, Messages.UnknownFunction(
+        name, SimilarNames.Find(name, [.. _functions.Keys, .. _classes.Keys, .. Signatures.Select(function => function.Name)])));
+
+    private bool IsFunction(string name) => _functions.ContainsKey(name) || IsBuiltin(name);
 
     private MoiType CheckConditional(ConditionalExpr e, MoiType? expected)
     {
@@ -194,6 +291,16 @@ public sealed partial class TypeChecker
                 return CheckCoalesce(e);
             case TokenType.EqualEqual or TokenType.BangEqual:
                 RequireComparable(FullType(e.Left), FullType(e.Right), e);
+                return MoiType.Bool;
+            case TokenType.In:
+                ExpectElement(e.Left, CheckNotNull(e.Right) switch
+                {
+                    ArrayType list => list.Element,
+                    CollectionType { Kind: "set" } set => set.Element,
+                    MapType map => map.Key,
+                    var type when type == MoiType.String || type == MoiType.Trie => MoiType.String,
+                    var type => throw Error(e.Right, Messages.CannotSearchIn(type))
+                });
                 return MoiType.Bool;
         }
 
@@ -294,6 +401,7 @@ public sealed partial class TypeChecker
         if (right == MoiType.Null && left is not OptionalType) throw Error(position, Messages.NeverNull(left));
         if (left == MoiType.Null || right == MoiType.Null) return;
         if (IsCollection(left.WithoutNull) && IsCollection(right.WithoutNull)) throw Error(position, Messages.UseEquals);
+        if (left.WithoutNull is ClassType && left.WithoutNull == right.WithoutNull) throw Error(position, Messages.UseEqualsForObjects);
         if (left.WithoutNull == MoiType.Graph && right.WithoutNull == MoiType.Graph)
         {
             throw Error(position, Messages.GraphsNotComparable);

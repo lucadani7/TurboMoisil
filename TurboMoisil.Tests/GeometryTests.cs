@@ -7,14 +7,14 @@ public class GeometryTests
     private readonly Random _random = new(1906);
 
     [Theory]
-    [InlineData("point(1, div(2, 4))", "(1, 1/2)")]
+    [InlineData("point(1, div(2, 4))", "(1, 0.5)")]
     [InlineData("point(1, 2) == point(div(2, 2), 2)", "true")]
     [InlineData("getX(point(3, 4)) - getY(point(3, 4))", "-1")]
     [InlineData("squaredDistance(point(0, 0), point(3, 4))", "25")]
     [InlineData("orientation(point(0, 0), point(1, 0), point(1, 1))", "1")]
     [InlineData("orientation(point(0, 0), point(1, 0), point(1, -1))", "-1")]
     [InlineData("orientation(point(0, 0), point(4, 7), point(div(1, 3), div(7, 12)))", "0")]
-    [InlineData("slope(point(0, 0), point(2, 1))", "1/2")]
+    [InlineData("slope(point(0, 0), point(2, 1))", "0.5")]
     [InlineData("slope(point(1, 0), point(1, 5))", "null")]
     [InlineData("lineEquation(point(0, 5), point(5, 0))", "[1, 1, -5]")]
     [InlineData("lineEquation(point(5, 0), point(0, 5))", "[1, 1, -5]")]

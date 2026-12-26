@@ -19,6 +19,22 @@
     "prefix": "while",
     "body": ["while (${1:condition}) {", "    $0", "}"]
   },
+  "Open class": {
+    "prefix": "open",
+    "body": ["open class ${1:Name} {", "    ${2:int} ${3:field};$0", "}"]
+  },
+  "Final class": {
+    "prefix": "final",
+    "body": ["final class ${1:Name} {", "    ${2:int} ${3:field};", "", "    function ${4:name}(): ${5:void} {", "        $0", "    }", "}"]
+  },
+  "Search": {
+    "prefix": "search",
+    "body": ["search {", "    var ${1:x} = choose(${2:values});", "    if (${3:condition}) {", "        failure;", "    }", "    $0", "}"]
+  },
+  "Do while loop": {
+    "prefix": "do",
+    "body": ["do {", "    $0", "} while (${1:condition});"]
+  },
   "Switch": {
     "prefix": "switch",
     "body": ["switch (${1:value}) {", "    case ${2:1} -> {", "        $0", "    }", "    default -> {", "    }", "}"]

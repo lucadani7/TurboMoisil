@@ -29,6 +29,7 @@ public abstract record MoiType
     public static MoiType From(TypeNode node) => node switch
     {
         NamedType type => new SimpleType(type.Name),
+        ClassTypeNode type => new ClassType(type.Name),
         ListType type => new ArrayType(From(type.Element)),
         NullableType type => new OptionalType(From(type.Inner)),
         GenericType { Name: "map" } type => new MapType(From(type.Arguments[0]), From(type.Arguments[1])),
@@ -127,4 +128,9 @@ public sealed record CollectionType(string Kind, MoiType Element) : MoiType
 public sealed record MapType(MoiType Key, MoiType Value) : MoiType
 {
     public override string ToString() => Key == Unknown ? "an empty map" : $"map<{Key}, {Value}>";
+}
+
+public sealed record ClassType(string Name) : MoiType
+{
+    public override string ToString() => Name;
 }

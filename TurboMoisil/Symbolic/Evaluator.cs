@@ -18,8 +18,11 @@ public static class Evaluator
     // e ** 100000 already has 43430 digits
     private const int MaxExponent = 100_000;
 
-    /// <summary>A very close fraction, or null if the number is not real or cannot be told from 0.</summary>
-    public static Rational? ToRational(Formula formula, int maxBits = MaxBits)
+    /// <summary>
+    /// A very close fraction, or null if the number is not real or cannot be told from 0.
+    /// The number of agreed bits says how many of its first bits are surely good.
+    /// </summary>
+    public static Rational? ToRational(Formula formula, int maxBits = MaxBits, int agreedBits = AgreedBits)
     {
         if (formula is Number number) return number.Value as Rational? ?? Rational.FromDouble((double)number.Value);
         if (formula.HasImaginaryUnit || formula.HasSymbols) return null;
@@ -33,7 +36,7 @@ public static class Evaluator
             if (value is { } current && previous is { } before)
             {
                 var difference = BigInteger.Abs(current - (before << (bits / 2)));
-                if (!current.IsZero && difference << AgreedBits < BigInteger.Abs(current))
+                if (!current.IsZero && difference << agreedBits < BigInteger.Abs(current))
                 {
                     return new Rational(current, BigInteger.One << bits);
                 }

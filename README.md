@@ -1,0 +1,364 @@
+# Turbo Moisil
+
+A programming language with the classic algorithms and exact mathematics already built in, for pupils, students and contests.
+
+The name is a homage to [Grigore Moisil](https://en.wikipedia.org/wiki/Grigore_Moisil), the Romanian mathematician who was a pioneer of computer science, and to Turbo Pascal, where so many of us wrote our first programs.
+
+```moi
+function main(): void {
+    symbol x;
+    print(solve(x ** 2 - 5 * x + 6, 0, x, R));
+    print(integral(x * sin(x), x));
+    print(div(1, 2) + div(1, 3));
+
+    var cities = graph(4);
+    addEdge(cities, 0, 1, 4);
+    addEdge(cities, 0, 2, 1);
+    addEdge(cities, 2, 1, 2);
+    print(dijkstra(cities, 0));
+}
+```
+
+```
+[2, 3]
+-x * cos(x) + sin(x)
+5/6
+[0, 3, 1, null]
+```
+
+Node 3 cannot be reached, so its distance is `null`.
+
+- **Algorithms are part of the language.** More than 200 functions, from `quickSort` and `kmp` to `maxFlow` and `convexHull`.
+- **Results are exact.** `div(1, 3)` stays `1/3` and `sqrt(2)` stays `sqrt(2)`. You get approximate numbers only when you ask for them.
+- **Algorithms explain themselves.** After `showSteps()`, they print what they do, like on a blackboard.
+
+## Installing
+
+Download the program for Windows, macOS or Linux from [Releases](https://github.com/lucadani7/TurboMoisil/releases). The steps for each system are on the release page. You do not need .NET.
+
+```
+moisil program.moi
+```
+
+To build it from the source code, you need the [.NET 11 SDK](https://dotnet.microsoft.com/download):
+
+- macOS and Linux: `./install.sh`
+- Windows: `powershell -ExecutionPolicy Bypass -File install.ps1`
+
+There is also an [extension for VS Code](vscode/README.md), with colors, errors while you type, completion and a Run button.
+
+## The language in five minutes
+
+The first program needs no class. This is all of it:
+
+```moi
+function main(): void {
+    print("Hello World");
+}
+```
+
+```
+Hello World
+```
+
+This is why `main` stays outside classes: nobody should have to write a class only to print a line, as in Java before version 25. A larger program looks like this:
+
+```moi
+function average(int[] v): rational {
+    var sum = 0;
+    for (x in v) {
+        sum += x;
+    }
+    return div(sum, len(v));
+}
+
+function main(): void {
+    int[] marks = [9, 10, 7];
+    print(average(marks), decimals(average(marks), 2));
+
+    for (var i = 0; i < len(marks); i += 1) {
+        if (marks[i] == 10) {
+            print("found at", i);
+        }
+    }
+
+    var position = binarySearch([1, 3, 5], 4);
+    print(position ?? -1);
+    print(2 ** 100, intdiv(7, 2), 7 % 2, 6 ^ 3);
+}
+```
+
+```
+26/3 8.67
+found at 1
+-1
+1267650600228229401496703205376 3 1 5
+```
+
+- **`main` is mandatory.** You have to write `function main(): void { ... }` yourself, in every program, because nothing adds it for you. Without it, the program does not run.
+- **`main` stays outside classes.** It cannot be in an `open class` or in a `final class`. All the other functions can be in a class or outside.
+- Braces and semicolons are mandatory.
+- Write the type, or `var` when there is a value to tell it. Types are checked before the program starts.
+- There is no `/`. In many languages `7 / 2` is `3`, although a beginner expects `3.5`. Here you say which one you want: `div(7, 2)` is `3.5`, and `intdiv(7, 2)` is `3`.
+- A quotient is shown with decimals when they are exact, like `3.5`, and as a fraction when they never end, like `26/3`. `round(x, 2)` rounds it to the number `8.67`, and `decimals(x, 2)` gives a text for printing, which also keeps the zeros of `5.00`.
+- `**` is the power and `^` is XOR.
+- `while` tests before the body, so the body may never run. `do { ... } while (condition);` tests after it, so the body runs at least once.
+- `x in v` tells if a list, a set, a map, a trie or a string contains `x`.
+- `[x ** 2 for (x in v) if (x > 0)]` is a new list, made by a rule, like the sets in mathematics. The part with `if` is optional.
+- An `int` can be as large as you need.
+- `int?` can also be `null`, and `a ?? b` means "b, if a is null".
+
+## Classes
+
+They are optional: a program can use only functions. Two words say who can use the fields of an object.
+
+```moi
+open class Student {
+    string name;
+    int mark;
+}
+
+final class Account {
+    int balance;
+
+    function deposit(int amount): void {
+        assert(amount > 0);
+        balance += amount;
+    }
+
+    function getBalance(): int {
+        return balance;
+    }
+}
+
+function main(): void {
+    var ana = Student("Ana", 10);
+    ana.mark = 9;
+    print(ana);
+
+    var account = Account(100);
+    account.deposit(50);
+    print(account.getBalance());
+}
+```
+
+```
+Student(name: "Ana", mark: 9)
+150
+```
+
+- In an `open class`, everyone can read and change the fields.
+- In a `final class`, only the functions of the class can. Here `account.balance = 0;` is an error.
+- An object is created with a value for each field, in order, without `new`.
+- Both kinds can have functions, except `main`, which is always outside.
+- Classes do not inherit from each other. In some languages `open` and `final` are about inheritance, but not here.
+- After `var b = a;` both names mean the same object, as with lists. `copyOf(a)` makes another one, and `equals(a, b)` compares the fields.
+- `sortBy(students, "mark")` sorts a list of objects by a field, from the smallest. Objects with the same mark keep their order.
+
+## Nondeterministic algorithms
+
+`choose` takes a value without saying how to find the right one. `search` finds choices that lead to success, if there are any.
+
+```moi
+function main(): void {
+    search {
+        var a = choose(range(1, 50));
+        var b = choose(range(a, 50));
+        if (a * b != 391) {
+            failure;
+        }
+        print(a, b);
+    } else {
+        print("no solution");
+    }
+
+    var count = 0;
+    search all {
+        var letters = [choose("ABC") for (k in range(0, 3))];
+        if (len(unique(letters)) < 3) {
+            failure;
+        }
+        count += 1;
+    }
+    print(count);
+}
+```
+
+```
+17 23
+6
+```
+
+- `failure;` goes back to the last choice, and the next value is tried. Variables, lists and objects become what they were, and what the branch printed is not shown.
+- `success;` ends the branch with a solution. So does the end of the block.
+- `search` stops at the first solution and keeps its changes. `else` runs when there is none.
+- `search all` goes through all the solutions. What each of them builds is declared inside, and what they keep together, like `count`, outside.
+- `choose` and `failure` also work in functions called from `search`.
+- The values are tried in order, so the same program always gives the same answer.
+- Data cannot be read inside `search`, because its branches start again and again.
+
+## Help
+
+`help` tells what a function does. Write its name between the parentheses, without quotes.
+
+```moi
+function main(): void {
+    help(lcm);
+}
+```
+
+```
+lcm(int a, int b): int
+The least common multiple of two integers.
+Example:
+    print(lcm(4, 6));
+Result:
+    12
+```
+
+- `help()` is not accepted: it always needs the name of a function.
+- If there is no such function, you get `Unknown function`. If the name looks like another one, you are asked about it: `Unknown function quikSort. Did you mean quickSort?`
+- Like `main`, `help` cannot be in an `open class` or in a `final class`.
+- `readDocs()` opens the whole [documentation](docs/README.md) in the browser. It takes no arguments, needs an Internet connection, and cannot be in a class either.
+- It also works for the functions of your program: `help(average)` shows their parameters and their result.
+
+## Reading data
+
+```moi
+function main(): void {
+    int n = readInt("n = ");
+    int[] v = readInts(n);
+    print(maxSubarray(v));
+}
+```
+
+- `moisil program.moi` reads from the keyboard, and `moisil program.moi data.in` from a file.
+- The question, like `n = `, is shown only at the keyboard, so it does not get mixed with the results.
+- There are also `readRational`, `readDouble`, `readWord` and `readLine`, and `hasInput()` tells if anything is left.
+- Wrong data stops the program, with the line and the column where it is. A number is never guessed.
+- A program cannot open files by itself. Only you choose the file, in the command.
+
+## Exact mathematics
+
+```moi
+function main(): void {
+    symbol x;
+    symbol y;
+    symbol n;
+    symbol f(n);
+    print(solve(x ** 2 + 1, 0, x, R), solve(x ** 2 + 1, 0, x, C));
+    print(combineLog(ln(x) + ln(y)));
+    print(solveSystem([x ** 2 + y ** 2, x + y], [25, 7], [x, y], R));
+    print(limit(sin(x) * x ** -1, x, 0));
+    print(integral(x * exp(-x), x, 0, infinity));
+    print(solveRecurrence(f(n + 2), f(n + 1) + f(n), f, n, 0, [0, 1]));
+    print(inverse(matrix([[1, 2], [3, 4]])));
+}
+```
+
+```
+[] [-i, i]
+ln(x * y), for x > 0, y > 0
+[[3, 4], [4, 3]]
+1
+1
+-sqrt(5) * (1/2 - sqrt(5) / 2) ** n / 5 + sqrt(5) * (1/2 + sqrt(5) / 2) ** n / 5
+[[-2, 1], [3/2, -1/2]]
+```
+
+- You always say on which set an equation is solved: `N`, `Z`, `Q`, `R` or `C`. The set changes the answer.
+- When a result is true only sometimes, the condition is part of it.
+- The imaginary unit is `i`.
+
+## Step by step
+
+```moi
+function main(): void {
+    showSteps();
+    print(gcd(48, 18));
+    symbol x;
+    print(diff(x ** 2 * sin(3 * x), x));
+}
+```
+
+```
+  gcd: 48 % 18 = 12
+  gcd: 18 % 12 = 6
+  gcd: 12 % 6 = 0
+6
+  diff: power rule: (x ** 2)' = 2 * x
+  diff: chain rule: (sin(3 * x))' = 3 * cos(3 * x)
+  diff: product rule: (x ** 2 * sin(3 * x))' = 3 * x ** 2 * cos(3 * x) + 2 * x * sin(3 * x)
+3 * x ** 2 * cos(3 * x) + 2 * x * sin(3 * x)
+```
+
+## What is built in
+
+| Domain | Some of the functions |
+|---|---|
+| Numbers | `div`, `intdiv`, `abs`, `floor`, `ceil`, `round`, `sum`, `product`, `decimals`, `int`, `rational`, `double`, `complex` |
+| Reading data | `readInt`, `readInts`, `readRational`, `readDouble`, `readWord`, `readLine`, `hasInput` |
+| Lists | `append`, `insert`, `removeAt`, `removeAll`, `indexOf`, `count`, `concat`, `sum` |
+| Checks and help | `assert`, `help`, `readDocs` |
+| Random numbers | `random`, `shuffle`, `randomSeed`, `geneticSearch` |
+| Sorting and searching | `sort`, `sortBy`, `quickSort`, `mergeSort`, `heapSort`, `radixSort`, `binarySearch`, `lowerBound`, `min`, `max`, `unique`, `reverse`, `rotate`, `nextPermutation` |
+| Graphs | `bfs`, `dfs`, `dijkstra`, `bellmanFord`, `floydWarshall`, `dial`, `kruskal`, `topologicalSort`, `strongComponents`, `maxFlow`, `maxMatching`, `findCycle`, `treeDiameter` |
+| Trees and collections | `stack`, `queue`, `priorityQueue`, `set`, `map`, `trie`, `sumTree`, `fenwickTree`, `lowestCommonAncestor` |
+| Texts | `substring`, `split`, `join`, `replace`, `indexOf`, `parseInt`, `kmp`, `levenshtein`, `longestPalindrome`, `huffman`, `evaluate`, `postfix` |
+| Dynamic programming and backtracking | `knapsack`, `coinChange`, `longestIncreasingSubsequence`, `matrixChain`, `trianglePath`, `pickFromEnds`, `queens`, `knightTour`, `exactCover` |
+| Combinatorics | `factorial`, `permutations`, `arrangements`, `combinations`, `cartesianProduct`, `subsets`, `partitions`, `setPartitions`, `binomial`, `binomialTerms`, `multinomial`, `derangements`, `stirling1`, `stirling2`, `bell`, `catalan`, `cycles`, `inversions`, `grayCode`, `josephus`, `countDivisible` |
+| Number theory | `gcd`, `primes`, `factorize`, `divisors`, `divisorCount`, `divisorSum`, `powMod`, `modInverse`, `chineseRemainder` |
+| Numeral systems | `toBase`, `fromBase`, `fractionFromBase`, `convertBase` |
+| Geometry | `convexHull`, `segmentIntersection`, `polygonArea`, `orientation` |
+| Algebra | `solve`, `solveSystem`, `factor`, `expand`, `simplify`, `horner` |
+| Matrices | `determinant`, `inverse`, `rank`, `eigenvalues`, `diagonalize`, `solveMatrix` |
+| Calculus | `limit`, `diff`, `integral`, `taylor`, `laurent`, `residue` |
+| Transforms and differential equations | `laplace`, `fourierSeries`, `fft`, `zTransform`, `solveOde`, `solveRecurrence` |
+| Special functions | `gamma`, `legendre`, `besselJ`, `besselY` |
+
+The [documentation](docs/README.md) explains the whole language, and [all the functions](docs/functions.md) with an example for each. There are longer programs in [TurboMoisil/Examples](TurboMoisil/Examples).
+
+## Turbo Moisil and Alk
+
+[Alk](https://github.com/alk-language/java-semantics) is an educational platform for learning algorithms and algorithmic thinking. It and Turbo Moisil share an audience, but answer different questions: Alk helps you **write and analyze your own algorithm**, while Turbo Moisil gives you **ready-made algorithms and exact mathematics** to build on. Turbo Moisil is an independent project. It does not use code from Alk.
+
+| | Alk | Turbo Moisil |
+|---|---|---|
+| Classic algorithms | you describe them, close to pseudocode | built in, and you can also write your own |
+| Types | not declared | declared or deduced, and checked before running |
+| Division | the operator `/`, and `3 / 2` is `1` | no `/`: `div(7, 2)` is exactly `3.5`, and `intdiv(7, 2)` is `3` |
+| Data | arrays, lists, sets, maps, structures | lists, sets, maps, stacks, queues, graphs, trees, matrices, and also `open class` and `final class` |
+| Lists of `bool` | yes, like any other list: `[false, true]` | no `bool[]`: a `bitset` does its work, with one bit for each value |
+| Random algorithms | yes: `uniform` and others | yes: `random`, `shuffle`, and `randomSeed` to repeat the same numbers |
+| Nondeterministic algorithms | yes: `choose`, `success`, `failure`, and an exhaustive mode | yes: `choose`, `success`, `failure` inside `search` or `search all` |
+| Correctness | preconditions, postconditions, loop invariants, assertions, symbolic execution | only `assert` |
+| Input data | from a file or the command line | from the keyboard or a file |
+| Symbolic mathematics | not its goal: symbolic execution follows the paths of an algorithm | equations, limits, integrals, transforms, matrices |
+| Explaining an algorithm | debugger mode | `showSteps()` prints the steps of the built-in algorithms |
+| Made with | Java and ANTLR | C#, with a hand-written parser |
+| VS Code extension | yes | yes |
+
+Choose Alk when you want to prove something about an algorithm. Choose Turbo Moisil when you want the result, its steps, or the surrounding mathematics.
+
+The comparison is based on the documentation and the grammar in the Alk repository, read in December 2026. If something is wrong or has changed, please open an issue.
+
+## Limits
+
+- Some equations, integrals and limits have no answer that can be written simply, and others are not covered yet. Then you get a message, not a guess.
+- `geneticSearch` gives the best integers it found, which may not be the best possible.
+- `search` tries the choices one by one, so its time can grow exponentially with their number.
+- Programs are interpreted, so a long loop is slower than in a compiled language. Prefer the built-in algorithms.
+- The downloaded programs are not signed, so Windows and macOS may show a warning at the first start.
+
+## Development
+
+`dotnet test` runs the tests. After a change in the texts of `help`, `dotnet run --project TurboMoisil -- --docs > docs/functions.md` writes the page of the functions again. The code is in `TurboMoisil`: `Language` has the lexer, the parser and the type checker, `Runtime` the interpreter, `Algorithms` the classic algorithms and `Symbolic` the mathematics.
+
+## References
+
+- Laslo E. Eugen, Ionescu Vlad-Sebastian. *Algoritmică* (in Romanian). The authors are from the University of Oradea. The classic algorithms were chosen from this book and written again in C#. The work with texts, symbolic mathematics and transforms was added.
+- A.-I. Lungu, V. Teodorescu, A. Zaborilă, O. Andrei, D. Lucanu. *Alk: A Formal-Methods-based Educational Platform for Enhancing Algorithmic Thinking*. Scientific Annals of Computer Science, 2024. [doi:10.47743/SACS.2024.1.39](https://doi.org/10.47743/SACS.2024.1.39)
+
+## License
+
+[Apache License 2.0](LICENSE). Copyright 2026 Luca Daniel Ionescu.

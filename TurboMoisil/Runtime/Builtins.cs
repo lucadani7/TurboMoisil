@@ -22,10 +22,17 @@ public static class Builtins
             case "concat": return string.Concat(args.Select(Values.Format));
 
             // Texts
+            case "decimals": return Decimals(args[0]!, Int(args[1]));
             case "join": return string.Join(Text(args[1]), List(args[0]).Select(Values.Format));
             case "substring": return TextFunctions.Substring(Text(args[0]), Int(args[1]), args.Length == 3 ? Int(args[2]) : Text(args[0]).Length);
             case "split": return new List<object?>(TextFunctions.Split(Text(args[0]), Text(args[1])));
             case "trim": return Text(args[0]).Trim();
+            case "indexOf" when args[0] is List<object?> list: return Index(Position(list.FindIndex(item => Values.AreEqual(item, args[1]))));
+            case "lastIndexOf" when args[0] is List<object?> list: return Index(Position(list.FindLastIndex(item => Values.AreEqual(item, args[1]))));
+            case "count" when args[0] is List<object?> list: return (BigInteger)list.Count(item => Values.AreEqual(item, args[1]));
+            case "reverse" when args[0] is List<object?> list:
+                list.Reverse();
+                return null;
             case "indexOf": return Index(TextFunctions.IndexOf(Text(args[0]), Text(args[1])));
             case "lastIndexOf": return Index(TextFunctions.LastIndexOf(Text(args[0]), Text(args[1])));
             case "count": return (BigInteger)TextFunctions.Count(Text(args[0]), Text(args[1]));
@@ -43,12 +50,28 @@ public static class Builtins
             case "char": return TextFunctions.Char(Int(args[0]));
             case "parseInt": return TextFunctions.ParseInt(Text(args[0]));
             case "parseDouble": return TextFunctions.ParseDouble(Text(args[0]));
-            case "toBase": return NumberTheory.ToBase(Int(args[0]), Int(args[1]), step);
-            case "fromBase": return NumberTheory.FromBase(Text(args[0]), Int(args[1]), step);
+            case "toBase" when args[0] is BigInteger whole: return NumeralSystems.ToBase(whole, Int(args[1]), step);
+            case "toBase":
+                // 0.1 is taken as it looks, and not as the nearest double
+                var fraction = args[0] is double shown ? Rational.FromDecimal(shown) : (Rational)args[0]!;
+                return NumeralSystems.ToBase(fraction, Int(args[1]), step);
+            case "fractionFromBase": return NumeralSystems.FractionFromBase(Text(args[0]), Int(args[1]), step);
+            case "fromBase": return NumeralSystems.FromBase(Text(args[0]), Int(args[1]), step);
+            case "convertBase": return NumeralSystems.ConvertBase(Text(args[0]), Int(args[1]), Int(args[2]), step);
 
             // Lists
             case "len": return (BigInteger)Count(args[0]);
             case "isEmpty": return Count(args[0]) == 0;
+            case "insert": List(args[0]).Insert(PlaceIn(List(args[0]), args[1], extra: 1), args[2]); return null;
+            case "removeAt":
+                var removedPlace = PlaceIn(List(args[0]), args[1], extra: 0);
+                var removed = List(args[0])[removedPlace];
+                List(args[0]).RemoveAt(removedPlace);
+                return removed;
+            case "removeAll": return (BigInteger)List(args[0]).RemoveAll(item => Values.AreEqual(item, args[1]));
+            case "assert":
+                if ((bool)args[0]!) return null;
+                throw new RuntimeException(args.Length == 2 ? Messages.AssertionFailedBecause(Text(args[1])) : Messages.AssertionFailed);
             case "append": List(args[0]).Add(args[1]); return null;
             case "range": return Range(Int(args[0]), Int(args[1]), args.Length == 3 ? Int(args[2]) : 1);
             case "equals": return Values.AreEqual(args[0], args[1]);
@@ -58,12 +81,25 @@ public static class Builtins
             case "copyOf": return Copy(args[0]);
             case "copyOfRange": return CopyOfRange(List(args[0]), Int(args[1]), Int(args[2]));
             case "sort": List(args[0]).Sort(Values.Compare); return null;
+            case "sortBy": SortBy(List(args[0]), Text(args[1])); return null;
             case "bubbleSort": Sorting.BubbleSort(List(args[0]), step); return null;
             case "insertionSort": Sorting.InsertionSort(List(args[0]), step); return null;
             case "selectionSort": Sorting.SelectionSort(List(args[0]), step); return null;
             case "mergeSort": Sorting.MergeSort(List(args[0]), step); return null;
             case "quickSort": Sorting.QuickSort(List(args[0]), step); return null;
             case "heapSort": Sorting.HeapSort(List(args[0]), step); return null;
+            case "lowerBound" or "upperBound":
+                return (BigInteger)ListOrder.Bound(List(args[0]), args[1], function == "upperBound", step);
+            case "min" or "max":
+                var candidates = args.Length == 1 ? List(args[0]) : [.. args];
+                if (candidates.Count == 0) throw new RuntimeException(Messages.NeedsElements(function));
+                return candidates[ListOrder.IndexOfExtreme(candidates, function == "max")];
+            case "rotate":
+                ListOrder.Rotate(List(args[0]), Int(args[1]));
+                return null;
+            case "unique": return ListOrder.Unique(List(args[0]));
+            case "nextPermutation" or "previousPermutation":
+                return ListOrder.MovePermutation(List(args[0]), function == "nextPermutation", step);
             case "binarySearch": return Index(Searching.BinarySearch(List(args[0]), args[1], step));
 
             case "countingSort": Sorting.CountingSort(List(args[0]), step); return null;
@@ -127,6 +163,11 @@ public static class Builtins
             case "factorize": return ToList(NumberTheory.Factorize(Int(args[0]), step));
             case "powMod": return NumberTheory.PowMod(Int(args[0]), Int(args[1]), Int(args[2]), step);
             case "fibonacci": return NumberTheory.Fibonacci(Int(args[0]), step);
+            case "abs": return Arithmetic.Absolute(args[0]!);
+            case "round" when args.Length == 2: return Round(args[0]!, Int(args[1]));
+            case "floor" or "ceil" or "round": return Arithmetic.ToInteger(function, args[0]!);
+            case "sum": return Arithmetic.Combine(TokenType.Plus, List(args[0]), 0);
+            case "product": return Arithmetic.Combine(TokenType.Star, List(args[0]), 1);
             case "sqrt": return Arithmetic.SquareRoot(args[0]!, step);
             case "complex" when args.Length == 2: return new Complex((double)args[0]!, (double)args[1]!);
             case "int" or "rational" or "double" or "complex" or "expr": return Arithmetic.Convert(args[0]!, function);
@@ -272,6 +313,29 @@ public static class Builtins
             case "subsets": return ToRows(Combinatorics.Subsets(List(args[0])));
             case "setPartitions": return ToRows(Combinatorics.SetPartitions(List(args[0])).Select(ToRows));
             case "partitions": return ToRows(Combinatorics.Partitions(Int(args[0])).Select(parts => ToList(parts)));
+            case "factorial": return Combinatorics.Factorial(Int(args[0]), step);
+            case "bell": return Combinatorics.Bell(Int(args[0]), step);
+            case "catalan": return Combinatorics.Catalan(Int(args[0]), step);
+            case "binomialTerms": return ToFormulas(Combinatorics.BinomialTerms(FormulaOf(args[0]), FormulaOf(args[1]), Int(args[2]), step));
+            case "countArrangements": return Counting.Arrangements(Int(args[0]), Int(args[1]), step);
+            case "multinomial": return Counting.Multinomial(Ints(args[0]), step);
+            case "derangements": return Counting.Derangements(Int(args[0]), step);
+            case "eulerian": return Counting.Eulerian(Int(args[0]), Int(args[1]), step);
+            case "binomialMod": return Counting.BinomialMod(Int(args[0]), Int(args[1]), Int(args[2]), step);
+            case "josephus": return Counting.Josephus(Int(args[0]), Int(args[1]), step);
+            case "countDivisible": return Counting.CountDivisible(Int(args[0]), Ints(args[1]), step);
+            case "inversions": return PermutationTheory.CountInversions(List(args[0]), step);
+            case "cycles": return ToRows(PermutationTheory.Cycles(Ints(args[0]), step));
+            case "permutationSign": return (BigInteger)PermutationTheory.Sign(Ints(args[0]), step);
+            case "permutationRank": return PermutationTheory.Rank(Ints(args[0]), step);
+            case "permutationAt": return ToList(PermutationTheory.At(Int(args[0]), Int(args[1]), step));
+            case "distinctPermutations": return ToRows(Combinatorics.DistinctPermutations(List(args[0])));
+            case "combinationsWithRepetition": return ToRows(Combinatorics.CombinationsWithRepetition(List(args[0]), Int(args[1])));
+            case "cartesianProduct": return ToRows(Combinatorics.CartesianProduct(List(args[0]).ConvertAll(List)));
+            case "parentheses": return new List<object?>(Combinatorics.Parentheses(Int(args[0])));
+            case "grayCode": return new List<object?>(Combinatorics.GrayCode(Int(args[0])));
+            case "stirling1": return Combinatorics.StirlingFirst(Int(args[0]), Int(args[1]), step);
+            case "stirling2": return Combinatorics.StirlingSecond(Int(args[0]), Int(args[1]), step);
             case "countPartitions": return Combinatorics.CountPartitions(Int(args[0]));
             case "hanoi": return ToRows(Puzzles.Hanoi(Int(args[0]), step).Select(move => ToList([move.From, move.To])));
             case "queens": return ToRows(Puzzles.Queens(Int(args[0]), step).Select(columns => ToList(columns)));
@@ -291,6 +355,15 @@ public static class Builtins
                     Huffman.Codes(Text(args[0]), step).ToDictionary(pair => (object)pair.Key, object? (pair) => pair.Value), Values.Order);
 
             // Dynamic programming
+            case "divisors": return ToList(NumberTheory.Divisors(Int(args[0]), step));
+            case "divisorCount": return NumberTheory.DivisorCount(Int(args[0]), step);
+            case "divisorSum": return NumberTheory.DivisorSum(Int(args[0]), step);
+            case "trianglePath": return ToList(DynamicProgramming.TrianglePath(IntRows(args[0]), step));
+            case "pickFromEnds": return DynamicProgramming.PickFromEnds(Ints(args[0]), step);
+            case "countParenthesizations": return DynamicProgramming.CountParenthesizations(Text(args[0]), step);
+            case "exactCover": return ToList(ExactCover.Solve(IntRows(args[0]), step));
+            case "evaluate": return Calculator.Evaluate(Text(args[0]), step);
+            case "postfix": return string.Join(" ", Calculator.ToPostfix(Text(args[0])));
             case "knapsack": return ToList(DynamicProgramming.Knapsack(Ints(args[0]), Ints(args[1]), Int(args[2]), step));
 
             case "subsetSum": return ToList(DynamicProgramming.SubsetSum(Ints(args[0]), Int(args[1]), step));
@@ -309,6 +382,11 @@ public static class Builtins
             case "bfs": return ToList(GraphAlgorithms.BreadthFirst(GraphOf(args[0]), Node(args[0], args[1]), step));
             case "dfs": return ToList(GraphAlgorithms.DepthFirst(GraphOf(args[0]), Node(args[0], args[1]), step));
             case "dijkstra": return ToList(GraphAlgorithms.Dijkstra(GraphOf(args[0]), Node(args[0], args[1]), step));
+            case "dial": return ToList(GraphAlgorithms.Dial(GraphOf(args[0]), Node(args[0], args[1]), step));
+            case "degrees": return ToList(GraphAlgorithms.Degrees(GraphOf(args[0])));
+            case "isAcyclic": return GraphAlgorithms.FindCycle(GraphOf(args[0]), step) is null;
+            case "findCycle": return ToList(GraphAlgorithms.FindCycle(GraphOf(args[0]), step));
+            case "treeDiameter": return ToList(GraphAlgorithms.TreeDiameter(GraphOf(args[0]), step));
             case "bellmanFord": return ToList(GraphAlgorithms.BellmanFord(GraphOf(args[0]), Node(args[0], args[1]), step));
             case "floydWarshall": return ToRows(GraphAlgorithms.FloydWarshall(GraphOf(args[0]), step));
             case "shortestPath":
@@ -384,6 +462,40 @@ public static class Builtins
     private static List<Point> Points(object? value) => [.. List(value).Select(PointOf)];
     private static BitSet Bits(object? value) => (BitSet)value!;
     private static BigInteger Int(object? value) => (BigInteger)value!;
+    private static List<List<BigInteger>> IntRows(object? value) => [.. List(value).Select(Ints)];
+
+    /// <summary>Apart from Call, because it needs the random numbers of the program.</summary>
+    public static List<object?> GeneticSearch(object?[] args, RandomNumbers random, Action<string>? step) =>
+        ToList(Algorithms.GeneticSearch.Run(FormulaOf(args[0]).Formula, FormulasOf(args[1]).ConvertAll(unknown => unknown.Formula), Int(args[2]), Int(args[3]), random, step));
+
+    private static string Decimals(object number, BigInteger count) => ToRational(number, count).ToDecimals((int)count);
+
+    private static Rational Round(object number, BigInteger count) => ToRational(number, count).Round((int)count);
+
+    // Close enough to be rounded to a number of decimals
+    private static Rational ToRational(object number, BigInteger count)
+    {
+        const int maxCount = 100_000;
+        if (count < 0) throw new RuntimeException(Messages.CannotBeNegative("The number of decimals"));
+        if (count > maxCount) throw new RuntimeException(Messages.TooManyDecimals(maxCount));
+        return number switch
+        {
+            Expression formula => formula.ToRational((int)count),
+            double d => Rational.FromDecimal(d), // 2.675 is rounded as it looks, to 2.68
+            _ => (Rational)Arithmetic.Convert(number, "rational")
+        };
+    }
+
+    // The positions of a list, and one more when something can be put at the end
+    private static int PlaceIn(List<object?> list, object? value, int extra)
+    {
+        var position = Int(value);
+        var last = list.Count - 1 + extra;
+        return position.Sign >= 0 && position <= last ? (int)position : throw new RuntimeException(Messages.NoSuchPlace(position, last));
+    }
+
+    private static int? Position(int index) => index < 0 ? null : index;
+
     private static object? Index(int? value) => value is { } index ? (BigInteger)index : null;
 
     // The results of algorithms as values of the language. Null stays null.
@@ -450,8 +562,16 @@ public static class Builtins
         _ => new PriorityQueue<object?, object?>(items.Select(item => (item, item)), Values.Order)
     };
 
+    // Objects with equal fields keep their order, so sorting by name and then by mark orders by both
+    private static void SortBy(List<object?> list, string field)
+    {
+        var sorted = list.OrderBy(item => ((MoiObject)item!)[field], Values.Order).ToList();
+        for (var i = 0; i < sorted.Count; i++) list[i] = sorted[i];
+    }
+
     private static object? Copy(object? value) => value switch
     {
+        MoiObject item => item.Copy(),
         BitSet bits => bits.Copy(),
         Trie trie => new Trie(trie.WordsWithPrefix("", null)),
         RangeTree tree => tree.Copy(),
