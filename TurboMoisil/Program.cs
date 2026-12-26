@@ -23,7 +23,7 @@ class Program
     private static int Run(string[] args)
     {
         // Without arguments, run the bundled example. The installed program has no examples.
-        var example = Path.Combine(AppContext.BaseDirectory, "Examples", "help.moi");
+        var example = Path.Combine(AppContext.BaseDirectory, "Examples", "dates.moi");
         var exampleData = Path.ChangeExtension(example, ".in");
         switch (args)
         {
@@ -73,7 +73,8 @@ class Program
             var program = TypeChecker.Check(Parser.Parse(File.ReadAllText(path)));
             using var reader = OpenData(data);
             var isKeyboard = data is null && !Console.IsInputRedirected;
-            Interpreter.Run(program, Console.WriteLine, ShowStep, new InputReader(reader, isKeyboard ? Console.Write : null));
+            var input = isKeyboard ? new InputReader(reader, Console.Write, Keyboard.ReadKey) : new InputReader(reader);
+            Interpreter.Run(program, Console.WriteLine, ShowStep, input, clearScreen: Keyboard.ClearScreen);
             return 0;
         }
         catch (LanguageException error)

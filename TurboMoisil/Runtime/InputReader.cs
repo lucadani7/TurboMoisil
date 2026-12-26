@@ -8,8 +8,9 @@ namespace TurboMoisil.Runtime;
 /// Reads the data of a program, by words or by lines. What it reads is only a text or a number, and it never runs.
 /// </summary>
 /// <param name="reader">Where the data comes from.</param>
+/// <param name="readKey">Waits for a key and returns its name, or null when the data comes from a file.</param>
 /// <param name="ask">Shows a question to somebody at the keyboard, or null when the data comes from a file.</param>
-public sealed class InputReader(TextReader reader, Action<string>? ask = null)
+public sealed class InputReader(TextReader reader, Action<string>? ask = null, Func<string>? readKey = null)
 {
     // Lines seen by HasInput, but not used yet
     private readonly Queue<string> _next = new();
@@ -42,6 +43,18 @@ public sealed class InputReader(TextReader reader, Action<string>? ask = null)
     {
         while (_line is null || IsBlank(_line.AsSpan(_position))) NextLine(expected);
         return TakeWord();
+    }
+
+    /// <summary>At the keyboard, there is always another key to wait for.</summary>
+    public bool HasKey() => readKey is not null || HasInput();
+
+    /// <summary>A key, without waiting for Enter. In a file, each character that is not a space is a key.</summary>
+    public string ReadKey()
+    {
+        if (readKey is not null && (_line is null || IsBlank(_line.AsSpan(_position)))) return readKey();
+        while (_line is null || IsBlank(_line.AsSpan(_position))) NextLine("a key");
+        while (char.IsWhiteSpace(_line[_position])) _position++;
+        return _line[_position++].ToString();
     }
 
     public BigInteger ReadInt()

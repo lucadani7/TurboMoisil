@@ -13,6 +13,7 @@ public abstract record MoiType
     public static readonly MoiType BitSet = new SimpleType("bitset");
     public static readonly MoiType Graph = new SimpleType("graph");
     public static readonly MoiType Point = new SimpleType("point");
+    public static readonly MoiType Date = new SimpleType("date");
     public static readonly MoiType NumberSet = new SimpleType("set of numbers");
     public static readonly MoiType Trie = new SimpleType("trie");
     public static readonly MoiType Matrix = new SimpleType("matrix");
@@ -43,11 +44,14 @@ public abstract record MoiType
     /// <summary>True for numbers that can be compared with &lt; and &gt;.</summary>
     public bool IsRealNumber => IsNumber && this != Complex;
 
+    /// <summary>True for values that can be sorted.</summary>
+    public bool IsOrdered => IsRealNumber || this == String || this == Date || this == Unknown;
+
     /// <summary>True for values that can be in a set or be the key of a map: they have an order and never change.</summary>
-    public bool IsKey => IsRealNumber || this == String || this == Bool || this == Point || this == Unknown;
+    public bool IsKey => IsOrdered || this == Bool || this == Point;
 
     /// <summary>True for values that a priority queue can order. Lists are compared like words in a dictionary.</summary>
-    public bool HasPriority => IsRealNumber || this == String || this == Unknown || this is ArrayType { Element.HasPriority: true };
+    public bool HasPriority => IsOrdered || this is ArrayType { Element.HasPriority: true };
 
     public bool HasUnknown => this switch
     {

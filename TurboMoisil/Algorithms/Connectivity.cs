@@ -10,16 +10,16 @@ public static class Connectivity
     /// For each node, the edges that can be followed: the other end, and the position in graph.Edges.
     /// The position tells apart several edges between the same nodes.
     /// </summary>
-    internal static List<(int To, int Edge)>[] Neighbours(Graph graph)
+    internal static List<(int To, int Edge)>[] Neighbors(Graph graph)
     {
-        var neighbours = Enumerable.Range(0, graph.Size).Select(_ => new List<(int, int)>()).ToArray();
+        var neighbors = Enumerable.Range(0, graph.Size).Select(_ => new List<(int, int)>()).ToArray();
         for (var i = 0; i < graph.Edges.Count; i++)
         {
             var edge = graph.Edges[i];
-            neighbours[edge.From].Add((edge.To, i));
-            if (!graph.IsDirected && edge.From != edge.To) neighbours[edge.To].Add((edge.From, i));
+            neighbors[edge.From].Add((edge.To, i));
+            if (!graph.IsDirected && edge.From != edge.To) neighbors[edge.To].Add((edge.From, i));
         }
-        return neighbours;
+        return neighbors;
     }
 
     /// <summary>The groups of nodes that are linked to each other, in an undirected graph.</summary>
@@ -121,7 +121,7 @@ public static class Connectivity
     private static (List<int> Nodes, List<Edge> Edges) FindCritical(Graph graph, string function, Action<string>? step)
     {
         if (graph.IsDirected) throw new RuntimeException(Messages.NeedsUndirected(function));
-        var neighbours = Neighbours(graph);
+        var neighbors = Neighbors(graph);
         var number = new int[graph.Size]; // 0 means not visited
         var lowest = new int[graph.Size];
         var nextEdge = new int[graph.Size];
@@ -138,9 +138,9 @@ public static class Connectivity
             while (stack.TryPeek(out var top))
             {
                 var node = top.Node;
-                if (nextEdge[node] < neighbours[node].Count)
+                if (nextEdge[node] < neighbors[node].Count)
                 {
-                    var (next, edge) = neighbours[node][nextEdge[node]++];
+                    var (next, edge) = neighbors[node][nextEdge[node]++];
                     if (edge == top.Edge) continue; // the edge we came on
                     if (number[next] > 0) lowest[node] = Math.Min(lowest[node], number[next]);
                     else Enter(next, edge);
@@ -179,11 +179,11 @@ public static class Connectivity
     /// </summary>
     public static (List<int> First, List<int> Second)? Bipartition(Graph graph, Action<string>? step)
     {
-        var neighbours = Enumerable.Range(0, graph.Size).Select(_ => new List<int>()).ToArray();
+        var neighbors = Enumerable.Range(0, graph.Size).Select(_ => new List<int>()).ToArray();
         foreach (var edge in graph.Edges)
         {
-            neighbours[edge.From].Add(edge.To);
-            neighbours[edge.To].Add(edge.From);
+            neighbors[edge.From].Add(edge.To);
+            neighbors[edge.To].Add(edge.From);
         }
 
         var group = new int[graph.Size]; // 0 means not decided, then 1 or 2
@@ -195,7 +195,7 @@ public static class Connectivity
             var queue = new Queue<int>([start]);
             while (queue.TryDequeue(out var node))
             {
-                foreach (var next in neighbours[node])
+                foreach (var next in neighbors[node])
                 {
                     if (group[next] == group[node])
                     {

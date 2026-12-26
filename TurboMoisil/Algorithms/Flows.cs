@@ -168,11 +168,11 @@ public static class Flows
 
         var isLeft = new bool[graph.Size];
         foreach (var node in left) isLeft[node] = true;
-        var neighbours = Enumerable.Range(0, graph.Size).Select(_ => new List<int>()).ToArray();
+        var neighbors = Enumerable.Range(0, graph.Size).Select(_ => new List<int>()).ToArray();
         foreach (var edge in graph.Edges)
         {
             var (from, to) = isLeft[edge.From] ? (edge.From, edge.To) : (edge.To, edge.From);
-            neighbours[from].Add(to);
+            neighbors[from].Add(to);
         }
 
         var partner = new int[graph.Size];
@@ -202,7 +202,7 @@ public static class Flows
             var queue = new Queue<int>([start]);
             while (queue.TryDequeue(out var node))
             {
-                foreach (var right in neighbours[node].Where(right => cameFrom[right] < 0))
+                foreach (var right in neighbors[node].Where(right => cameFrom[right] < 0))
                 {
                     cameFrom[right] = node;
                     if (partner[right] < 0) return right;

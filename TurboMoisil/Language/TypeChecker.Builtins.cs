@@ -1,3 +1,5 @@
+using TurboMoisil.Algorithms;
+
 namespace TurboMoisil.Language;
 
 public sealed partial class TypeChecker
@@ -21,6 +23,8 @@ public sealed partial class TypeChecker
                 [MoiType.Expr, new ArrayType(MoiType.Symbol), MoiType.Int, MoiType.Int], IntList),
         ["randomSeed"] = new("randomSeed(int seed): void, so that the same random numbers come each time", [MoiType.Int], MoiType.Void),
         ["hasInput"] = new("hasInput(): bool, true if there is anything left to read", [], MoiType.Bool),
+        ["readKey"] = new("readKey(): string, without waiting for Enter", [], MoiType.String),
+        ["clearScreen"] = new("clearScreen(): void", [], MoiType.Void),
         ["showSteps"] = new("showSteps(): void", [], MoiType.Void),
         ["hideSteps"] = new("hideSteps(): void", [], MoiType.Void),
 
@@ -215,6 +219,16 @@ public sealed partial class TypeChecker
                 [IntRows, MoiType.Int, MoiType.Int, MoiType.Int, MoiType.Int], new OptionalType(IntRows)),
 
         // Geometry
+        ["today"] = new("today(): date", [], MoiType.Date),
+        ["getYear"] = new("getYear(date d): int", [MoiType.Date], MoiType.Int),
+        ["getMonth"] = new("getMonth(date d): int", [MoiType.Date], MoiType.Int),
+        ["getDay"] = new("getDay(date d): int", [MoiType.Date], MoiType.Int),
+        ["dayOfWeek"] = new("dayOfWeek(date d): int, from 1 for Monday to 7 for Sunday", [MoiType.Date], MoiType.Int),
+        ["addDays"] = new("addDays(date d, int days): date", [MoiType.Date, MoiType.Int], MoiType.Date),
+        ["addMonths"] = new("addMonths(date d, int months): date", [MoiType.Date, MoiType.Int], MoiType.Date),
+        ["daysBetween"] = new("daysBetween(date from, date to): int", [MoiType.Date, MoiType.Date], MoiType.Int),
+        ["daysInMonth"] = new("daysInMonth(int year, int month): int", [MoiType.Int, MoiType.Int], MoiType.Int),
+        ["isLeapYear"] = new("isLeapYear(int year): bool", [MoiType.Int], MoiType.Bool),
         ["point"] = new("point(rational x, rational y): point", [MoiType.Rational, MoiType.Rational], MoiType.Point),
         ["getX"] = new("getX(point p): rational", [MoiType.Point], MoiType.Rational),
         ["getY"] = new("getY(point p): rational", [MoiType.Point], MoiType.Rational),
@@ -250,6 +264,11 @@ public sealed partial class TypeChecker
         ["readDocs"] = ("readDocs(): void", 0, int.MaxValue),
         ["print"] = ("print(values...): void", 0, int.MaxValue),
         ["concat"] = ("concat(values...): string", 0, int.MaxValue),
+        ["date"] = ("date(int year, int month, int day, string calendar): date, where the calendar is optional", 3, 4),
+        ["inCalendar"] = ("inCalendar(date d, string calendar): string", 2, 2),
+        ["calendar"] = ("calendar(int year, int month): void, or calendar(): void, which starts with today", 0, 2),
+        ["padLeft"] = ("padLeft(value, int width): string", 2, 2),
+        ["padRight"] = ("padRight(value, int width): string", 2, 2),
         ["abs"] = ("abs(x): T, or double for a complex", 1, 1),
         ["floor"] = ("floor(x): int, rounded down", 1, 1),
         ["ceil"] = ("ceil(x): int, rounded up", 1, 1),
@@ -444,6 +463,26 @@ public sealed partial class TypeChecker
 
             case "concat":
                 foreach (var argument in args) CheckValue(argument);
+                return MoiType.String;
+
+            case "date":
+                foreach (var argument in args.Take(3)) Expect(argument, MoiType.Int);
+                if (args.Count == 4) CheckCalendarName(args[3]);
+                return MoiType.Date;
+
+            case "inCalendar":
+                Expect(args[0], MoiType.Date);
+                CheckCalendarName(args[1]);
+                return MoiType.String;
+
+            case "calendar":
+                if (args.Count == 1) throw Error(call, Messages.Usage(builtin.Signature));
+                foreach (var argument in args) Expect(argument, MoiType.Int);
+                return MoiType.Void;
+
+            case "padLeft" or "padRight":
+                CheckValue(args[0]);
+                Expect(args[1], MoiType.Int);
                 return MoiType.String;
 
             case "abs":
@@ -964,6 +1003,16 @@ public sealed partial class TypeChecker
     private static ArrayType ListOf(MoiType element, CallExpr call) =>
         element.WithoutNull == MoiType.Bool ? throw Error(call, Messages.NoBoolList) : new ArrayType(element);
 
+    // A name written in the program is checked now, and one from a variable only when it is used
+    private void CheckCalendarName(Expr name)
+    {
+        Expect(name, MoiType.String);
+        if (name is StringExpr { Value: var written } && !OtherCalendar.Names.Contains(written))
+        {
+            throw Error(name, Messages.NoSuchCalendar(written, OtherCalendar.Names));
+        }
+    }
+
     // sortBy(students, "mark"): the name of the field must be known before the program runs
     private void CheckSortBy(Expr list, Expr field)
     {
@@ -991,8 +1040,7 @@ public sealed partial class TypeChecker
 
     private static void RequireOrdered(MoiType element, Expr position)
     {
-        var isOrdered = element.IsRealNumber || element == MoiType.String || element == MoiType.Unknown;
-        if (!isOrdered) throw Error(position, Messages.NotOrdered(element));
+        if (!element.IsOrdered) throw Error(position, Messages.NotOrdered(element));
     }
 
     private static void RequireNotZeroStep(Expr step)

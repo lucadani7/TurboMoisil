@@ -9,7 +9,7 @@ namespace TurboMoisil.Runtime;
 
 /// <summary>
 /// Values are plain objects: BigInteger, Rational, double, Complex, bool, string,
-/// List&lt;object?&gt;, BitSet, Graph, Point, Expression, Matrix, NumberSet, MoiObject, or null. Other collections are those of .NET,
+/// List&lt;object?&gt;, BitSet, Graph, Point, Date, Expression, Matrix, NumberSet, MoiObject, or null. Other collections are those of .NET,
 /// with the order given by Compare.
 /// </summary>
 public static class Values
@@ -96,7 +96,7 @@ public static class Values
                 return FirstDifference(x, y) is null;
             case (BitSet x, BitSet y):
                 return x.HasSameBits(y);
-            case (bool or string or Point or Graph or NumberSet, _): // graphs are equal only to themselves
+            case (bool or string or Point or Date or Graph or NumberSet, _): // graphs are equal only to themselves
                 return a.Equals(b);
             case (Expression, _) or (_, Expression):
                 return Expression.From(a).HasSameValue(Expression.From(b));
@@ -117,7 +117,7 @@ public static class Values
         return a.Count == b.Count ? null : shorter;
     }
 
-    /// <summary>Compares real numbers, strings, bools, points, or lists of them.</summary>
+    /// <summary>Compares real numbers, strings, bools, points, dates, or lists of them.</summary>
     public static int Compare(object? a, object? b)
     {
         if (a is string s && b is string t) return TextOrder.Compare(s, t);
@@ -125,6 +125,7 @@ public static class Values
         if (a is null || b is null) return (a is null ? 0 : 1) - (b is null ? 0 : 1);
         if (a is bool p && b is bool q) return p.CompareTo(q);
         if (a is Point from && b is Point to) return from.CompareTo(to);
+        if (a is Date day && b is Date other) return day.CompareTo(other);
         if (a is List<object?> x && b is List<object?> y)
         {
             // Like words in a dictionary: the first difference decides

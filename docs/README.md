@@ -14,6 +14,7 @@
   [lists](#lists) ·
   [texts](#texts) ·
   [collections](#collections) ·
+  [dates](#dates) ·
   [null](#null) ·
   [classes](#classes) ·
   [exact mathematics](#exact-mathematics) ·
@@ -87,7 +88,7 @@ function main(): void {
 | `symbol` | an unknown, like `x` |
 | `bool` | `true` or `false` |
 | `string` | a text |
-| `point`, `graph`, `matrix`, `bitset`, `trie` | what their names say |
+| `point`, `graph`, `matrix`, `bitset`, `trie`, `date` | what their names say |
 | `int[]`, `string[][]` | a list, and a list of lists |
 | `stack<int>`, `queue<int>`, `priorityQueue<int>`, `set<int>`, `map<string, int>` | collections |
 | `segmentTree<int>`, `fenwickTree<int>` | trees over a list of numbers |
@@ -315,6 +316,63 @@ function main(): void {
 
 The values of a set and the keys of a map are kept in order.
 
+## Dates
+
+```moi
+function main(): void {
+    var d = date(1867, 6, 19);
+    print(d, dayOfWeek(d), addMonths(d, 1), addDays(d, 100));
+    print(daysBetween(date(2024, 1, 1), date(2025, 1, 1)), "days");
+    print(d < date(1989, 12, 22), isLeapYear(1900));
+}
+```
+
+```
+1867-06-19 3 1867-07-19 1867-09-27
+366 days
+true false
+```
+
+- The rules of the Gregorian calendar are used for every year, also before 1582, and years can be as large as needed. The year before 1 is 0.
+- `dayOfWeek` goes from 1, which is Monday, to 7, which is Sunday.
+- `calendar();` opens a calendar in the terminal, and `calendar(1867, 6);` starts with June 1867. The keys are `n` and `p` for the next and the previous month, `g` for a year, `t` for today and `q` to leave. The arrows also work.
+- `today()` is the date on the clock of the computer.
+- Dates can be compared and sorted, and they can be in a set or be the keys of a map.
+
+A date is Gregorian if nothing else is written, but the same day can have other names:
+
+```moi
+function main(): void {
+    var d = date(1859, 1, 24, "julian");
+    print(d, inCalendar(d, "julian"));
+    for (name in ["hebrew", "islamic", "persian", "coptic"]) {
+        print(name, inCalendar(date(2026, 12, 27), name));
+    }
+}
+```
+
+```
+1859-02-05 24 January 1859
+hebrew 17 Tevet 5787
+islamic 17 Rajab 1448
+persian 6 Dey 1405
+coptic 18 Koiak 1743
+```
+
+| Calendar | Good to know |
+|---|---|
+| `"gregorian"` | the one used when no calendar is written |
+| `"julian"` | for old documents: Romania used it until 1919 |
+| `"hebrew"` | month 1 is Nisan, and the year starts with Tishri, which is month 7; in leap years, 12 is Adar I and 13 is Adar II |
+| `"islamic"` | the calculated one; the observed one can differ by a day |
+| `"persian"` | from 622 on; for years far from ours, it can differ by a day from other sources |
+| `"coptic"` | from 284 on |
+| `"french"` | only from 1792-09-22 to 1805-12-31, when it was used; month 13 has the last 5 or 6 days of the year |
+| `"juche"` | only from 1912, which is Juche 1, to 2024, the last year in which it was used |
+| `"minguo"` | Taiwan, from 1912 on, which is the year 1 |
+
+A `date` keeps the day and not the calendar, so dates written in different calendars can be compared.
+
 ## Null
 
 ```moi
@@ -484,6 +542,8 @@ function main(): void {
 ```
 
 `moisil program.moi` reads from the keyboard, and `moisil program.moi data.in` from a file. A question is shown only at the keyboard. Wrong data stops the program, with the line and the column where it is.
+
+For interactive programs, `readKey()` waits for a key without Enter, and `clearScreen()` clears the terminal. [calendar.moi](../TurboMoisil/Examples/calendar.moi) shows how to make a calendar with them.
 
 ## Help and errors
 

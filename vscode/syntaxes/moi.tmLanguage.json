@@ -40,7 +40,7 @@
     },
     {
       "name": "support.type.moi",
-      "match": "\\b(stack|queue|priorityQueue|set|map|segmentTree|fenwickTree)\\b(?=\\s*<)|\\b(trie|matrix)\\b(?=[\\[\\]?]*(\\s+[\\p{L}_]|\\s*\\{|>))"
+      "match": "\\b(stack|queue|priorityQueue|set|map|segmentTree|fenwickTree)\\b(?=\\s*<)|\\b(trie|matrix|date)\\b(?=[\\[\\]?]*(\\s+[\\p{L}_]|\\s*\\{|>))"
     },
     { "name": "entity.name.type.class.moi", "match": "\\b\\p{Lu}[\\p{L}0-9_]*(?=[\\[\\]?]*\\s+(?!in\\b)[\\p{L}_])" },
     { "name": "entity.name.function.call.moi", "match": "[\\p{L}_][\\p{L}0-9_]*(?=\\s*\\()" },

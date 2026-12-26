@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
+using TurboMoisil.Algorithms;
 using TurboMoisil.Language;
 using TurboMoisil.Symbolic;
 
@@ -20,6 +21,7 @@ public sealed class Interpreter
     private readonly Action<string, string> _onStep;
     private readonly InputReader _input;
     private readonly Func<string> _openDocumentation;
+    private readonly Action _clearScreen;
     private readonly RandomNumbers _random = new();
     private bool _showSteps;
     private ChoiceSearch? _search; // the innermost one that is running
@@ -29,7 +31,7 @@ public sealed class Interpreter
     private MoiObject? _self; // in a function of a class, the object it was called on
     private object? _result;
 
-    private Interpreter(CheckedProgram program, Action<string> print, Action<string, string> onStep, InputReader input, Func<string> openDocumentation)
+    private Interpreter(CheckedProgram program, Action<string> print, Action<string, string> onStep, InputReader input, Func<string> openDocumentation, Action clearScreen)
     {
         _program = program;
         _functions = program.Program.Functions.ToDictionary(function => function.Name);
@@ -38,16 +40,19 @@ public sealed class Interpreter
         _onStep = onStep;
         _input = input;
         _openDocumentation = openDocumentation;
+        _clearScreen = clearScreen;
     }
 
     /// <summary>
     /// Runs main. Print receives each line of output, and onStep receives the name of an algorithm
     /// and what it does, after showSteps(). Without an input, the program has no data to read.
-    /// OpenDocumentation is what readDocs() does, and returns what to print.
+    /// OpenDocumentation is what readDocs() does, and returns what to print. ClearScreen does nothing if it is missing.
     /// </summary>
-    public static void Run(CheckedProgram program, Action<string> print, Action<string, string> onStep, InputReader? input = null, Func<string>? openDocumentation = null)
+    public static void Run(
+        CheckedProgram program, Action<string> print, Action<string, string> onStep,
+        InputReader? input = null, Func<string>? openDocumentation = null, Action? clearScreen = null)
     {
-        var interpreter = new Interpreter(program, print, onStep, input ?? InputReader.Empty, openDocumentation ?? Documentation.Open);
+        var interpreter = new Interpreter(program, print, onStep, input ?? InputReader.Empty, openDocumentation ?? Documentation.Open, clearScreen ?? (() => { }));
         interpreter.CallFunction(interpreter._functions["main"], [], 0, 0);
     }
 
@@ -470,9 +475,19 @@ public sealed class Interpreter
             case "readDocs":
                 Show(() => _print(At(e, _openDocumentation)));
                 return null;
+            case "calendar":
+                At<object?>(e, () =>
+                {
+                    OpenCalendar(arguments);
+                    return null;
+                });
+                return null;
+            case "clearScreen":
+                Show(_clearScreen);
+                return null;
             case "hasInput":
                 return _input.HasInput();
-            case "readInt" or "readRational" or "readDouble" or "readWord" or "readLine" or "readInts":
+            case "readInt" or "readRational" or "readDouble" or "readWord" or "readLine" or "readInts" or "readKey":
                 return At(e, () => Read(e.Function, arguments));
         }
         Action<string>? step = _showSteps ? description => Show(() => _onStep(e.Function, description)) : null;
@@ -487,6 +502,14 @@ public sealed class Interpreter
         return At(e, () => Builtins.Call(e.Function, arguments, step));
     }
 
+    private void OpenCalendar(object?[] arguments)
+    {
+        if (_search is not null) throw new RuntimeException(Messages.NoReadingInSearch);
+        var today = Date.Today();
+        var start = arguments is [BigInteger year, BigInteger month] ? new Date(year, month, 1) : today;
+        new MonthCalendar(today, _input, _print, _clearScreen).Open(start);
+    }
+
     private object? Read(string function, object?[] arguments)
     {
         if (_search is not null) throw new RuntimeException(Messages.NoReadingInSearch);
@@ -498,6 +521,7 @@ public sealed class Interpreter
             "readDouble" => _input.ReadDouble(),
             "readWord" => _input.ReadWord(),
             "readLine" => _input.ReadLine(),
+            "readKey" => _input.ReadKey(),
             _ => arguments is [BigInteger count, ..] ? _input.ReadInts(count) : _input.ReadInts()
         };
     }

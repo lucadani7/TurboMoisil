@@ -461,6 +461,25 @@ public class ExampleTests
         average(int[] v): rational
         A function of this program.
         """)]
+    [InlineData("dates",
+        """
+        1867-06-19 was a Wednesday
+        1867-09-27 1866-11-19
+        2024-02-29
+        43 days
+        29 false true
+        [1900-09-12, 1906-01-10, 1912-06-23] true
+        [2, 3, 11]
+        100000000000000000001-01-01
+        gregorian  5 February 1859
+        julian     24 January 1859
+        hebrew     1 Adar I 5619
+        coptic     29 Tobi 1575
+        9 Thermidor 2 and 31 December, Juche 113
+        1900    28
+        2000    29
+        2024    29
+        """)]
     [InlineData("trees",
         """
         2

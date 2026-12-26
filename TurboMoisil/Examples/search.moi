@@ -51,7 +51,7 @@ function main(): void {
     }
 }
 
-// Colors for the nodes of a graph, so that neighbours are different, or null if there are too few
+// Colors for the nodes of a graph, so that neighbors are different, or null if there are too few
 function colors(int size, int[][] edges, int colorCount): int[]? {
     search {
         var result = [choose(range(0, colorCount)) for (node in range(0, size))];

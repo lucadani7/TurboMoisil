@@ -43,6 +43,8 @@ public static class Builtins
             case "toLower": return Text(args[0]).ToLowerInvariant();
             case "reverse": return TextFunctions.Reverse(Text(args[0]));
             case "repeat": return TextFunctions.Repeat(Text(args[0]), Int(args[1]));
+            case "padLeft": return TextFunctions.PadLeft(Values.Format(args[0]), Int(args[1]));
+            case "padRight": return TextFunctions.PadRight(Values.Format(args[0]), Int(args[1]));
             case "isLetter": return TextFunctions.IsLetter(Text(args[0]));
             case "isDigit": return TextFunctions.IsDigit(Text(args[0]));
             case "isSpace": return TextFunctions.IsSpace(Text(args[0]));
@@ -423,6 +425,19 @@ public static class Builtins
                 return way is null ? null : ToRows(way.Select(square => new List<int> { square.Row, square.Column }));
 
             // Geometry
+            case "date" when args.Length == 4: return OtherCalendar.Find(Text(args[3])).ToDate(Int(args[0]), Int(args[1]), Int(args[2]));
+            case "date": return new Date(Int(args[0]), Int(args[1]), Int(args[2]));
+            case "inCalendar": return OtherCalendar.Find(Text(args[1])).Describe(DateOf(args[0]));
+            case "today": return Date.Today();
+            case "getYear": return DateOf(args[0]).Year;
+            case "getMonth": return (BigInteger)DateOf(args[0]).Month;
+            case "getDay": return (BigInteger)DateOf(args[0]).Day;
+            case "dayOfWeek": return (BigInteger)DateOf(args[0]).DayOfWeek;
+            case "addDays": return DateOf(args[0]).AddDays(Int(args[1]));
+            case "addMonths": return DateOf(args[0]).AddMonths(Int(args[1]));
+            case "daysBetween": return Date.DaysBetween(DateOf(args[0]), DateOf(args[1]));
+            case "daysInMonth": return (BigInteger)Date.DaysInMonth(Int(args[0]), Int(args[1]));
+            case "isLeapYear": return Date.IsLeapYear(Int(args[0]));
             case "point": return new Point((Rational)args[0]!, (Rational)args[1]!);
             case "getX": return PointOf(args[0]).X;
             case "getY": return PointOf(args[0]).Y;
@@ -454,6 +469,7 @@ public static class Builtins
     private static Graph GraphOf(object? value) => (Graph)value!;
     private static List<BigInteger> Ints(object? value) => [.. List(value).Select(Int)];
     private static List<Rational> Rationals(object? value) => [.. List(value).Select(item => (Rational)item!)];
+    private static Date DateOf(object? value) => (Date)value!;
     private static Point PointOf(object? value) => (Point)value!;
     private static Matrix MatrixOf(object? value) => (Matrix)value!;
     private static List<Expression> FormulasOf(object? value) => ((List<object?>)value!).ConvertAll(FormulaOf);

@@ -27,21 +27,21 @@ public static class Tours
             return null;
         }
 
-        var neighbours = Connectivity.Neighbours(graph);
+        var neighbors = Connectivity.Neighbors(graph);
         var nextEdge = new int[graph.Size];
         var used = new bool[graph.Edges.Count];
         var stack = new Stack<int>([start]);
         var walk = new List<int>();
         while (stack.TryPeek(out var node))
         {
-            while (nextEdge[node] < neighbours[node].Count && used[neighbours[node][nextEdge[node]].Edge]) nextEdge[node]++;
-            if (nextEdge[node] == neighbours[node].Count)
+            while (nextEdge[node] < neighbors[node].Count && used[neighbors[node][nextEdge[node]].Edge]) nextEdge[node]++;
+            if (nextEdge[node] == neighbors[node].Count)
             {
                 walk.Add(stack.Pop());
                 step?.Invoke(Steps.WalkFromTheEnd(node, walk));
                 continue;
             }
-            var (next, edge) = neighbours[node][nextEdge[node]];
+            var (next, edge) = neighbors[node][nextEdge[node]];
             used[edge] = true;
             stack.Push(next);
         }

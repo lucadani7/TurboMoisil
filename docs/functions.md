@@ -2,8 +2,8 @@
 
 This page is written by `moisil --docs` from the texts of `help`, so do not change it by hand. The examples are checked by the tests.
 
-- **Printing, help and checks**: [`print`](#print), [`help`](#help), [`readDocs`](#readdocs), [`showSteps`](#showsteps), [`hideSteps`](#hidesteps), [`assert`](#assert)
-- **Reading data**: [`readInt`](#readint), [`readInts`](#readints), [`readRational`](#readrational), [`readDouble`](#readdouble), [`readWord`](#readword), [`readLine`](#readline), [`hasInput`](#hasinput)
+- **Printing, help and checks**: [`print`](#print), [`help`](#help), [`readDocs`](#readdocs), [`showSteps`](#showsteps), [`hideSteps`](#hidesteps), [`assert`](#assert), [`clearScreen`](#clearscreen)
+- **Reading data**: [`readInt`](#readint), [`readInts`](#readints), [`readRational`](#readrational), [`readDouble`](#readdouble), [`readWord`](#readword), [`readLine`](#readline), [`readKey`](#readkey), [`hasInput`](#hasinput)
 - **Numbers**: [`div`](#div), [`intdiv`](#intdiv), [`abs`](#abs), [`floor`](#floor), [`ceil`](#ceil), [`round`](#round), [`decimals`](#decimals), [`min`](#min), [`max`](#max), [`sum`](#sum), [`product`](#product), [`int`](#int), [`rational`](#rational), [`double`](#double), [`complex`](#complex), [`expr`](#expr)
 - **Exact functions**: [`sqrt`](#sqrt), [`exp`](#exp), [`ln`](#ln), [`log`](#log), [`sin`](#sin), [`cos`](#cos), [`tan`](#tan), [`arcsin`](#arcsin), [`arccos`](#arccos), [`arctan`](#arctan)
 - **Number theory**: [`gcd`](#gcd), [`lcm`](#lcm), [`extendedGcd`](#extendedgcd), [`isPrime`](#isprime), [`primes`](#primes), [`factorize`](#factorize), [`divisors`](#divisors), [`divisorCount`](#divisorcount), [`divisorSum`](#divisorsum), [`totient`](#totient), [`powMod`](#powmod), [`modInverse`](#modinverse), [`chineseRemainder`](#chineseremainder), [`fibonacci`](#fibonacci)
@@ -11,7 +11,7 @@ This page is written by `moisil --docs` from the texts of `help`, so do not chan
 - **Random numbers**: [`random`](#random), [`randomSeed`](#randomseed), [`shuffle`](#shuffle), [`geneticSearch`](#geneticsearch)
 - **Lists**: [`len`](#len), [`isEmpty`](#isempty), [`append`](#append), [`insert`](#insert), [`remove`](#remove), [`removeAt`](#removeat), [`removeAll`](#removeall), [`contains`](#contains), [`count`](#count), [`indexOf`](#indexof), [`lastIndexOf`](#lastindexof), [`reverse`](#reverse), [`rotate`](#rotate), [`fill`](#fill), [`unique`](#unique), [`range`](#range), [`concat`](#concat), [`equals`](#equals), [`compare`](#compare), [`mismatch`](#mismatch), [`copyOf`](#copyof), [`copyOfRange`](#copyofrange), [`toList`](#tolist)
 - **Sorting and searching**: [`sort`](#sort), [`sortBy`](#sortby), [`bubbleSort`](#bubblesort), [`insertionSort`](#insertionsort), [`selectionSort`](#selectionsort), [`mergeSort`](#mergesort), [`quickSort`](#quicksort), [`heapSort`](#heapsort), [`countingSort`](#countingsort), [`radixSort`](#radixsort), [`binarySearch`](#binarysearch), [`lowerBound`](#lowerbound), [`upperBound`](#upperbound), [`inversions`](#inversions)
-- **Texts**: [`substring`](#substring), [`split`](#split), [`join`](#join), [`replace`](#replace), [`trim`](#trim), [`repeat`](#repeat), [`startsWith`](#startswith), [`endsWith`](#endswith), [`toUpper`](#toupper), [`toLower`](#tolower), [`isLetter`](#isletter), [`isDigit`](#isdigit), [`isSpace`](#isspace), [`code`](#code), [`char`](#char), [`parseInt`](#parseint), [`parseDouble`](#parsedouble), [`isPalindrome`](#ispalindrome), [`isAnagram`](#isanagram), [`kmp`](#kmp), [`levenshtein`](#levenshtein), [`longestPalindrome`](#longestpalindrome), [`longestCommonSubsequence`](#longestcommonsubsequence), [`runLength`](#runlength), [`huffman`](#huffman), [`caesar`](#caesar), [`evaluate`](#evaluate), [`postfix`](#postfix)
+- **Texts**: [`substring`](#substring), [`split`](#split), [`join`](#join), [`replace`](#replace), [`trim`](#trim), [`repeat`](#repeat), [`padLeft`](#padleft), [`padRight`](#padright), [`startsWith`](#startswith), [`endsWith`](#endswith), [`toUpper`](#toupper), [`toLower`](#tolower), [`isLetter`](#isletter), [`isDigit`](#isdigit), [`isSpace`](#isspace), [`code`](#code), [`char`](#char), [`parseInt`](#parseint), [`parseDouble`](#parsedouble), [`isPalindrome`](#ispalindrome), [`isAnagram`](#isanagram), [`kmp`](#kmp), [`levenshtein`](#levenshtein), [`longestPalindrome`](#longestpalindrome), [`longestCommonSubsequence`](#longestcommonsubsequence), [`runLength`](#runlength), [`huffman`](#huffman), [`caesar`](#caesar), [`evaluate`](#evaluate), [`postfix`](#postfix)
 - **Stacks, queues, sets and maps**: [`stack`](#stack), [`push`](#push), [`pop`](#pop), [`queue`](#queue), [`priorityQueue`](#priorityqueue), [`enqueue`](#enqueue), [`dequeue`](#dequeue), [`peek`](#peek), [`set`](#set), [`add`](#add), [`map`](#map), [`containsKey`](#containskey), [`keys`](#keys), [`values`](#values)
 - **Bitsets**: [`bitset`](#bitset), [`cardinality`](#cardinality), [`nextSetBit`](#nextsetbit), [`nextClearBit`](#nextclearbit), [`flip`](#flip)
 - **Trees**: [`sumTree`](#sumtree), [`minTree`](#mintree), [`maxTree`](#maxtree), [`fenwickTree`](#fenwicktree), [`query`](#query), [`update`](#update), [`increase`](#increase), [`trie`](#trie), [`countPrefix`](#countprefix), [`wordsWithPrefix`](#wordswithprefix), [`lowestCommonAncestor`](#lowestcommonancestor), [`treeDiameter`](#treediameter)
@@ -19,6 +19,7 @@ This page is written by `moisil --docs` from the texts of `help`, so do not chan
 - **Shortest paths, trees of smallest cost and flows**: [`dijkstra`](#dijkstra), [`dial`](#dial), [`bellmanFord`](#bellmanford), [`floydWarshall`](#floydwarshall), [`shortestPath`](#shortestpath), [`kruskal`](#kruskal), [`prim`](#prim), [`maxFlow`](#maxflow), [`minCostMaxFlow`](#mincostmaxflow), [`maxMatching`](#maxmatching)
 - **Dynamic programming, choices and puzzles**: [`knapsack`](#knapsack), [`coinChange`](#coinchange), [`subsetSum`](#subsetsum), [`activitySelection`](#activityselection), [`longestIncreasingSubsequence`](#longestincreasingsubsequence), [`maxSubarray`](#maxsubarray), [`matrixChain`](#matrixchain), [`matrixChainOrder`](#matrixchainorder), [`trianglePath`](#trianglepath), [`pickFromEnds`](#pickfromends), [`countParenthesizations`](#countparenthesizations), [`choose`](#choose), [`queens`](#queens), [`knightTour`](#knighttour), [`hanoi`](#hanoi), [`lee`](#lee), [`exactCover`](#exactcover), [`josephus`](#josephus)
 - **Combinatorics**: [`factorial`](#factorial), [`permutations`](#permutations), [`distinctPermutations`](#distinctpermutations), [`arrangements`](#arrangements), [`countArrangements`](#countarrangements), [`combinations`](#combinations), [`combinationsWithRepetition`](#combinationswithrepetition), [`cartesianProduct`](#cartesianproduct), [`subsets`](#subsets), [`partitions`](#partitions), [`countPartitions`](#countpartitions), [`setPartitions`](#setpartitions), [`binomial`](#binomial), [`binomialMod`](#binomialmod), [`binomialTerms`](#binomialterms), [`multinomial`](#multinomial), [`derangements`](#derangements), [`eulerian`](#eulerian), [`catalan`](#catalan), [`parentheses`](#parentheses), [`bell`](#bell), [`stirling1`](#stirling1), [`stirling2`](#stirling2), [`countDivisible`](#countdivisible), [`grayCode`](#graycode), [`nextPermutation`](#nextpermutation), [`previousPermutation`](#previouspermutation), [`permutationRank`](#permutationrank), [`permutationAt`](#permutationat), [`permutationSign`](#permutationsign), [`cycles`](#cycles)
+- **Dates**: [`calendar`](#calendar), [`date`](#date), [`inCalendar`](#incalendar), [`today`](#today), [`getYear`](#getyear), [`getMonth`](#getmonth), [`getDay`](#getday), [`dayOfWeek`](#dayofweek), [`addDays`](#adddays), [`addMonths`](#addmonths), [`daysBetween`](#daysbetween), [`daysInMonth`](#daysinmonth), [`isLeapYear`](#isleapyear)
 - **Geometry**: [`point`](#point), [`getX`](#getx), [`getY`](#gety), [`distance`](#distance), [`squaredDistance`](#squareddistance), [`slope`](#slope), [`lineEquation`](#lineequation), [`lineIntersection`](#lineintersection), [`orientation`](#orientation), [`segmentsIntersect`](#segmentsintersect), [`segmentIntersection`](#segmentintersection), [`polygonArea`](#polygonarea), [`convexHull`](#convexhull), [`graham`](#graham), [`jarvis`](#jarvis)
 - **Algebra**: [`solve`](#solve), [`solveSystem`](#solvesystem), [`simplify`](#simplify), [`expand`](#expand), [`factor`](#factor), [`substitute`](#substitute), [`coefficients`](#coefficients), [`degree`](#degree), [`quotient`](#quotient), [`remainder`](#remainder), [`commonFactor`](#commonfactor), [`horner`](#horner), [`combineLog`](#combinelog), [`expandLog`](#expandlog), [`conditions`](#conditions)
 - **Matrices**: [`matrix`](#matrix), [`identity`](#identity), [`rows`](#rows), [`columns`](#columns), [`transpose`](#transpose), [`determinant`](#determinant), [`inverse`](#inverse), [`rank`](#rank), [`trace`](#trace), [`rowEchelon`](#rowechelon), [`solveMatrix`](#solvematrix), [`gauss`](#gauss), [`eigenvalues`](#eigenvalues), [`eigenvectors`](#eigenvectors), [`characteristicPolynomial`](#characteristicpolynomial), [`diagonalize`](#diagonalize)
@@ -119,6 +120,21 @@ print("fine");
 
 ```
 fine
+```
+
+### clearScreen
+
+`clearScreen(): void`
+
+Clears the terminal. It does nothing when the output goes to a file.
+
+```moi
+clearScreen();
+print("a clean screen");
+```
+
+```
+a clean screen
 ```
 
 ## Reading data
@@ -247,6 +263,27 @@ Grigore Moisil
 
 ```
 Grigore Moisil
+```
+
+### readKey
+
+`readKey(): string, without waiting for Enter`
+
+Waits for a key, without Enter. The keys that write nothing have names: enter, escape, backspace, up, down, left, right. In a file, each character that is not a space is a key.
+
+```moi
+string key = readKey();
+print(key);
+```
+
+With the data:
+
+```
+n
+```
+
+```
+n
 ```
 
 ### hasInput
@@ -1352,7 +1389,7 @@ Dan
 
 `bubbleSort(T[] v): void`
 
-Sorts a list by swapping neighbours that are in the wrong order.
+Sorts a list by swapping neighbors that are in the wrong order.
 
 ```moi
 int[] v = [3, 1, 2];
@@ -1616,6 +1653,38 @@ print(repeat("ab", 3));
 
 ```
 ababab
+```
+
+### padLeft
+
+`padLeft(value, int width): string`
+
+Puts spaces before a value, up to a width. It aligns columns to the right.
+
+```moi
+print(padLeft(7, 4));
+print(padLeft(123, 4));
+```
+
+```
+   7
+ 123
+```
+
+### padRight
+
+`padRight(value, int width): string`
+
+Puts spaces after a value, up to a width. It aligns columns to the left.
+
+```moi
+print(padRight("Ana", 6), 10);
+print(padRight("Dan", 6), 7);
+```
+
+```
+Ana    10
+Dan    7
 ```
 
 ### startsWith
@@ -3035,7 +3104,7 @@ print(longestIncreasingSubsequence([3, 1, 4, 1, 5, 9, 2, 6]));
 
 `maxSubarray(T[] v): T[]`
 
-The part of a list, with neighbouring elements, that has the largest sum.
+The part of a list, with neighboring elements, that has the largest sum.
 
 ```moi
 print(maxSubarray([-2, 1, -3, 4, -1, 2, 1, -5, 4]));
@@ -3656,6 +3725,206 @@ print(cycles([2, 3, 1, 5, 4]));
 
 ```
 [[1, 2, 3], [4, 5]]
+```
+
+## Dates
+
+### calendar
+
+`calendar(int year, int month): void, or calendar(): void, which starts with today`
+
+Opens a calendar in the terminal, at the current month or at a given one. The keys: n and p for the next and the previous month, g for a year, t for today, q to leave. The arrows also work.
+
+```moi
+calendar(1867, 6);
+```
+
+```
+==============================
+      June 1867
+==============================
+  Mo  Tu  We  Th  Fr  Sa  Su
+                       1   2
+   3   4   5   6   7   8   9
+  10  11  12  13  14  15  16
+  17  18  19  20  21  22  23
+  24  25  26  27  28  29  30
+
+------------------------------
+ [n] Next | [p] Prev | [g] Year
+ [t] Today| [q] Exit
+------------------------------
+```
+
+### date
+
+`date(int year, int month, int day, string calendar): date, where the calendar is optional`
+
+Creates a date from its year, month and day. Without the name of a calendar, it is Gregorian, for every year. The others are julian, hebrew, islamic, persian, coptic, french, juche and minguo.
+
+```moi
+print(date(1867, 6, 19), date(1859, 1, 24, "julian"));
+```
+
+```
+1867-06-19 1859-02-05
+```
+
+### inCalendar
+
+`inCalendar(date d, string calendar): string`
+
+Writes a date in another calendar: gregorian, julian, hebrew, islamic, persian, coptic, french, juche or minguo.
+
+```moi
+print(inCalendar(date(2026, 12, 27), "hebrew"));
+print(inCalendar(date(1794, 7, 27), "french"));
+```
+
+```
+17 Tevet 5787
+9 Thermidor 2
+```
+
+### today
+
+`today(): date`
+
+The date on the clock of the computer.
+
+```moi
+var d = today();
+print(daysBetween(d, addDays(d, 7)));
+```
+
+```
+7
+```
+
+### getYear
+
+`getYear(date d): int`
+
+The year of a date.
+
+```moi
+print(getYear(date(1867, 6, 19)));
+```
+
+```
+1867
+```
+
+### getMonth
+
+`getMonth(date d): int`
+
+The month of a date, from 1 to 12.
+
+```moi
+print(getMonth(date(1867, 6, 19)));
+```
+
+```
+6
+```
+
+### getDay
+
+`getDay(date d): int`
+
+The day of a date in its month.
+
+```moi
+print(getDay(date(1867, 6, 19)));
+```
+
+```
+19
+```
+
+### dayOfWeek
+
+`dayOfWeek(date d): int, from 1 for Monday to 7 for Sunday`
+
+The day of the week, from 1 for Monday to 7 for Sunday.
+
+```moi
+print(dayOfWeek(date(1867, 6, 19)));
+```
+
+```
+3
+```
+
+### addDays
+
+`addDays(date d, int days): date`
+
+The date after a number of days, or before it for a negative number.
+
+```moi
+print(addDays(date(2024, 2, 28), 2), addDays(date(2024, 1, 1), -1));
+```
+
+```
+2024-03-01 2023-12-31
+```
+
+### addMonths
+
+`addMonths(date d, int months): date`
+
+The date after a number of months, or before it for a negative number. If the new month is too short, the result is its last day.
+
+```moi
+print(addMonths(date(2024, 1, 31), 1), addMonths(date(2024, 1, 31), -2));
+```
+
+```
+2024-02-29 2023-11-30
+```
+
+### daysBetween
+
+`daysBetween(date from, date to): int`
+
+How many days there are from a date to another. It is negative if the second one is earlier.
+
+```moi
+print(daysBetween(date(2024, 1, 1), date(2025, 1, 1)));
+```
+
+```
+366
+```
+
+### daysInMonth
+
+`daysInMonth(int year, int month): int`
+
+How many days a month has.
+
+```moi
+print(daysInMonth(2024, 2), daysInMonth(2025, 2));
+```
+
+```
+29 28
+```
+
+### isLeapYear
+
+`isLeapYear(int year): bool`
+
+Tells if a year has 366 days.
+
+```moi
+print(isLeapYear(2024), isLeapYear(1900), isLeapYear(2000));
+```
+
+```
+true false true
 ```
 
 ## Geometry

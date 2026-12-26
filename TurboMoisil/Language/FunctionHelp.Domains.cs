@@ -7,11 +7,11 @@ public static partial class FunctionHelp
     [
         ("Printing, help and checks",
         [
-            "print", "help", "readDocs", "showSteps", "hideSteps", "assert"
+            "print", "help", "readDocs", "showSteps", "hideSteps", "assert", "clearScreen"
         ]),
         ("Reading data",
         [
-            "readInt", "readInts", "readRational", "readDouble", "readWord", "readLine", "hasInput"
+            "readInt", "readInts", "readRational", "readDouble", "readWord", "readLine", "readKey", "hasInput"
         ]),
         ("Numbers",
         [
@@ -47,9 +47,9 @@ public static partial class FunctionHelp
         ]),
         ("Texts",
         [
-            "substring", "split", "join", "replace", "trim", "repeat", "startsWith", "endsWith", "toUpper", "toLower", "isLetter", "isDigit",
-            "isSpace", "code", "char", "parseInt", "parseDouble", "isPalindrome", "isAnagram", "kmp", "levenshtein", "longestPalindrome",
-            "longestCommonSubsequence", "runLength", "huffman", "caesar", "evaluate", "postfix"
+            "substring", "split", "join", "replace", "trim", "repeat", "padLeft", "padRight", "startsWith", "endsWith", "toUpper", "toLower",
+            "isLetter", "isDigit", "isSpace", "code", "char", "parseInt", "parseDouble", "isPalindrome", "isAnagram", "kmp", "levenshtein",
+            "longestPalindrome", "longestCommonSubsequence", "runLength", "huffman", "caesar", "evaluate", "postfix"
         ]),
         ("Stacks, queues, sets and maps",
         [
@@ -88,6 +88,10 @@ public static partial class FunctionHelp
             "binomialMod", "binomialTerms", "multinomial", "derangements", "eulerian", "catalan", "parentheses", "bell", "stirling1",
             "stirling2", "countDivisible", "grayCode", "nextPermutation", "previousPermutation", "permutationRank", "permutationAt",
             "permutationSign", "cycles"
+        ]),
+        ("Dates",
+        [
+            "calendar", "date", "inCalendar", "today", "getYear", "getMonth", "getDay", "dayOfWeek", "addDays", "addMonths", "daysBetween", "daysInMonth", "isLeapYear"
         ]),
         ("Geometry",
         [

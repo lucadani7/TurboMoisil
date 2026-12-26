@@ -1,4 +1,5 @@
 using System.Numerics;
+using TurboMoisil.Algorithms;
 
 namespace TurboMoisil.Language;
 
@@ -187,6 +188,15 @@ public static class Messages
     // Errors found while running
     public const string NegativeExponent = "An int cannot be raised to a negative power, use a rational: div(1, 2) ** 3";
     public const string NegativeShift = "Bits cannot be shifted by a negative number";
+    public static string NoSuchMonth(BigInteger month, int last) => $"There is no month {month}: months go from 1 to {last}";
+    public static string NoSuchCalendar(string name, IReadOnlyList<string> names) =>
+        $"There is no calendar named {name}. The calendars are {string.Join(", ", names.SkipLast(1))} and {names[^1]}";
+    public static string OutsideCalendar(string name, Date first, Date? last) =>
+        last is null ? $"The {name} calendar starts on {first}" : $"The {name} calendar goes only from {first} to {last}";
+    public static string NoSuchDay(BigInteger year, BigInteger month, BigInteger day, int last) =>
+        $"There is no day {day} in month {month} of the year {year}: it has {last} days";
+    public const string UseAddDays = "Use addDays(d, n) or addMonths(d, n) to move a date";
+    public const string UseDaysBetween = "Use daysBetween(from, to) for the days between two dates";
     public const string NumberTooLarge = "The result is too large";
     public const string DoubleOverflow = "The result is too large for a double";
     public const string NotRealPower = "This power is not a real number, use complex(...)";

@@ -314,7 +314,7 @@ public sealed partial class TypeChecker
             TokenType.Plus => AddType(left, right, e),
             TokenType.StarStar => PowerType(left, right),
             TokenType.Less or TokenType.LessEqual or TokenType.Greater or TokenType.GreaterEqual =>
-                left.IsRealNumber && right.IsRealNumber || left == MoiType.String && right == MoiType.String ? MoiType.Bool : null,
+                left.IsRealNumber && right.IsRealNumber || left == right && left.IsOrdered ? MoiType.Bool : null,
             TokenType.Ampersand or TokenType.Pipe or TokenType.Caret
                 when left == MoiType.BitSet && right == MoiType.BitSet => left,
             TokenType.Ampersand or TokenType.Pipe or TokenType.Caret when IsSet(left) && IsSet(right) => MoiType.Common(left, right),
@@ -323,6 +323,10 @@ public sealed partial class TypeChecker
             // % & | ^ << >>
             _ => left == MoiType.Int && right == MoiType.Int ? MoiType.Int : null
         };
+        if (result is null && left == MoiType.Date && e.Operator.Type is (TokenType.Plus or TokenType.Minus))
+        {
+            throw Error(e, right == MoiType.Date ? Messages.UseDaysBetween : Messages.UseAddDays);
+        }
         if (result is null) throw Error(e, Messages.WrongOperands(e.Operator.Text, left, right));
         if (e.Operator.Type == TokenType.Percent) RequireNotZero(e.Right);
         return result;

@@ -1,0 +1,61 @@
+// How to make an interactive program: a calendar for the terminal, for any month of any year.
+// To use a calendar, you do not need all this: calendar() already opens one.
+// The same program in Haskell: https://github.com/lucadani7/CurryTime
+function main(): void {
+    var now = today();
+    var shown = now;
+    var key = "";
+    do {
+        show(shown, now);
+        key = readKey();
+        switch (key) {
+            case "n", "right" -> {
+                shown = addMonths(shown, 1);
+            }
+            case "p", "left" -> {
+                shown = addMonths(shown, -1);
+            }
+            case "g" -> {
+                // Anything else than a number changes nothing
+                var year = parseInt(trim(readLine("\nEnter year: ")));
+                shown = date(year ?? getYear(shown), getMonth(shown), 1);
+            }
+            case "t" -> {
+                shown = now;
+            }
+        }
+    } while (key != "q");
+    print("\nGoodbye!");
+}
+
+function show(date shown, date now): void {
+    var names = split("January February March April May June July August September October November December", " ");
+    var year = getYear(shown);
+    var month = getMonth(shown);
+
+    clearScreen();
+    print(repeat("=", 30));
+    print("     ", names[month - 1], year);
+    print(repeat("=", 30));
+    print("  Mo  Tu  We  Th  Fr  Sa  Su");
+
+    // The empty places before the first day
+    var line = repeat("    ", dayOfWeek(date(year, month, 1)) - 1);
+    for (number in range(1, daysInMonth(year, month) + 1)) {
+        var day = date(year, month, number);
+        line += padLeft(day == now ? concat("[", number, "]") : concat(number), 4);
+        if (dayOfWeek(day) == 7) {
+            print(line);
+            line = "";
+        }
+    }
+    if (line != "") {
+        print(line);
+    }
+
+    print();
+    print(repeat("-", 30));
+    print(" [n] Next | [p] Prev | [g] Year");
+    print(" [t] Today| [q] Exit");
+    print(repeat("-", 30));
+}

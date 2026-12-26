@@ -303,8 +303,8 @@ function main(): void {
 
 | Domain | Functions |
 |---|---|
-| [Printing, help and checks](docs/functions.md#printing-help-and-checks) | `print`, `help`, `readDocs`, `showSteps`, `hideSteps`, `assert` |
-| [Reading data](docs/functions.md#reading-data) | `readInt`, `readInts`, `readRational`, `readDouble`, `readWord`, `readLine`, `hasInput` |
+| [Printing, help and checks](docs/functions.md#printing-help-and-checks) | `print`, `help`, `readDocs`, `showSteps`, `hideSteps`, `assert`, `clearScreen` |
+| [Reading data](docs/functions.md#reading-data) | `readInt`, `readInts`, `readRational`, `readDouble`, `readWord`, `readLine`, `readKey`, `hasInput` |
 | [Numbers](docs/functions.md#numbers) | `div`, `intdiv`, `abs`, `floor`, `ceil`, `round`, `decimals`, `min`, `max`, `sum`, `product`, `int`, `rational`, `double`, `complex`, `expr` |
 | [Exact functions](docs/functions.md#exact-functions) | `sqrt`, `exp`, `ln`, `log`, `sin`, `cos`, `tan`, `arcsin`, `arccos`, `arctan` |
 | [Number theory](docs/functions.md#number-theory) | `gcd`, `lcm`, `extendedGcd`, `isPrime`, `primes`, `factorize`, `divisors`, `divisorCount`, `divisorSum`, `totient`, `powMod`, `modInverse`, `chineseRemainder`, `fibonacci` |
@@ -312,7 +312,7 @@ function main(): void {
 | [Random numbers](docs/functions.md#random-numbers) | `random`, `randomSeed`, `shuffle`, `geneticSearch` |
 | [Lists](docs/functions.md#lists) | `len`, `isEmpty`, `append`, `insert`, `remove`, `removeAt`, `removeAll`, `contains`, `count`, `indexOf`, `lastIndexOf`, `reverse`, `rotate`, `fill`, `unique`, `range`, `concat`, `equals`, `compare`, `mismatch`, `copyOf`, `copyOfRange`, `toList` |
 | [Sorting and searching](docs/functions.md#sorting-and-searching) | `sort`, `sortBy`, `bubbleSort`, `insertionSort`, `selectionSort`, `mergeSort`, `quickSort`, `heapSort`, `countingSort`, `radixSort`, `binarySearch`, `lowerBound`, `upperBound`, `inversions` |
-| [Texts](docs/functions.md#texts) | `substring`, `split`, `join`, `replace`, `trim`, `repeat`, `startsWith`, `endsWith`, `toUpper`, `toLower`, `isLetter`, `isDigit`, `isSpace`, `code`, `char`, `parseInt`, `parseDouble`, `isPalindrome`, `isAnagram`, `kmp`, `levenshtein`, `longestPalindrome`, `longestCommonSubsequence`, `runLength`, `huffman`, `caesar`, `evaluate`, `postfix` |
+| [Texts](docs/functions.md#texts) | `substring`, `split`, `join`, `replace`, `trim`, `repeat`, `padLeft`, `padRight`, `startsWith`, `endsWith`, `toUpper`, `toLower`, `isLetter`, `isDigit`, `isSpace`, `code`, `char`, `parseInt`, `parseDouble`, `isPalindrome`, `isAnagram`, `kmp`, `levenshtein`, `longestPalindrome`, `longestCommonSubsequence`, `runLength`, `huffman`, `caesar`, `evaluate`, `postfix` |
 | [Stacks, queues, sets and maps](docs/functions.md#stacks-queues-sets-and-maps) | `stack`, `push`, `pop`, `queue`, `priorityQueue`, `enqueue`, `dequeue`, `peek`, `set`, `add`, `map`, `containsKey`, `keys`, `values` |
 | [Bitsets](docs/functions.md#bitsets) | `bitset`, `cardinality`, `nextSetBit`, `nextClearBit`, `flip` |
 | [Trees](docs/functions.md#trees) | `sumTree`, `minTree`, `maxTree`, `fenwickTree`, `query`, `update`, `increase`, `trie`, `countPrefix`, `wordsWithPrefix`, `lowestCommonAncestor`, `treeDiameter` |
@@ -320,6 +320,7 @@ function main(): void {
 | [Shortest paths, trees of smallest cost and flows](docs/functions.md#shortest-paths-trees-of-smallest-cost-and-flows) | `dijkstra`, `dial`, `bellmanFord`, `floydWarshall`, `shortestPath`, `kruskal`, `prim`, `maxFlow`, `minCostMaxFlow`, `maxMatching` |
 | [Dynamic programming, choices and puzzles](docs/functions.md#dynamic-programming-choices-and-puzzles) | `knapsack`, `coinChange`, `subsetSum`, `activitySelection`, `longestIncreasingSubsequence`, `maxSubarray`, `matrixChain`, `matrixChainOrder`, `trianglePath`, `pickFromEnds`, `countParenthesizations`, `choose`, `queens`, `knightTour`, `hanoi`, `lee`, `exactCover`, `josephus` |
 | [Combinatorics](docs/functions.md#combinatorics) | `factorial`, `permutations`, `distinctPermutations`, `arrangements`, `countArrangements`, `combinations`, `combinationsWithRepetition`, `cartesianProduct`, `subsets`, `partitions`, `countPartitions`, `setPartitions`, `binomial`, `binomialMod`, `binomialTerms`, `multinomial`, `derangements`, `eulerian`, `catalan`, `parentheses`, `bell`, `stirling1`, `stirling2`, `countDivisible`, `grayCode`, `nextPermutation`, `previousPermutation`, `permutationRank`, `permutationAt`, `permutationSign`, `cycles` |
+| [Dates](docs/functions.md#dates) | `calendar`, `date`, `inCalendar`, `today`, `getYear`, `getMonth`, `getDay`, `dayOfWeek`, `addDays`, `addMonths`, `daysBetween`, `daysInMonth`, `isLeapYear` |
 | [Geometry](docs/functions.md#geometry) | `point`, `getX`, `getY`, `distance`, `squaredDistance`, `slope`, `lineEquation`, `lineIntersection`, `orientation`, `segmentsIntersect`, `segmentIntersection`, `polygonArea`, `convexHull`, `graham`, `jarvis` |
 | [Algebra](docs/functions.md#algebra) | `solve`, `solveSystem`, `simplify`, `expand`, `factor`, `substitute`, `coefficients`, `degree`, `quotient`, `remainder`, `commonFactor`, `horner`, `combineLog`, `expandLog`, `conditions` |
 | [Matrices](docs/functions.md#matrices) | `matrix`, `identity`, `rows`, `columns`, `transpose`, `determinant`, `inverse`, `rank`, `trace`, `rowEchelon`, `solveMatrix`, `gauss`, `eigenvalues`, `eigenvectors`, `characteristicPolynomial`, `diagonalize` |
@@ -341,6 +342,7 @@ These are all the functions. A click on a domain shows what each of them does, w
 | Division | the operator `/`, and `3 / 2` is `1` | no `/`: `div(7, 2)` is exactly `3.5`, and `intdiv(7, 2)` is `3` |
 | Data | arrays, lists, sets, maps, structures | lists, sets, maps, stacks, queues, graphs, trees, matrices, and also `open class` and `final class` |
 | Lists of `bool` | yes, like any other list: `[false, true]` | no `bool[]`: a `bitset` does its work, with one bit for each value |
+| Dates | not in the manual | `date`, for any year and in 9 calendars, and `calendar()`, which opens a calendar in the terminal |
 | Random algorithms | yes: `uniform` and others | yes: `random`, `shuffle`, and `randomSeed` to repeat the same numbers |
 | Nondeterministic algorithms | yes: `choose`, `success`, `failure`, and an exhaustive mode | yes: `choose`, `success`, `failure` inside `search` or `search all` |
 | Correctness | preconditions, postconditions, loop invariants, assertions, symbolic execution | only `assert` |

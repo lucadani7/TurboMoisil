@@ -20,6 +20,10 @@ public static partial class FunctionHelp
             print(add(s, 3), add(s, 1), s);
             """,
             "true false {1, 2, 3}"),
+        ["addDays"] = new(
+            "The date after a number of days, or before it for a negative number.",
+            "print(addDays(date(2024, 2, 28), 2), addDays(date(2024, 1, 1), -1));",
+            "2024-03-01 2023-12-31"),
         ["addEdge"] = new(
             "Adds an edge to a graph. Without a cost, the cost is 1.",
             """
@@ -29,6 +33,10 @@ public static partial class FunctionHelp
             print(g);
             """,
             "graph(3) {0-1: 1, 1-2: 5}"),
+        ["addMonths"] = new(
+            "The date after a number of months, or before it for a negative number. If the new month is too short, the result is its last day.",
+            "print(addMonths(date(2024, 1, 31), 1), addMonths(date(2024, 1, 31), -2));",
+            "2024-02-29 2023-11-30"),
         ["append"] = new(
             "Puts a value at the end of a list.",
             """
@@ -130,7 +138,7 @@ public static partial class FunctionHelp
             """,
             "{3} true false"),
         ["bubbleSort"] = new(
-            "Sorts a list by swapping neighbours that are in the wrong order.",
+            "Sorts a list by swapping neighbors that are in the wrong order.",
             """
             int[] v = [3, 1, 2];
             bubbleSort(v);
@@ -141,6 +149,25 @@ public static partial class FunctionHelp
             "Moves each letter of a text by some places in the alphabet. A negative shift decodes it.",
             "print(caesar(\"abc xyz\", 3), caesar(\"def abc\", -3));",
             "def abc abc xyz"),
+        ["calendar"] = new(
+            "Opens a calendar in the terminal, at the current month or at a given one. The keys: n and p for the next and the previous month, g for a year, t for today, q to leave. The arrows also work.",
+            "calendar(1867, 6);",
+            """
+            ==============================
+                  June 1867
+            ==============================
+              Mo  Tu  We  Th  Fr  Sa  Su
+                                   1   2
+               3   4   5   6   7   8   9
+              10  11  12  13  14  15  16
+              17  18  19  20  21  22  23
+              24  25  26  27  28  29  30
+
+            ------------------------------
+             [n] Next | [p] Prev | [g] Year
+             [t] Today| [q] Exit
+            ------------------------------
+            """),
         ["cardinality"] = new(
             "How many bits are set in a bitset.",
             """
@@ -189,6 +216,13 @@ public static partial class FunctionHelp
             }
             """,
             "7"),
+        ["clearScreen"] = new(
+            "Clears the terminal. It does nothing when the output goes to a file.",
+            """
+            clearScreen();
+            print("a clean screen");
+            """,
+            "a clean screen"),
         ["code"] = new(
             "The Unicode code of a character.",
             "print(code(\"A\"));",
@@ -354,6 +388,22 @@ public static partial class FunctionHelp
             "The cycles of a permutation.",
             "print(cycles([2, 3, 1, 5, 4]));",
             "[[1, 2, 3], [4, 5]]"),
+        ["date"] = new(
+            "Creates a date from its year, month and day. Without the name of a calendar, it is Gregorian, for every year. The others are julian, hebrew, islamic, persian, coptic, french, juche and minguo.",
+            "print(date(1867, 6, 19), date(1859, 1, 24, \"julian\"));",
+            "1867-06-19 1859-02-05"),
+        ["dayOfWeek"] = new(
+            "The day of the week, from 1 for Monday to 7 for Sunday.",
+            "print(dayOfWeek(date(1867, 6, 19)));",
+            "3"),
+        ["daysBetween"] = new(
+            "How many days there are from a date to another. It is negative if the second one is earlier.",
+            "print(daysBetween(date(2024, 1, 1), date(2025, 1, 1)));",
+            "366"),
+        ["daysInMonth"] = new(
+            "How many days a month has.",
+            "print(daysInMonth(2024, 2), daysInMonth(2025, 2));",
+            "29 28"),
         ["decimals"] = new(
             "Writes a number with a fixed number of decimals, as a text. It also keeps the zeros.",
             "print(decimals(div(26, 3), 2), decimals(5, 2));",
@@ -671,6 +721,14 @@ public static partial class FunctionHelp
             print(geneticSearch((x - 7) ** 2, [x], 0, 20));
             """,
             "[7]"),
+        ["getDay"] = new(
+            "The day of a date in its month.",
+            "print(getDay(date(1867, 6, 19)));",
+            "19"),
+        ["getMonth"] = new(
+            "The month of a date, from 1 to 12.",
+            "print(getMonth(date(1867, 6, 19)));",
+            "6"),
         ["getX"] = new(
             "The first coordinate of a point.",
             "print(getX(point(3, 4)));",
@@ -679,6 +737,10 @@ public static partial class FunctionHelp
             "The second coordinate of a point.",
             "print(getY(point(3, 4)));",
             "4"),
+        ["getYear"] = new(
+            "The year of a date.",
+            "print(getYear(date(1867, 6, 19)));",
+            "1867"),
         ["graham"] = new(
             "The convex hull of some points, by Graham's algorithm.",
             "print(graham([point(0, 0), point(2, 0), point(1, 2), point(1, 1)]));",
@@ -764,6 +826,16 @@ public static partial class FunctionHelp
             "The identity matrix, with 1 on its diagonal and 0 elsewhere.",
             "print(identity(2));",
             "[[1, 0], [0, 1]]"),
+        ["inCalendar"] = new(
+            "Writes a date in another calendar: gregorian, julian, hebrew, islamic, persian, coptic, french, juche or minguo.",
+            """
+            print(inCalendar(date(2026, 12, 27), "hebrew"));
+            print(inCalendar(date(1794, 7, 27), "french"));
+            """,
+            """
+            17 Tevet 5787
+            9 Thermidor 2
+            """),
         ["increase"] = new(
             "Adds an amount to an element of a segment tree or of a Fenwick tree.",
             """
@@ -867,6 +939,10 @@ public static partial class FunctionHelp
             "Tells if a text or a collection has nothing in it.",
             "print(isEmpty([]), isEmpty(\"a\"));",
             "true false"),
+        ["isLeapYear"] = new(
+            "Tells if a year has 366 days.",
+            "print(isLeapYear(2024), isLeapYear(1900), isLeapYear(2000));",
+            "true false true"),
         ["isLetter"] = new(
             "Tells if a character is a letter.",
             "print(isLetter(\"a\"), isLetter(\"7\"));",
@@ -1080,7 +1156,7 @@ public static partial class FunctionHelp
             """,
             "[[0, 1]]"),
         ["maxSubarray"] = new(
-            "The part of a list, with neighbouring elements, that has the largest sum.",
+            "The part of a list, with neighboring elements, that has the largest sum.",
             "print(maxSubarray([-2, 1, -3, 4, -1, 2, 1, -5, 4]));",
             "[4, -1, 2, 1]"),
         ["maxTree"] = new(
@@ -1158,6 +1234,26 @@ public static partial class FunctionHelp
             "Tells how the way from a to b and then to c turns: 1 to the left, -1 to the right, and 0 straight ahead.",
             "print(orientation(point(0, 0), point(1, 0), point(1, 1)));",
             "1"),
+        ["padLeft"] = new(
+            "Puts spaces before a value, up to a width. It aligns columns to the right.",
+            """
+            print(padLeft(7, 4));
+            print(padLeft(123, 4));
+            """,
+            """
+               7
+             123
+            """),
+        ["padRight"] = new(
+            "Puts spaces after a value, up to a width. It aligns columns to the left.",
+            """
+            print(padRight("Ana", 6), 10);
+            print(padRight("Dan", 6), 7);
+            """,
+            """
+            Ana    10
+            Dan    7
+            """),
         ["parentheses"] = new(
             "All the correct ways to write n pairs of parentheses.",
             "print(parentheses(2));",
@@ -1366,6 +1462,14 @@ public static partial class FunctionHelp
             """,
             "[4, 5, 6]",
             "4 5 6"),
+        ["readKey"] = new(
+            "Waits for a key, without Enter. The keys that write nothing have names: enter, escape, backspace, up, down, left, right. In a file, each character that is not a space is a key.",
+            """
+            string key = readKey();
+            print(key);
+            """,
+            "n",
+            "n"),
         ["readLine"] = new(
             "Reads a whole line of text from the data.",
             """
@@ -1693,6 +1797,13 @@ public static partial class FunctionHelp
             "Writes a number in another base. The digits that repeat forever are between parentheses.",
             "print(toBase(2026, 16), toBase(0.1, 2));",
             "7EA 0.0(0011)"),
+        ["today"] = new(
+            "The date on the clock of the computer.",
+            """
+            var d = today();
+            print(daysBetween(d, addDays(d, 7)));
+            """,
+            "7"),
         ["toList"] = new(
             "Puts the elements of a collection in a new list.",
             "print(toList(set([3, 1, 2])));",

@@ -60,6 +60,19 @@ public static class TextFunctions
         return text == "" ? "" : new StringBuilder().Insert(0, text, (int)times).ToString();
     }
 
+    /// <summary>Puts spaces before a text, up to a width. A longer text stays as it is.</summary>
+    public static string PadLeft(string text, BigInteger width) => text.PadLeft(Width(width));
+
+    /// <summary>Puts spaces after a text, up to a width. A longer text stays as it is.</summary>
+    public static string PadRight(string text, BigInteger width) => text.PadRight(Width(width));
+
+    private static int Width(BigInteger width)
+    {
+        if (width < 0) throw new RuntimeException(Messages.CannotBeNegative("The width"));
+        RequireLength(width);
+        return (int)width;
+    }
+
     public static bool IsLetter(string character) => Rune.TryGetRuneAt(OneCharacter("isLetter", character), 0, out var rune) && Rune.IsLetter(rune);
 
     /// <summary>Only the digits from 0 to 9, those that parseInt understands.</summary>
