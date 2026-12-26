@@ -30,6 +30,17 @@ public partial class DocumentationTests
         string.Join("\n", FunctionHelp.Domains.SelectMany(domain => domain.Functions).Order(StringComparer.Ordinal)));
 
     [Fact]
+    public void The_main_page_lists_every_function()
+    {
+        var page = Read(Path.Combine("..", "README.md"));
+        foreach (var (title, functions) in FunctionHelp.Domains)
+        {
+            Assert.Contains($"| [{title}](docs/functions.md#", page);
+            Assert.Contains($") | {string.Join(", ", functions.Select(name => $"`{name}`"))} |", page);
+        }
+    }
+
+    [Fact]
     public void The_programs_of_the_guide_print_what_it_says()
     {
         var programs = ProgramWithResult().Matches(Read("README.md"));

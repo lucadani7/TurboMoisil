@@ -294,29 +294,34 @@ function main(): void {
 
 ## What is built in
 
-| Domain | Some of the functions |
+| Domain | Functions |
 |---|---|
-| Numbers | `div`, `intdiv`, `abs`, `floor`, `ceil`, `round`, `sum`, `product`, `decimals`, `int`, `rational`, `double`, `complex` |
-| Reading data | `readInt`, `readInts`, `readRational`, `readDouble`, `readWord`, `readLine`, `hasInput` |
-| Lists | `append`, `insert`, `removeAt`, `removeAll`, `indexOf`, `count`, `concat`, `sum` |
-| Checks and help | `assert`, `help`, `readDocs` |
-| Random numbers | `random`, `shuffle`, `randomSeed`, `geneticSearch` |
-| Sorting and searching | `sort`, `sortBy`, `quickSort`, `mergeSort`, `heapSort`, `radixSort`, `binarySearch`, `lowerBound`, `min`, `max`, `unique`, `reverse`, `rotate`, `nextPermutation` |
-| Graphs | `bfs`, `dfs`, `dijkstra`, `bellmanFord`, `floydWarshall`, `dial`, `kruskal`, `topologicalSort`, `strongComponents`, `maxFlow`, `maxMatching`, `findCycle`, `treeDiameter` |
-| Trees and collections | `stack`, `queue`, `priorityQueue`, `set`, `map`, `trie`, `sumTree`, `fenwickTree`, `lowestCommonAncestor` |
-| Texts | `substring`, `split`, `join`, `replace`, `indexOf`, `parseInt`, `kmp`, `levenshtein`, `longestPalindrome`, `huffman`, `evaluate`, `postfix` |
-| Dynamic programming and backtracking | `knapsack`, `coinChange`, `longestIncreasingSubsequence`, `matrixChain`, `trianglePath`, `pickFromEnds`, `queens`, `knightTour`, `exactCover` |
-| Combinatorics | `factorial`, `permutations`, `arrangements`, `combinations`, `cartesianProduct`, `subsets`, `partitions`, `setPartitions`, `binomial`, `binomialTerms`, `multinomial`, `derangements`, `stirling1`, `stirling2`, `bell`, `catalan`, `cycles`, `inversions`, `grayCode`, `josephus`, `countDivisible` |
-| Number theory | `gcd`, `primes`, `factorize`, `divisors`, `divisorCount`, `divisorSum`, `powMod`, `modInverse`, `chineseRemainder` |
-| Numeral systems | `toBase`, `fromBase`, `fractionFromBase`, `convertBase` |
-| Geometry | `convexHull`, `segmentIntersection`, `polygonArea`, `orientation` |
-| Algebra | `solve`, `solveSystem`, `factor`, `expand`, `simplify`, `horner` |
-| Matrices | `determinant`, `inverse`, `rank`, `eigenvalues`, `diagonalize`, `solveMatrix` |
-| Calculus | `limit`, `diff`, `integral`, `taylor`, `laurent`, `residue` |
-| Transforms and differential equations | `laplace`, `fourierSeries`, `fft`, `zTransform`, `solveOde`, `solveRecurrence` |
-| Special functions | `gamma`, `legendre`, `besselJ`, `besselY` |
+| [Printing, help and checks](docs/functions.md#printing-help-and-checks) | `print`, `help`, `readDocs`, `showSteps`, `hideSteps`, `assert` |
+| [Reading data](docs/functions.md#reading-data) | `readInt`, `readInts`, `readRational`, `readDouble`, `readWord`, `readLine`, `hasInput` |
+| [Numbers](docs/functions.md#numbers) | `div`, `intdiv`, `abs`, `floor`, `ceil`, `round`, `decimals`, `min`, `max`, `sum`, `product`, `int`, `rational`, `double`, `complex`, `expr` |
+| [Exact functions](docs/functions.md#exact-functions) | `sqrt`, `exp`, `ln`, `log`, `sin`, `cos`, `tan`, `arcsin`, `arccos`, `arctan` |
+| [Number theory](docs/functions.md#number-theory) | `gcd`, `lcm`, `extendedGcd`, `isPrime`, `primes`, `factorize`, `divisors`, `divisorCount`, `divisorSum`, `totient`, `powMod`, `modInverse`, `chineseRemainder`, `fibonacci` |
+| [Numeral systems](docs/functions.md#numeral-systems) | `toBase`, `fromBase`, `fractionFromBase`, `convertBase` |
+| [Random numbers](docs/functions.md#random-numbers) | `random`, `randomSeed`, `shuffle`, `geneticSearch` |
+| [Lists](docs/functions.md#lists) | `len`, `isEmpty`, `append`, `insert`, `remove`, `removeAt`, `removeAll`, `contains`, `count`, `indexOf`, `lastIndexOf`, `reverse`, `rotate`, `fill`, `unique`, `range`, `concat`, `equals`, `compare`, `mismatch`, `copyOf`, `copyOfRange`, `toList` |
+| [Sorting and searching](docs/functions.md#sorting-and-searching) | `sort`, `sortBy`, `bubbleSort`, `insertionSort`, `selectionSort`, `mergeSort`, `quickSort`, `heapSort`, `countingSort`, `radixSort`, `binarySearch`, `lowerBound`, `upperBound`, `inversions` |
+| [Texts](docs/functions.md#texts) | `substring`, `split`, `join`, `replace`, `trim`, `repeat`, `startsWith`, `endsWith`, `toUpper`, `toLower`, `isLetter`, `isDigit`, `isSpace`, `code`, `char`, `parseInt`, `parseDouble`, `isPalindrome`, `isAnagram`, `kmp`, `levenshtein`, `longestPalindrome`, `longestCommonSubsequence`, `runLength`, `huffman`, `caesar`, `evaluate`, `postfix` |
+| [Stacks, queues, sets and maps](docs/functions.md#stacks-queues-sets-and-maps) | `stack`, `push`, `pop`, `queue`, `priorityQueue`, `enqueue`, `dequeue`, `peek`, `set`, `add`, `map`, `containsKey`, `keys`, `values` |
+| [Bitsets](docs/functions.md#bitsets) | `bitset`, `cardinality`, `nextSetBit`, `nextClearBit`, `flip` |
+| [Trees](docs/functions.md#trees) | `sumTree`, `minTree`, `maxTree`, `fenwickTree`, `query`, `update`, `increase`, `trie`, `countPrefix`, `wordsWithPrefix`, `lowestCommonAncestor`, `treeDiameter` |
+| [Graphs](docs/functions.md#graphs) | `graph`, `digraph`, `addEdge`, `totalCost`, `degrees`, `bfs`, `dfs`, `components`, `isAcyclic`, `findCycle`, `topologicalSort`, `strongComponents`, `criticalNodes`, `criticalEdges`, `isBipartite`, `bipartition`, `eulerianPath`, `eulerianCycle`, `hamiltonianPath`, `hamiltonianCycle` |
+| [Shortest paths, trees of smallest cost and flows](docs/functions.md#shortest-paths-trees-of-smallest-cost-and-flows) | `dijkstra`, `dial`, `bellmanFord`, `floydWarshall`, `shortestPath`, `kruskal`, `prim`, `maxFlow`, `minCostMaxFlow`, `maxMatching` |
+| [Dynamic programming, choices and puzzles](docs/functions.md#dynamic-programming-choices-and-puzzles) | `knapsack`, `coinChange`, `subsetSum`, `activitySelection`, `longestIncreasingSubsequence`, `maxSubarray`, `matrixChain`, `matrixChainOrder`, `trianglePath`, `pickFromEnds`, `countParenthesizations`, `choose`, `queens`, `knightTour`, `hanoi`, `lee`, `exactCover`, `josephus` |
+| [Combinatorics](docs/functions.md#combinatorics) | `factorial`, `permutations`, `distinctPermutations`, `arrangements`, `countArrangements`, `combinations`, `combinationsWithRepetition`, `cartesianProduct`, `subsets`, `partitions`, `countPartitions`, `setPartitions`, `binomial`, `binomialMod`, `binomialTerms`, `multinomial`, `derangements`, `eulerian`, `catalan`, `parentheses`, `bell`, `stirling1`, `stirling2`, `countDivisible`, `grayCode`, `nextPermutation`, `previousPermutation`, `permutationRank`, `permutationAt`, `permutationSign`, `cycles` |
+| [Geometry](docs/functions.md#geometry) | `point`, `getX`, `getY`, `distance`, `squaredDistance`, `slope`, `lineEquation`, `lineIntersection`, `orientation`, `segmentsIntersect`, `segmentIntersection`, `polygonArea`, `convexHull`, `graham`, `jarvis` |
+| [Algebra](docs/functions.md#algebra) | `solve`, `solveSystem`, `simplify`, `expand`, `factor`, `substitute`, `coefficients`, `degree`, `quotient`, `remainder`, `commonFactor`, `horner`, `combineLog`, `expandLog`, `conditions` |
+| [Matrices](docs/functions.md#matrices) | `matrix`, `identity`, `rows`, `columns`, `transpose`, `determinant`, `inverse`, `rank`, `trace`, `rowEchelon`, `solveMatrix`, `gauss`, `eigenvalues`, `eigenvectors`, `characteristicPolynomial`, `diagonalize` |
+| [Limits, derivatives and integrals](docs/functions.md#limits-derivatives-and-integrals) | `limit`, `limitLeft`, `limitRight`, `diff`, `integral`, `taylor`, `laurent`, `residue` |
+| [Transforms](docs/functions.md#transforms) | `laplace`, `inverseLaplace`, `fourierSeries`, `fourierCoefficients`, `fft`, `inverseFft`, `zTransform`, `inverseZTransform` |
+| [Differential equations and recurrences](docs/functions.md#differential-equations-and-recurrences) | `solveOde`, `solveRecurrence` |
+| [Special functions](docs/functions.md#special-functions) | `gamma`, `legendre`, `besselJ`, `besselY` |
 
-The [documentation](docs/README.md) explains the whole language, and [all the functions](docs/functions.md) with an example for each. There are longer programs in [TurboMoisil/Examples](TurboMoisil/Examples).
+These are all the functions. A click on a domain shows what each of them does, with an example. The [documentation](docs/README.md) also explains the whole language. There are longer programs in [TurboMoisil/Examples](TurboMoisil/Examples).
 
 ## Turbo Moisil and Alk
 
