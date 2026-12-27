@@ -1,6 +1,5 @@
 // How to make an interactive program: a calendar for the terminal, for any month of any year.
 // To use a calendar, you do not need all this: calendar() already opens one.
-// The same program in Haskell: https://github.com/lucadani7/CurryTime
 function main(): void {
     var now = today();
     var shown = now;

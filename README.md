@@ -245,6 +245,45 @@ function main(): void {
 - Wrong data stops the program, with the line and the column where it is. A number is never guessed.
 - A program cannot open files by itself. Only you choose the file, in the command.
 
+## Dates and calendars
+
+```moi
+function main(): void {
+    var union = date(1859, 1, 24, "julian");
+    print(union, inCalendar(union, "julian"));
+    print(daysBetween(union, date(1918, 12, 1)), "days");
+    print(inCalendar(date(2026, 12, 27), "hebrew"));
+}
+```
+
+```
+1859-02-05 24 January 1859
+21848 days
+17 Tevet 5787
+```
+
+**Why does a language for algorithms have calendars?**
+
+- **They are algorithms too.** Leap years, the day of the week and the days between two dates are classic exercises, and easy to get wrong.
+- **History did not start in 1970.** Many programs count time in seconds from 1 January 1970, which is not made for old dates. Here a date is a year, a month and a day, for any year, with the same exactness as the other results.
+- **The same day has many names.** Old documents, holidays and other cultures use other calendars. Romania itself changed from the Julian to the Gregorian calendar only in 1919, so a date from an older document can be 12 or 13 days away from ours.
+
+A date is Gregorian if nothing else is written. The other calendars are written by name, between quotes:
+
+| Calendar | Where it is used | Years |
+|---|---|---|
+| `gregorian` | almost everywhere today | any |
+| `julian` | old documents, and the feasts of some Orthodox churches | any |
+| `hebrew` | the Jewish holidays | from its year 1 |
+| `islamic` | the Muslim holidays; it is calculated, so the observed one can differ by a day | from 622 |
+| `persian` | Iran, where the year starts with the spring | from 622 |
+| `coptic` | the Coptic Church of Egypt | from 284 |
+| `french` | the French Revolution, with months like Thermidor | only 1792 to 1805 |
+| `juche` | North Korea, where the year 1 is 1912 | only 1912 to 2024 |
+| `minguo` | Taiwan, where the year 1 is also 1912 | from 1912 |
+
+`calendar();` opens a calendar in the terminal, and `calendar(1867, 6);` starts with June 1867. The keys `n` and `p`, or the arrows, move through the months, `g` goes to a year, `t` to today, and `q` leaves. The [documentation](docs/README.md#dates) has more about dates.
+
 ## Exact mathematics
 
 ```moi
