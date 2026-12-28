@@ -266,6 +266,8 @@ function main(): void {
 
 Positions start from 0. A list described by a rule, like the last one, is a new list, and its part with `if` is optional.
 
+All the elements of a list have the same type, so `[3, "10", 2]` is an error, found before the program starts: `A list cannot contain both int and string`. Different kinds of numbers can stay together, because they have a common type: `[1, 2.5]` is a `double[]`. To keep a name and a mark together, use an [`open class`](#classes).
+
 ## Texts
 
 ```moi
