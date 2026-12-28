@@ -211,7 +211,8 @@ weekend
 ```
 
 - In a `switch`, a case with **one statement needs no braces**. With more statements, they are mandatory: `case 1 -> { ... }`. Everywhere else, as in `if` and `for`, the braces are always written.
-- Only the case that fits is run, so there is no `break` after it, as in C++ or Java with `case 1:`. Inside a loop, a `break` in a `switch` leaves the loop.
+- **No `break` is needed.** In C++, and in Java with `case 1:`, a case without `break` also runs the next one. Here, only the case that fits is run.
+- Inside a loop, a `break` in a `switch` leaves the loop. In C++, it would leave only the `switch`.
 
 ## Loops
 
