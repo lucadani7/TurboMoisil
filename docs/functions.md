@@ -321,7 +321,7 @@ With the data:
 
 `div(a, b): rational, or the wider type of a and b`
 
-Divides two numbers exactly. For the integer quotient there is intdiv.
+Divides two numbers exactly. It is a function, and not an operator as in Pascal, where 7 div 2 is 3: for the integer quotient there is intdiv.
 
 ```moi
 print(div(7, 2), div(1, 3));
@@ -335,7 +335,7 @@ print(div(7, 2), div(1, 3));
 
 `intdiv(int a, int b): int`
 
-The integer quotient of two integers. For the exact quotient there is div.
+The integer quotient of two integers, like the operator div in Pascal, but written as a function. For the exact quotient there is div.
 
 ```moi
 print(intdiv(7, 2));

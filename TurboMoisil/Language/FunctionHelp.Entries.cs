@@ -506,7 +506,7 @@ public static partial class FunctionHelp
             "print(distinctPermutations([1, 1, 2]));",
             "[[1, 1, 2], [1, 2, 1], [2, 1, 1]]"),
         ["div"] = new(
-            "Divides two numbers exactly. For the integer quotient there is intdiv.",
+            "Divides two numbers exactly. It is a function, and not an operator as in Pascal, where 7 div 2 is 3: for the integer quotient there is intdiv.",
             "print(div(7, 2), div(1, 3));",
             "3.5 1/3"),
         ["divisorCount"] = new(
@@ -884,7 +884,7 @@ public static partial class FunctionHelp
             "print(int(2.7), int(-2.7));",
             "2 -2"),
         ["intdiv"] = new(
-            "The integer quotient of two integers. For the exact quotient there is div.",
+            "The integer quotient of two integers, like the operator div in Pascal, but written as a function. For the exact quotient there is div.",
             "print(intdiv(7, 2));",
             "3"),
         ["integral"] = new(

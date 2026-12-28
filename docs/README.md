@@ -161,10 +161,22 @@ From those that bind the tightest to the loosest:
 | `a ?? b` | `b` if `a` is null |
 | `c ? a : b` | `a` if `c` is true, and `b` otherwise |
 
-- There is no `/`, because it means different things in different languages. Use `div` for the exact quotient and `intdiv` for the integer one.
+- There is no `/`, because it means different things in different languages. Use the **functions** `div(a, b)` for the exact quotient and `intdiv(a, b)` for the integer one. [They are not operators, as in Pascal](#div-and-intdiv-are-functions).
 - There are no `++` and `--`: write `i += 1` and `i -= 1`.
 - `%` keeps the sign of the first number, as in Java and C#: `-7 % 3` is `-1`. For the remainder from mathematics, which is never negative, use `mod(-7, 3)`, which is `2`.
 - `-` between two sets gives the elements that are only in the first one.
+
+### div and intdiv are functions
+
+They are written before the parentheses, with both numbers inside: `div(7, 2)`, and not `7 div 2`. Be careful if you know Pascal, because there `div` is an operator, and it means something else:
+
+| | Pascal | Turbo Moisil |
+|---|---|---|
+| Integer quotient | the operator `div`: `7 div 2` is `3` | the function `intdiv`: `intdiv(7, 2)` is `3` |
+| Exact quotient | the operator `/`: `7 / 2` is `3.5` | the function `div`: `div(7, 2)` is `3.5` |
+| Remainder | the operator `mod`: `7 mod 2` is `1` | the operator `%`: `7 % 2` is `1`, or the function `mod`: `mod(7, 2)` is `1` |
+
+`7 div 2` is an error here, and the message tells what to write instead.
 
 ## Conditions
 

@@ -70,6 +70,7 @@ public class ParserTests
     [InlineData("x = [7 // 2, 1];\n", Messages.CommentInsteadOfDivision)]
     [InlineData("x = 1 // the value\n", "Missing ';' at the end of this line")]
     [InlineData("x = 1\n // y = 2;\n", "Missing ';' at the end of this line")]
+    [InlineData("print(7 intdiv 2);", "intdiv is a function, not an operator: write intdiv(a, b)")]
     [InlineData("print(f(1)\n print(2);", "Missing ')' at the end of this line")]
     [InlineData("if (x > 1)\n print(2);", "Missing '{' at the end of this line")]
     [InlineData("var c;", "var needs a value: write var c = ..., or use a type, for example int c;")]

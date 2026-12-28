@@ -129,6 +129,7 @@ found at 1
 - Braces and semicolons are mandatory.
 - Write the type, or `var` when there is a value to tell it. Types are checked before the program starts.
 - There is no `/`. In many languages `7 / 2` is `3`, although a beginner expects `3.5`. Here you say which one you want: `div(7, 2)` is `3.5`, and `intdiv(7, 2)` is `3`.
+- **`div()` and `intdiv()` are functions, not operators.** In Pascal, `div` is an operator, and `7 div 2` is `3`. Here `7 div 2` is an error, and what Pascal calls `div` is `intdiv(7, 2)`.
 - A text and a number cannot be added. `"5" + 1` is `51` in Java and C#, and `6` in PHP. Here it is an error: `concat("5", 1)` joins them, and `parseInt("5")` gives the number. [Why?](docs/README.md#why-is-5--1-an-error)
 - A quotient is shown with decimals when they are exact, like `3.5`, and as a fraction when they never end, like `26/3`. `round(x, 2)` rounds it to the number `8.67`, and `decimals(x, 2)` gives a text for printing, which also keeps the zeros of `5.00`.
 - `**` is the power and `^` is XOR.

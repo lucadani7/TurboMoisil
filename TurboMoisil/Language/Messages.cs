@@ -89,7 +89,8 @@ public static class Messages
     /// <summary>Help for operators written as words, or null if the word is not one of them.</summary>
     public static string? HintForWord(string word) => word switch
     {
-        "div" => "div is a function: write div(a, b) for a fraction or intdiv(a, b) for an integer quotient",
+        "div" => "div is a function, not an operator: write intdiv(a, b) for the integer quotient, like div in Pascal, or div(a, b) for the exact one",
+        "intdiv" => "intdiv is a function, not an operator: write intdiv(a, b)",
         "mod" => "Write mod(a, b), whose result is never negative, or use %",
         "and" => "Use && instead of and",
         "or" => "Use || instead of or",
