@@ -22,7 +22,12 @@ done
 if [ -z "$code" ]; then
     echo "VS Code was not found. If you use the extension, uninstall it from the Extensions view"
 elif "$code" --list-extensions < /dev/null | grep -qix "$extension"; then
-    "$code" --uninstall-extension "$extension" < /dev/null
+    # Without the warnings that VS Code prints about its own code
+    if "$code" --uninstall-extension "$extension" < /dev/null > /dev/null 2>&1; then
+        echo "Removed the extension for VS Code"
+    else
+        echo "The extension for VS Code was not removed. Uninstall Turbo Moisil from the Extensions view"
+    fi
 fi
 
 # The line that get.sh added to PATH, unless other programs use the same folder by now
