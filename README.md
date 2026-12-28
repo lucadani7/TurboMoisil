@@ -363,6 +363,10 @@ function main(): void {
 3 * x ** 2 * cos(3 * x) + 2 * x * sin(3 * x)
 ```
 
+- Write `showSteps();` inside a function, usually in `main`, **before** the algorithm that you want to follow.
+- Write `hideSteps();` **after** it, if the next algorithms should be silent. Without it, the steps are shown until the end of the program.
+- Only the built-in algorithms show their steps, not your own functions.
+
 ## What is built in
 
 | Domain | Functions |

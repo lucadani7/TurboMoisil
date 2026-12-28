@@ -76,7 +76,7 @@ The documentation opens in the browser
 
 `showSteps(): void`
 
-After it, algorithms print the steps they make.
+After it, the built-in algorithms print the steps they make, until hideSteps() or the end of the program. Write it before the algorithm, usually in main.
 
 ```moi
 showSteps();
@@ -94,16 +94,21 @@ print(gcd(48, 18));
 
 `hideSteps(): void`
 
-After it, algorithms no longer print their steps.
+After it, the built-in algorithms no longer print their steps. Write it after the last algorithm that you want to follow.
 
 ```moi
 showSteps();
-hideSteps();
 print(gcd(48, 18));
+hideSteps();
+print(gcd(10, 4));
 ```
 
 ```
+  gcd: 48 % 18 = 12
+  gcd: 18 % 12 = 6
+  gcd: 12 % 6 = 0
 6
+2
 ```
 
 ### assert

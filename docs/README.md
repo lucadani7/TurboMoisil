@@ -774,7 +774,7 @@ Result:
 
 - `help(gcd)` tells what a function does. It always needs the name of a function, without quotes.
 - `readDocs()` opens this documentation in the browser. It takes no arguments and needs an Internet connection.
-- `showSteps()` makes the algorithms print what they do, and `hideSteps()` stops it.
+- `showSteps()` makes the built-in algorithms print what they do, and `hideSteps()` stops it. [Where to write them](#where-to-write-showsteps-and-hidesteps).
 - Types, names and missing values are checked before the program starts, and all the mistakes are shown together. After a mistake in the syntax, like a missing `;`, the rest cannot be understood, so only that one is shown.
 - An error has the line and the column where it is, and shows that line. If it appears while the program runs, it also tells how the program got there:
 
@@ -788,3 +788,34 @@ Line 2, column 14: Index 5 does not exist: there are 2 elements, numbered from 0
 - In VS Code, there are also warnings, which do not stop the program: `count is never used`, and `The program never gets here`, for example after `return`.
 - `Unknown function quikSort. Did you mean quickSort?` is how a wrong name is explained.
 - Names that you know from other languages are explained too: `Unknown function strpos. In Turbo Moisil, use indexOf`.
+
+### Where to write showSteps and hideSteps
+
+`showSteps();` comes **before** the algorithm that you want to follow, and `hideSteps();` **after** it:
+
+```moi
+function main(): void {
+    print(gcd(10, 4));
+
+    showSteps();
+    print(gcd(48, 18));
+    hideSteps();
+
+    print(gcd(9, 6));
+}
+```
+
+```
+2
+  gcd: 48 % 18 = 12
+  gcd: 18 % 12 = 6
+  gcd: 12 % 6 = 0
+6
+3
+```
+
+- They are statements, so they are written inside a function, usually in `main`. Outside functions they are an error. Unlike `help` and `readDocs`, they can also be in a function of a class.
+- They work from that moment on, in the whole program, also in the functions called later, and not only in the block where they are written.
+- `hideSteps()` is optional: without it, the steps are shown until the end of the program.
+- After the algorithm, `showSteps()` is too late: what has already run is not shown.
+- Only the built-in algorithms show their steps. For a function of yours, use `print`.

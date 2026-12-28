@@ -812,13 +812,20 @@ public static partial class FunctionHelp
             "help(gcd);",
             "What gcd does, with its parameters and an example, as on this page"),
         ["hideSteps"] = new(
-            "After it, algorithms no longer print their steps.",
+            "After it, the built-in algorithms no longer print their steps. Write it after the last algorithm that you want to follow.",
             """
             showSteps();
-            hideSteps();
             print(gcd(48, 18));
+            hideSteps();
+            print(gcd(10, 4));
             """,
-            "6"),
+            """
+              gcd: 48 % 18 = 12
+              gcd: 18 % 12 = 6
+              gcd: 12 % 6 = 0
+            6
+            2
+            """),
         ["horner"] = new(
             "Divides a polynomial by x - value, by Horner's scheme. The last number is the remainder, which is also the value of the polynomial.",
             """
@@ -1625,7 +1632,7 @@ public static partial class FunctionHelp
             """,
             "[0, 2, 1]"),
         ["showSteps"] = new(
-            "After it, algorithms print the steps they make.",
+            "After it, the built-in algorithms print the steps they make, until hideSteps() or the end of the program. Write it before the algorithm, usually in main.",
             """
             showSteps();
             print(gcd(48, 18));
