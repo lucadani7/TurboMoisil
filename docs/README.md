@@ -76,7 +76,7 @@ function main(): void {
 2 1
 ```
 
-`var` takes the type from the value. Without a value, the type must be written. A variable cannot be used before it has a value, and two variables that are visible in the same place cannot have the same name.
+`var` takes the type from the value. Without a value, or with [`null`](#null), the type must be written. A variable cannot be used before it has a value, and two variables that are visible in the same place cannot have the same name.
 
 | Type | What it keeps |
 |---|---|
@@ -393,6 +393,18 @@ null -1
 ```
 
 A type with `?` can also be `null`, which means that there is no value. Such a value can be used only after a check with `!= null`, or with `??`.
+
+A type without `?` is never `null`, not even `string`. And `null` alone does not say what type a variable has, so `var` needs help:
+
+| Code | Allowed? |
+|---|---|
+| `int? x = null;` | yes |
+| `var x = null;` | no: the type is not clear, so it must be written |
+| `int x = null;` | no: an `int` cannot be `null` |
+| `var x = 5;` and then `x = null;` | no: `x` is an `int`, not an `int?` |
+| `var x = parseInt("7");` and then `x = null;` | yes: `parseInt` gives an `int?` |
+| `var v = [1, null, 3];` | yes: the type is `int?[]` |
+| `var v = [];` | no, for the same reason: write `int[] v = [];` |
 
 ## Classes
 
