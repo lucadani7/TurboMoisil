@@ -266,6 +266,15 @@ function main(): void {
 
 Positions start from 0. A list described by a rule, like the last one, is a new list, and its part with `if` is optional.
 
+There are two ways to put a value in a list:
+
+| Function | Where the value goes | For `v = [5, 2, 8]` |
+|---|---|---|
+| `append(v, 9)` | always at the end | `[5, 2, 8, 9]` |
+| `insert(v, 1, 9)` | at the position you write, here 1 | `[5, 9, 2, 8]` |
+
+`insert` moves the elements from that position to the right, so on a long list it is slower than `append`. The position is between 0 and `len(v)`, and `insert(v, len(v), 9)` does the same as `append(v, 9)`.
+
 All the elements of a list have the same type, so `[3, "10", 2]` is an error, found before the program starts: `A list cannot contain both int and string`. Different kinds of numbers can stay together, because they have a common type: `[1, 2.5]` is a `double[]`. To keep a name and a mark together, use an [`open class`](#classes).
 
 ## Texts
