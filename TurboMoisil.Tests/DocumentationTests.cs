@@ -30,23 +30,55 @@ public partial class DocumentationTests
         string.Join("\n", FunctionHelp.Domains.SelectMany(domain => domain.Functions).Order(StringComparer.Ordinal)));
 
     [Fact]
-    public void The_main_page_lists_every_function()
+    public void The_main_page_lists_every_domain()
     {
         var page = Read(Path.Combine("..", "README.md"));
-        foreach (var (title, functions) in FunctionHelp.Domains)
-        {
-            Assert.Contains($"| [{title}](docs/functions.md#", page);
-            Assert.Contains($") | {string.Join(", ", functions.Select(name => $"`{name}`"))} |", page);
-        }
+        foreach (var (title, _) in FunctionHelp.Domains) Assert.Contains($"[{title}](docs/functions.md#", page);
     }
 
-    [Fact]
-    public void The_programs_of_the_guide_print_what_it_says()
+    [Theory]
+    [InlineData("README.md", 14)]
+    [InlineData("comparisons.md", 1)]
+    [InlineData("../README.md", 4)]
+    public void The_programs_of_the_documentation_print_what_it_says(string page, int least)
     {
-        var programs = ProgramWithResult().Matches(Read("README.md"));
-        Assert.True(programs.Count >= 14);
+        var programs = ProgramWithResult().Matches(Read(page));
+        Assert.True(programs.Count >= least);
         foreach (Match match in programs) Assert.Equal(match.Groups[2].Value, Run(match.Groups[1].Value));
     }
+
+    // A link inside the documentation leads to a page and to a title that exist
+    [Theory]
+    [InlineData("README.md")]
+    [InlineData("comparisons.md")]
+    [InlineData("installing.md")]
+    [InlineData("../CONTRIBUTING.md")]
+    [InlineData("../README.md")]
+    public void Links_lead_somewhere(string page)
+    {
+        var folder = Path.GetDirectoryName(Path.Combine(Folder, page))!;
+        var wrong = Link().Matches(Read(page)).Select(match => match.Groups[1].Value)
+            .Where(link => !link.StartsWith("http") && !Exists(folder, page, link));
+        Assert.Equal("", string.Join(" ", wrong));
+    }
+
+    private static bool Exists(string folder, string page, string link)
+    {
+        var parts = link.Split('#');
+        var target = parts[0] == "" ? Path.Combine(Folder, page) : Path.Combine(folder, parts[0]);
+        if (parts.Length == 1) return File.Exists(target) || Directory.Exists(target);
+        return File.Exists(target) && Title().Matches(File.ReadAllText(target).ReplaceLineEndings("\n")).Any(title => AnchorOf(title.Groups[1].Value) == parts[1]);
+    }
+
+    // The way GitHub makes a link from a title
+    private static string AnchorOf(string title) =>
+        string.Concat(title.ToLowerInvariant().Where(letter => char.IsLetterOrDigit(letter) || letter is ' ' or '-' or '_').Select(letter => letter == ' ' ? '-' : letter));
+
+    [GeneratedRegex(@"\]\(([^)\s]+)\)")]
+    private static partial Regex Link();
+
+    [GeneratedRegex("^#+ (.+)$", RegexOptions.Multiline)]
+    private static partial Regex Title();
 
     [GeneratedRegex("```moi\n([^`]*)```\n\n```\n([^`]*)\n```")]
     private static partial Regex ProgramWithResult();

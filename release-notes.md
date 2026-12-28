@@ -10,41 +10,22 @@
 - `moisil --version` tells which version you have.
 - **In VS Code:** warnings about variables that are never used, what each function does when the mouse is over it, and a message when there is a new version.
 
-If a program does not start any more: `const` is now a reserved word, so a variable cannot have this name. If a class already has a function `check(): void` or `toString(): string`, it is now called by itself.
+**If you already have programs in Turbo Moisil,** two things are different: `const` is a reserved word, so a variable cannot have this name, and if a class has a function `check(): void` or `toString(): string`, it is called by itself.
 
-## Program
+## Installing, or updating
 
-Download the file for your system. It does not need .NET.
-
-| System | File |
-|---|---|
-| Windows | `moisil-windows-x64.exe` |
-| Mac with an Apple processor | `moisil-macos-arm64` |
-| Mac with an Intel processor | `moisil-macos-x64` |
-| Linux | `moisil-linux-x64` or `moisil-linux-arm64` |
-
-**Windows:** rename the file to `moisil.exe` and move it to `%LOCALAPPDATA%\Programs\TurboMoisil`.
-
-**Mac and Linux:** in the folder with the file, with its name instead of `moisil-macos-arm64`:
+**Windows,** in PowerShell:
 
 ```
-mkdir -p ~/.local/bin
-mv moisil-macos-arm64 ~/.local/bin/moisil
-chmod +x ~/.local/bin/moisil
+irm https://raw.githubusercontent.com/lucadani7/TurboMoisil/main/get.ps1 | iex
 ```
 
-The programs are not signed, so Windows and macOS may show a warning at the first start. On a Mac, you can then allow the program in **System Settings | Privacy & Security**.
+**Mac and Linux,** in a terminal:
 
-To run a program: `~/.local/bin/moisil program.moi`, or just `moisil program.moi` if the folder is in `PATH`.
+```
+curl -fsSL https://raw.githubusercontent.com/lucadani7/TurboMoisil/main/get.sh | sh
+```
 
-## VS Code extension
+That is all. The line for your system downloads the program, puts it in its place, and installs the extension if you have VS Code. You do not have to download anything from this page.
 
-In VS Code, search for **Turbo Moisil** in the Extensions view, or get it from the [Marketplace](https://marketplace.visualstudio.com/items?itemName=lucadani7.turbo-moisil).
-
-Without the Marketplace, download `turbo-moisil.vsix`, open the Command Palette and choose **Extensions: Install from VSIX...**.
-
-## Uninstalling
-
-- **Windows:** delete the folder `%LOCALAPPDATA%\Programs\TurboMoisil`, and remove it from `Path` if you added it.
-- **Mac and Linux:** `rm ~/.local/bin/moisil`
-- **VS Code extension:** in the Extensions view, find Turbo Moisil and choose **Uninstall**.
+If you do not want to use that line, take the file for your system from **Assets**, at the end of this page, and follow the steps for [installing by hand](https://github.com/lucadani7/TurboMoisil/blob/main/docs/installing.md#by-hand).

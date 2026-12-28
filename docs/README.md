@@ -3,6 +3,7 @@
 `readDocs()` opens this page in the browser. For a single function, `help(gcd)` answers without the Internet.
 
 - **[All the functions](functions.md)**, by domain, each with an example
+- **[Turbo Moisil and other languages](comparisons.md)**: Alk, JavaScript and PHP
 - **The language**, on this page:
   [the program](#the-program) ·
   [how a program runs](#how-a-program-runs) ·
@@ -36,6 +37,7 @@ Hello World
 ```
 
 - **`main` is mandatory**, and you have to write it yourself, in every program. The program starts with it.
+- It needs no class: nobody should have to write a class only to print a line, as in Java before version 25.
 - `main` takes no arguments, returns `void`, and stays outside classes. So do [`help` and `readDocs`](#functions-that-cannot-be-in-a-class).
 - Around it there can be other functions and classes, in any order.
 - Braces are mandatory, and simple statements end with a semicolon.
@@ -162,6 +164,7 @@ From those that bind the tightest to the loosest:
 | `c ? a : b` | `a` if `c` is true, and `b` otherwise |
 
 - There is no `/`, because it means different things in different languages. Use the **functions** `div(a, b)` for the exact quotient and `intdiv(a, b)` for the integer one. [They are not operators, as in Pascal](#div-and-intdiv-are-functions).
+- A quotient is shown with decimals when they are exact, like `3.5`, and as a fraction when they never end, like `26/3`. `round(x, 2)` rounds it to the number `8.67`, and `decimals(x, 2)` gives a text for printing, which also keeps the zeros of `5.00`.
 - There are no `++` and `--`: write `i += 1` and `i -= 1`.
 - `%` keeps the sign of the first number, as in Java and C#: `-7 % 3` is `-1`. For the remainder from mathematics, which is never negative, use `mod(-7, 3)`, which is `2`.
 - `-` between two sets gives the elements that are only in the first one.
@@ -568,6 +571,12 @@ coptic 18 Koiak 1743
 
 A `date` keeps the day and not the calendar, so dates written in different calendars can be compared.
 
+### Why are there calendars?
+
+- **They are algorithms too.** Leap years, the day of the week and the days between two dates are classic exercises, and easy to get wrong.
+- **History did not start in 1970.** Many programs count time in seconds from 1 January 1970, which is not made for old dates. Here a date is a year, a month and a day, for any year.
+- **The same day has many names.** Old documents, holidays and other cultures use other calendars. Romania itself changed from the Julian to the Gregorian calendar only in 1919, so a date from an older document can be 12 or 13 days away from ours.
+
 ## Null
 
 ```moi
@@ -669,6 +678,7 @@ Student(name: "Dan", mark: 6) true
 - An object is created with a value for each field, in order, without `new`.
 - Inside a class, its fields and functions are used directly by name, without `this`.
 - Classes do not inherit from each other.
+- `sortBy(students, "mark")` sorts a list of objects by a field, from the smallest. Objects with the same mark keep their order.
 - `equals(a, b)` compares two objects, and `copyOf(a)` makes a copy, together with the lists inside. The objects inside stay shared.
 
 ### open class or final class?
@@ -820,6 +830,7 @@ function main(): void {
 
 - Results stay exact until you ask for a `double`.
 - `pi`, `e`, `infinity` and the imaginary unit `i` are known. A variable can use these names, and then they mean the variable.
+- When a result is true only sometimes, the condition is part of it: `ln(x * y), for x > 0, y > 0`.
 - An equation is solved on a set that you always write: `N`, `Z`, `Q`, `R` or `C`.
 - A symbol is declared without a value. `symbol y(t);` is an unknown function, for differential equations and recurrences.
 
@@ -898,10 +909,13 @@ function main(): void {
 3
 ```
 
-- `choose` takes a value so that the search succeeds. `failure;` goes back to the last choice, and everything becomes as it was there.
+- `choose` takes a value so that the search succeeds. `failure;` goes back to the last choice, and everything becomes as it was there. What the branch printed is not shown.
 - `success;`, or the end of the block, is a solution. `search` stops at the first one, and `search all` goes through all of them.
 - `else` runs when there is no solution.
 - In `search all`, what each solution builds is declared inside, and what they keep together, outside.
+- `choose` and `failure` also work in functions called from `search`.
+- The values are tried in order, so the same program always gives the same answer.
+- Data cannot be read inside `search`, because its branches start again and again.
 
 ## Reading data
 
@@ -913,7 +927,9 @@ function main(): void {
 }
 ```
 
-`moisil program.moi` reads from the keyboard, and `moisil program.moi data.in` from a file. A question is shown only at the keyboard. Wrong data stops the program, with the line and the column where it is.
+`moisil program.moi` reads from the keyboard, and `moisil program.moi data.in` from a file. A question is shown only at the keyboard. Wrong data stops the program, with the line and the column where it is. A number is never guessed.
+
+There are also `readRational`, `readDouble`, `readWord` and `readLine`, and `hasInput()` tells if anything is left. A program cannot open files by itself: only you choose the file, in the command.
 
 For interactive programs, `readKey()` waits for a key without Enter, and `clearScreen()` clears the terminal. [calendar.moi](../TurboMoisil/Examples/calendar.moi) shows how to make a calendar with them.
 
@@ -940,7 +956,7 @@ Result:
 6
 ```
 
-- `help(gcd)` tells what a function does. It always needs the name of a function, without quotes.
+- `help(gcd)` tells what a function does. It always needs the name of a function, without quotes, and also works for the functions and classes of your program.
 - `readDocs()` opens this documentation in the browser. It takes no arguments and needs an Internet connection.
 - `showSteps()` makes the built-in algorithms print what they do, and `hideSteps()` stops it. [Where to write them](#where-to-write-showsteps-and-hidesteps).
 - Types, names and missing values are checked before the program starts, and all the mistakes are shown together. After a mistake in the syntax, like a missing `;`, the rest cannot be understood, so only that one is shown.

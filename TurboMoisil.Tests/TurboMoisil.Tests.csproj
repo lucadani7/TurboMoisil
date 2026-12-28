@@ -2,6 +2,8 @@
 
     <PropertyGroup>
         <TargetFramework>net11.0</TargetFramework>
+        <!-- Without .NET 11, a newer one is good too -->
+        <RollForward>Major</RollForward>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <IsPackable>false</IsPackable>

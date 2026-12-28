@@ -1,4 +1,5 @@
-# Builds the programs and the VS Code extension for each tag like v0.1.0, and puts them in a GitHub release
+# Builds the programs and the VS Code extension for each tag like v0.1.0, tries the programs on every system,
+# puts them in a GitHub release, and then installs them from there, like a user
 name: Release
 
 on:
@@ -31,11 +32,11 @@ jobs:
     strategy:
       matrix:
         include:
-          - { system: macos-latest, runtime: osx-arm64, name: moisil-macos-arm64, canRun: true }
-          - { system: macos-latest, runtime: osx-x64, name: moisil-macos-x64, canRun: false }
-          - { system: windows-latest, runtime: win-x64, name: moisil-windows-x64.exe, canRun: true }
-          - { system: ubuntu-latest, runtime: linux-x64, name: moisil-linux-x64, canRun: true }
-          - { system: ubuntu-latest, runtime: linux-arm64, name: moisil-linux-arm64, canRun: false }
+          - { system: macos-latest, runtime: osx-arm64, name: moisil-macos-arm64 }
+          - { system: macos-latest, runtime: osx-x64, name: moisil-macos-x64 }
+          - { system: windows-latest, runtime: win-x64, name: moisil-windows-x64.exe }
+          - { system: ubuntu-latest, runtime: linux-x64, name: moisil-linux-x64 }
+          - { system: ubuntu-latest, runtime: linux-arm64, name: moisil-linux-arm64 }
     runs-on: ${{ matrix.system }}
     env:
       NAME: ${{ matrix.name }}
@@ -55,16 +56,40 @@ jobs:
           else
             cp output/TurboMoisil "release/$NAME"
           fi
-      - name: Run an example
-        if: matrix.canRun
-        run: |
-          "release/$NAME" TurboMoisil/Examples/texts.moi
-          "release/$NAME" --functions > /dev/null
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
           path: release/
           if-no-files-found: error
+
+  # Each program runs on its own kind of computer, without .NET from this workflow
+  try:
+    needs: program
+    strategy:
+      matrix:
+        include:
+          - { system: macos-latest, name: moisil-macos-arm64 }
+          - { system: macos-15-intel, name: moisil-macos-x64 }
+          - { system: windows-latest, name: moisil-windows-x64.exe }
+          - { system: ubuntu-latest, name: moisil-linux-x64 }
+          - { system: ubuntu-24.04-arm, name: moisil-linux-arm64 }
+    runs-on: ${{ matrix.system }}
+    env:
+      NAME: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.name }}
+          path: release
+      - name: Run some examples
+        run: |
+          chmod +x "release/$NAME"
+          test "$("release/$NAME" --version | tr -d '\r')" = "Turbo Moisil ${GITHUB_REF_NAME#v}"
+          "release/$NAME" --functions > /dev/null
+          for example in texts graphs equations constants; do
+            "release/$NAME" "TurboMoisil/Examples/$example.moi"
+          done
 
   extension:
     needs: test
@@ -88,7 +113,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [program, extension]
+    needs: [try, extension]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -104,3 +129,48 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" release/* --verify-tag \
             --title "Turbo Moisil ${GITHUB_REF_NAME#v}" --notes-file release-notes.md
+
+  # If something is wrong here, the release already exists, but this shows it before the users do
+  install:
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [macos-latest, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install from the release
+        run: |
+          cat get.sh | sh
+          test "$("$HOME/.local/bin/moisil" --version)" = "Turbo Moisil ${GITHUB_REF_NAME#v}"
+          "$HOME/.local/bin/moisil" TurboMoisil/Examples/texts.moi
+      - name: Uninstall
+        run: |
+          cat uninstall.sh | sh
+          test ! -e "$HOME/.local/bin/moisil"
+
+  # With the PowerShell that every Windows has, and not only with the newest one
+  install-windows:
+    needs: release
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install from the release
+        run: |
+          Get-Content -Raw get.ps1 | Invoke-Expression
+          $folder = Join-Path $env:LOCALAPPDATA 'Programs\TurboMoisil'
+          $version = & (Join-Path $folder 'moisil.exe') --version
+          if ($version -ne "Turbo Moisil $($env:GITHUB_REF_NAME.TrimStart('v'))") { throw "Found $version" }
+          if (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -notcontains $folder) { throw 'The folder is not in Path' }
+          moisil TurboMoisil/Examples/texts.moi
+      - name: Uninstall
+        run: |
+          $folder = Join-Path $env:LOCALAPPDATA 'Programs\TurboMoisil'
+          $env:Path = "$env:Path;$folder"
+          Get-Content -Raw uninstall.ps1 | Invoke-Expression
+          if (Test-Path $folder) { throw 'The folder is still there' }
+          if (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -contains $folder) { throw 'The folder is still in Path' }

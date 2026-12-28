@@ -1,4 +1,5 @@
-# Removes what install.ps1 has installed: moisil.exe, and the VS Code extension. Your programs stay.
+# Removes what get.ps1 or install.ps1 has installed: moisil.exe, its folder from Path, and the VS Code extension. Your programs stay.
+#   irm https://raw.githubusercontent.com/lucadani7/TurboMoisil/main/uninstall.ps1 | iex
 $ErrorActionPreference = 'Stop'
 
 $folder = Join-Path $env:LOCALAPPDATA 'Programs\TurboMoisil'
@@ -20,6 +21,15 @@ if (-not (Get-Command code -ErrorAction SilentlyContinue)) {
 }
 
 if (($env:Path -split ';') -contains $folder) {
-    Write-Host 'Search for "Edit environment variables for your account" in Start,'
-    Write-Host "and remove this folder from Path: $folder"
+    # Read without replacing names like %USERPROFILE%, which other programs may have written there
+    $key = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Environment', $true)
+    $path = [string]$key.GetValue('Path', '', [Microsoft.Win32.RegistryValueOptions]::DoNotExpandEnvironmentNames)
+    $rest = ($path -split ';') -ne $folder
+    if (@($path -split ';').Count -ne @($rest).Count) {
+        $key.SetValue('Path', $rest -join ';', [Microsoft.Win32.RegistryValueKind]::ExpandString)
+        # Tells Windows that the variables have changed
+        [Environment]::SetEnvironmentVariable('TurboMoisilInstalled', $null, 'User')
+        Write-Host "Removed $folder from Path"
+    }
+    $key.Close()
 }

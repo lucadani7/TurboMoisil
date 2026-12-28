@@ -13,7 +13,7 @@ This extension adds, for `.moi` programs:
 
 ## Getting started
 
-1. Download the program `moisil` for Windows, macOS or Linux from [Releases](https://github.com/lucadani7/TurboMoisil/releases), and follow the steps from there. You do not need .NET.
+1. Install the program `moisil` for Windows, macOS or Linux, with these [steps](https://github.com/lucadani7/TurboMoisil#installing). You do not need .NET.
 2. Open or create a file whose name ends with `.moi`:
 
    ```

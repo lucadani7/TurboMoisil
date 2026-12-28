@@ -1,5 +1,6 @@
 #!/bin/sh
-# Removes what install.sh has installed: ~/.local/bin/moisil, and the VS Code extension. Your programs stay.
+# Removes what get.sh or install.sh has installed: ~/.local/bin/moisil, and the VS Code extension. Your programs stay.
+#   curl -fsSL https://raw.githubusercontent.com/lucadani7/TurboMoisil/main/uninstall.sh | sh
 set -e
 
 program="$HOME/.local/bin/moisil"
@@ -20,8 +21,21 @@ for application in "/Applications/Visual Studio Code.app" "$HOME/Applications/Vi
 done
 if [ -z "$code" ]; then
     echo "VS Code was not found. If you use the extension, uninstall it from the Extensions view"
-elif "$code" --list-extensions | grep -qix "$extension"; then
-    "$code" --uninstall-extension "$extension"
+elif "$code" --list-extensions < /dev/null | grep -qix "$extension"; then
+    "$code" --uninstall-extension "$extension" < /dev/null
 fi
 
-echo "If you added ~/.local/bin to PATH only for moisil, you can remove that line from ~/.zprofile (or ~/.profile)"
+# The line that get.sh added to PATH, unless other programs use the same folder by now
+mark='# Added for Turbo Moisil'
+for profile in "$HOME/.zprofile" "$HOME/.profile"; do
+    grep -qsF "$mark" "$profile" || continue
+    if [ -n "$(ls -A "$HOME/.local/bin" 2> /dev/null)" ]; then
+        echo "Other programs are in ~/.local/bin, so it stays in PATH, in $profile"
+    else
+        copy=$(mktemp)
+        # Written back into the same file, which keeps its permissions
+        awk -v mark="$mark" '$0 == mark { getline; next } { print }' "$profile" > "$copy" && cat "$copy" > "$profile"
+        rm "$copy"
+        echo "Removed ~/.local/bin from PATH, in $profile"
+    fi
+done
