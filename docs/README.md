@@ -398,6 +398,54 @@ function main(): void {
 
 Positions start from 0. A list described by a rule, like the last one, is a new list, and its part with `if` is optional.
 
+### Lists and arrays
+
+Many languages have two kinds of lists: **arrays**, whose size never changes, and **lists**, which can grow. Turbo Moisil has only lists, although `int[]` looks like an array from Java or C#:
+
+| Language | Fixed size | Can grow |
+|---|---|---|
+| Java | `int[]` | `ArrayList<Integer>` |
+| C# | `int[]` | `List<int>` |
+| C++ | `int v[10]`, `std::array` | `std::vector` |
+| Python, JavaScript, PHP | not in everyday programs | the usual `[1, 2, 3]` |
+| Turbo Moisil | does not exist | `int[]` |
+
+**Why are there no arrays?**
+
+- **A list does everything that an array does.** `v[i]` goes directly to the element, for any position, so it is not slower on a long list.
+- **There is nothing to choose.** With two kinds, everybody has to learn when to use each, how to change one into the other, and why a function takes only one of them.
+- **An array often forces you to guess.** When you do not know how many values will come, you either make it too large and count how many are used, or make a larger one and copy everything. `append` does this by itself.
+- **What you lose is small.** An array protects you from changing its size by mistake. If a list must not change at all, make it a constant: `const int[] MOVES = [1, -1];`.
+
+If you know the size, you can still ask for it from the beginning. `makeList` takes the size and the value of every element, and with two sizes it makes a table:
+
+```moi
+function main(): void {
+    int[] v = makeList(5, 0);
+    v[2] = 7;
+    print(v, len(v));
+
+    int[][] table = makeList(2, 3, 0);
+    table[0][1] = 7;
+    print(table);
+
+    append(v, 9);
+    print(v, len(v));
+}
+```
+
+```
+[0, 0, 7, 0, 0] 5
+[[0, 7, 0], [0, 0, 0]]
+[0, 0, 7, 0, 0, 9] 6
+```
+
+- The value is always written, because a list never has empty places. In Java, `new String[5]` is full of `null`, which is found only when the program stops.
+- The rows of a table are separate, so a change in one is not seen in the others. In Python, `[[0] * 3] * 2` has the same row twice.
+- `len(v)` is exactly how many elements a list has. Other numbers that you may know, like the capacity 10 of an `ArrayList`, are only about memory, and here nobody has to think about them.
+
+### Adding and removing
+
 There are two ways to put a value in a list:
 
 | Function | Where the value goes | For `v = [5, 2, 8]` |

@@ -7,7 +7,7 @@ const int[] COLUMN_MOVES = [0, 0, 1, -1];
 
 // The number of ways to go from a corner of a grid to the opposite one, only right and down
 function countPaths(int rows, int columns): int {
-    int[][] ways = [[1 for (c in range(0, columns))] for (r in range(0, rows))];
+    int[][] ways = makeList(rows, columns, 1);
     for (var r = 1; r < rows; r += 1) {
         for (var c = 1; c < columns; c += 1) {
             ways[r][c] = (ways[r - 1][c] + ways[r][c - 1]) % MOD;

@@ -59,4 +59,25 @@ public class LoopTests
     [InlineData("map<string, int> m = map(); m[\"x\"] = 2; print(\"x\" in m, \"y\" in m); for (key in m) { print(key); }", "true false\nx")]
     [InlineData("int? k = parseInt(\"4\"); assert(k != null); print(k + 1);", "5")]
     public void Checks_values(string statements, string expected) => Assert.Equal(expected, Moi.Run(statements));
+
+    [Theory]
+    [InlineData("int[] v = makeList(3, 0); append(v, 1); print(v, len(v));", "[0, 0, 0, 1] 4")]
+    [InlineData("int[][] g = makeList(2, 3, 0); g[0][1] = 7; print(g);", "[[0, 7, 0], [0, 0, 0]]")]
+    [InlineData("var g = makeList(2, 1, 2, \"a\"); g[1][0][0] = \"b\"; print(g);", "[[[\"a\", \"a\"]], [[\"b\", \"a\"]]]")]
+    [InlineData("double[] v = makeList(2, 1); int?[] w = makeList(2, null); print(v, w);", "[1.0, 1.0] [null, null]")]
+    // Each element is another list
+    [InlineData("int[][] v = makeList(2, []); append(v[0], 5); print(v, makeList(0, 1));", "[[5], []] []")]
+    public void Makes_lists_with_a_size(string statements, string expected) => Assert.Equal(expected, Moi.Run(statements));
+
+    [Theory]
+    [InlineData("int[] v = new int[5];", Messages.SizeOfList)]
+    [InlineData("int[5] v;", Messages.SizeOfList)]
+    [InlineData("int v[5];", Messages.SizeOfList)]
+    [InlineData("var v = makeList(3, null);", "The type of this list is not clear, write it: int[] v = ...")]
+    [InlineData("var v = makeList(3);", "Usage: makeList(int size, T value): T[], or makeList(int rows, int columns, T value): T[][], and so on")]
+    [InlineData("var v = makeList(-1, 0);", "size cannot be negative")]
+    [InlineData("var v = makeList(100000, 100000, 0);", "The result is too large")]
+    [InlineData("var v = makeList(2, graph(3));", "All the elements would be the same graph, so a change in one would be seen in all. Create one for each: [... for (i in range(0, n))]")]
+    public void Explains_errors_in_sizes(string statements, string expected) =>
+        Assert.Equal(expected, Assert.Throws<LanguageException>(() => Moi.Run(statements)).Message);
 }

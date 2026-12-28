@@ -186,6 +186,7 @@ public sealed class Parser
                     throw new LanguageException(Messages.UseBitSet, token.Line, token.Column);
                 }
                 Advance();
+                if (Current.Type != TokenType.RightBracket) throw ErrorHere(Messages.SizeOfList); // int[5] v;
                 Expect(TokenType.RightBracket, "]");
                 type = new ListType(type, token.Line, token.Column);
             }
@@ -497,6 +498,7 @@ public sealed class Parser
             Expect(TokenType.RightParen, ")");
             return new VariableStmt(type, name, null, type.Line, type.Column) { Argument = new NameExpr(argument.Text, argument.Line, argument.Column) };
         }
+        if (Current.Type == TokenType.LeftBracket) throw ErrorHere(Messages.SizeOfList); // int v[5];
         Expr? value = null;
         if (Current.Type == TokenType.Equal)
         {
@@ -703,6 +705,7 @@ public sealed class Parser
                 return new NullExpr(token.Line, token.Column);
 
             case TokenType.Identifier:
+                if (token.Text == "new" && IsType(Next) && _tokens[_position + 2].Type == TokenType.LeftBracket) throw ErrorHere(Messages.SizeOfList);
                 if (token.Text == "new" && IsClassName(Next)) throw ErrorHere(Messages.NoNew(Next.Text));
                 if (_isInClass && Next.Type == TokenType.LeftParen && IsOnlyOutsideClasses(token)) throw ErrorHere(Messages.OutsideClass(token.Text));
                 if (token.Text == "help" && Next.Type == TokenType.LeftParen) return ParseHelp();

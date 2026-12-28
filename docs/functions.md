@@ -9,7 +9,7 @@ This page is written by `moisil --docs` from the texts of `help`, so do not chan
 - **Number theory**: [`gcd`](#gcd), [`lcm`](#lcm), [`extendedGcd`](#extendedgcd), [`isPrime`](#isprime), [`primes`](#primes), [`factorize`](#factorize), [`divisors`](#divisors), [`divisorCount`](#divisorcount), [`divisorSum`](#divisorsum), [`totient`](#totient), [`powMod`](#powmod), [`modInverse`](#modinverse), [`chineseRemainder`](#chineseremainder), [`fibonacci`](#fibonacci)
 - **Numeral systems**: [`toBase`](#tobase), [`fromBase`](#frombase), [`fractionFromBase`](#fractionfrombase), [`convertBase`](#convertbase)
 - **Random numbers**: [`random`](#random), [`randomSeed`](#randomseed), [`shuffle`](#shuffle), [`geneticSearch`](#geneticsearch)
-- **Lists**: [`len`](#len), [`isEmpty`](#isempty), [`append`](#append), [`insert`](#insert), [`remove`](#remove), [`removeAt`](#removeat), [`removeAll`](#removeall), [`clear`](#clear), [`contains`](#contains), [`count`](#count), [`indexOf`](#indexof), [`lastIndexOf`](#lastindexof), [`reverse`](#reverse), [`rotate`](#rotate), [`fill`](#fill), [`unique`](#unique), [`range`](#range), [`equals`](#equals), [`compare`](#compare), [`mismatch`](#mismatch), [`copyOf`](#copyof), [`copyOfRange`](#copyofrange), [`toList`](#tolist)
+- **Lists**: [`makeList`](#makelist), [`len`](#len), [`isEmpty`](#isempty), [`append`](#append), [`insert`](#insert), [`remove`](#remove), [`removeAt`](#removeat), [`removeAll`](#removeall), [`clear`](#clear), [`contains`](#contains), [`count`](#count), [`indexOf`](#indexof), [`lastIndexOf`](#lastindexof), [`reverse`](#reverse), [`rotate`](#rotate), [`fill`](#fill), [`unique`](#unique), [`range`](#range), [`equals`](#equals), [`compare`](#compare), [`mismatch`](#mismatch), [`copyOf`](#copyof), [`copyOfRange`](#copyofrange), [`toList`](#tolist)
 - **Sorting and searching**: [`sort`](#sort), [`sortBy`](#sortby), [`bubbleSort`](#bubblesort), [`insertionSort`](#insertionsort), [`selectionSort`](#selectionsort), [`mergeSort`](#mergesort), [`quickSort`](#quicksort), [`heapSort`](#heapsort), [`countingSort`](#countingsort), [`radixSort`](#radixsort), [`binarySearch`](#binarysearch), [`lowerBound`](#lowerbound), [`upperBound`](#upperbound), [`inversions`](#inversions)
 - **Texts**: [`concat`](#concat), [`substring`](#substring), [`split`](#split), [`join`](#join), [`replace`](#replace), [`trim`](#trim), [`repeat`](#repeat), [`padLeft`](#padleft), [`padRight`](#padright), [`startsWith`](#startswith), [`endsWith`](#endswith), [`toUpper`](#toupper), [`toLower`](#tolower), [`isLetter`](#isletter), [`isDigit`](#isdigit), [`isSpace`](#isspace), [`code`](#code), [`char`](#char), [`parseInt`](#parseint), [`parseDouble`](#parsedouble), [`isPalindrome`](#ispalindrome), [`isAnagram`](#isanagram), [`kmp`](#kmp), [`levenshtein`](#levenshtein), [`longestPalindrome`](#longestpalindrome), [`longestCommonSubsequence`](#longestcommonsubsequence), [`runLength`](#runlength), [`huffman`](#huffman), [`caesar`](#caesar), [`evaluate`](#evaluate), [`postfix`](#postfix)
 - **Stacks, queues, sets and maps**: [`stack`](#stack), [`push`](#push), [`pop`](#pop), [`queue`](#queue), [`priorityQueue`](#priorityqueue), [`enqueue`](#enqueue), [`dequeue`](#dequeue), [`peek`](#peek), [`set`](#set), [`add`](#add), [`map`](#map), [`containsKey`](#containskey), [`keys`](#keys), [`values`](#values)
@@ -1022,6 +1022,24 @@ print(geneticSearch((x - 7) ** 2, [x], 0, 20));
 ```
 
 ## Lists
+
+### makeList
+
+`makeList(int size, T value): T[], or makeList(int rows, int columns, T value): T[][], and so on`
+
+Makes a list with a number of elements, all with the same value. With more sizes, it makes a list of lists, where each row is separate.
+
+```moi
+print(makeList(5, 0));
+int[][] g = makeList(2, 3, 0);
+g[0][1] = 7;
+print(g);
+```
+
+```
+[0, 0, 0, 0, 0]
+[[0, 7, 0], [0, 0, 0]]
+```
 
 ### len
 

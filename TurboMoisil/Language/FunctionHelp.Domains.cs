@@ -37,7 +37,7 @@ public static partial class FunctionHelp
         ]),
         ("Lists",
         [
-            "len", "isEmpty", "append", "insert", "remove", "removeAt", "removeAll", "clear", "contains", "count", "indexOf", "lastIndexOf",
+            "makeList", "len", "isEmpty", "append", "insert", "remove", "removeAt", "removeAll", "clear", "contains", "count", "indexOf", "lastIndexOf",
             "reverse", "rotate", "fill", "unique", "range", "equals", "compare", "mismatch", "copyOf", "copyOfRange", "toList"
         ]),
         ("Sorting and searching",

@@ -1123,6 +1123,18 @@ public static partial class FunctionHelp
             print(lowestCommonAncestor(t, 0, 3, 4));
             """,
             "1"),
+        ["makeList"] = new(
+            "Makes a list with a number of elements, all with the same value. With more sizes, it makes a list of lists, where each row is separate.",
+            """
+            print(makeList(5, 0));
+            int[][] g = makeList(2, 3, 0);
+            g[0][1] = 7;
+            print(g);
+            """,
+            """
+            [0, 0, 0, 0, 0]
+            [[0, 7, 0], [0, 0, 0]]
+            """),
         ["map"] = new(
             "Creates an empty map, which keeps a value for each key.",
             """

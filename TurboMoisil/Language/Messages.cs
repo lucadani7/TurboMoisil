@@ -58,6 +58,9 @@ public static class Messages
     public static string NoConnection(string address) => $"readDocs needs an Internet connection. The documentation is at {address}";
     public static string NoDocumentation(string address) => $"The documentation was not found at {address}";
     public static string NoBrowser(string address) => $"The browser could not be opened. The documentation is at {address}";
+    public const string SizeOfList = "The type of a list has no size. For n elements write makeList(n, 0), and for an empty list []";
+    public static string SharedElements(MoiType type) =>
+        $"All the elements would be the same {type}, so a change in one would be seen in all. Create one for each: [... for (i in range(0, n))]";
     public static string NoNew(string name) => $"Write {name}(...), without new";
     public static string ReservedClassName(string name) => $"{name} is already a type, so choose another name for the class";
     public static string OnlyMembersAllowed(string found) => $"Expected a field, a function or '}}', but found {found}";

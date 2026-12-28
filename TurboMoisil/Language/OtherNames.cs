@@ -43,6 +43,8 @@ public static class OtherNames
         ("parseDouble for a text, or double for a number", "float floatval toDouble parseFloat stod atof"),
 
         // Lists
+        ("makeList(n, 0)", "zeros array_fill newArray"),
+        ("a list between brackets: [1, 2, 3]", "listOf arrayOf asList array"),
         ("append", "push_back array_push emplace_back"),
         ("+ between the lists", "array_merge extend addAll"),
         ("insert(v, 0, x)", "array_unshift unshift push_front"),

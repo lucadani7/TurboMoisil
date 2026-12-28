@@ -32,8 +32,9 @@ jobs:
     strategy:
       matrix:
         include:
-          - { system: macos-latest, runtime: osx-arm64, name: moisil-macos-arm64 }
-          - { system: macos-latest, runtime: osx-x64, name: moisil-macos-x64 }
+          # GitHub often has no free Mac with an Apple processor, and one with Intel can build both programs
+          - { system: macos-15-intel, runtime: osx-arm64, name: moisil-macos-arm64 }
+          - { system: macos-15-intel, runtime: osx-x64, name: moisil-macos-x64 }
           - { system: windows-latest, runtime: win-x64, name: moisil-windows-x64.exe }
           - { system: ubuntu-latest, runtime: linux-x64, name: moisil-linux-x64 }
           - { system: ubuntu-latest, runtime: linux-arm64, name: moisil-linux-arm64 }
@@ -68,7 +69,6 @@ jobs:
     strategy:
       matrix:
         include:
-          - { system: macos-latest, name: moisil-macos-arm64 }
           - { system: macos-15-intel, name: moisil-macos-x64 }
           - { system: windows-latest, name: moisil-windows-x64.exe }
           - { system: ubuntu-latest, name: moisil-linux-x64 }
@@ -81,6 +81,27 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: ${{ matrix.name }}
+          path: release
+      - name: Run some examples
+        run: |
+          chmod +x "release/$NAME"
+          test "$("release/$NAME" --version | tr -d '\r')" = "Turbo Moisil ${GITHUB_REF_NAME#v}"
+          "release/$NAME" --functions > /dev/null
+          for example in texts graphs equations constants; do
+            "release/$NAME" "TurboMoisil/Examples/$example.moi"
+          done
+
+  # The release does not wait for this one. If there is no free Mac, GitHub gives up after 15 minutes: run it again later.
+  try-mac-arm64:
+    needs: program
+    runs-on: macos-latest
+    env:
+      NAME: moisil-macos-arm64
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: moisil-macos-arm64
           path: release
       - name: Run some examples
         run: |

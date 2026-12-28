@@ -75,6 +75,7 @@ public static class Builtins
                 if ((bool)args[0]!) return null;
                 throw new RuntimeException(args.Length == 2 ? Messages.AssertionFailedBecause(Text(args[1])) : Messages.AssertionFailed);
             case "append": List(args[0]).Add(args[1]); return null;
+            case "makeList": return MakeList(args);
             case "range": return Range(Int(args[0]), Int(args[1]), args.Length == 3 ? Int(args[2]) : 1);
             case "equals": return Values.AreEqual(args[0], args[1]);
             case "compare": return (BigInteger)Values.Compare(args[0], args[1]);
@@ -586,6 +587,26 @@ public static class Builtins
     {
         var sorted = list.OrderBy(item => ((MoiObject)item!)[field], Values.Order).ToList();
         for (var i = 0; i < sorted.Count; i++) list[i] = sorted[i];
+    }
+
+    // The last argument is the value, and the others are the sizes
+    private static List<object?> MakeList(object?[] args)
+    {
+        var count = BigInteger.One;
+        foreach (var size in args.SkipLast(1))
+        {
+            if (Int(size).Sign < 0) throw new RuntimeException(Messages.CannotBeNegative("size"));
+            count *= Int(size);
+        }
+        return count <= MaxListSize ? Level(0) : throw new RuntimeException(Messages.NumberTooLarge);
+
+        List<object?> Level(int depth)
+        {
+            var size = (int)Int(args[depth]);
+            var list = new List<object?>(size);
+            for (var i = 0; i < size; i++) list.Add(depth == args.Length - 2 ? CopyInside(args[^1]) : Level(depth + 1));
+            return list;
+        }
     }
 
     private static bool RemoveFirst(List<object?> list, object? value)

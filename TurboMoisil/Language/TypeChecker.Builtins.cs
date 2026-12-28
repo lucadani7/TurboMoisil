@@ -288,6 +288,7 @@ public sealed partial class TypeChecker
         ["removeAll"] = ("removeAll(T[] v, T value): int, how many were removed", 2, 2),
         ["assert"] = ("assert(bool condition, string message): void, where the message is optional", 1, 2),
         ["append"] = ("append(T[] v, T value): void", 2, 2),
+        ["makeList"] = ("makeList(int size, T value): T[], or makeList(int rows, int columns, T value): T[][], and so on", 2, int.MaxValue),
         ["range"] = ("range(int from, int to, int step): int[], where step is optional", 2, 3),
         ["equals"] = ("equals(a, b): bool, for two collections or objects of the same type", 2, 2),
         ["compare"] = ("compare(T[] a, T[] b): int", 2, 2),
@@ -645,6 +646,9 @@ public sealed partial class TypeChecker
             case "append" or "fill":
                 ExpectElement(args[1], CheckListArgument(args[0]).Element);
                 return MoiType.Void;
+
+            case "makeList":
+                return CheckMakeList(call, expected);
 
             case "range":
                 foreach (var argument in args) Expect(argument, MoiType.Int);
@@ -1046,6 +1050,30 @@ public sealed partial class TypeChecker
     {
         var type = CheckNotNull(argument);
         return IsCollection(type) || type is ClassType ? type : throw Error(argument, Messages.ExpectedCollectionOrObject(type));
+    }
+
+    // The sizes, and then the value of every element: makeList(rows, columns, 0)
+    private MoiType CheckMakeList(CallExpr call, MoiType? expected)
+    {
+        var (sizes, value) = (call.Arguments.SkipLast(1).ToList(), call.Arguments[^1]);
+        foreach (var size in sizes) Expect(size, MoiType.Int);
+
+        // In double[] v = makeList(n, 0); the value is a double
+        var wanted = expected;
+        foreach (var _ in sizes) wanted = (wanted?.WithoutNull as ArrayType)?.Element;
+        MoiType type;
+        if (wanted is { HasUnknown: false })
+        {
+            Expect(value, wanted);
+            type = wanted;
+        }
+        else
+        {
+            type = CheckValue(value);
+        }
+        if (type.WithoutNull == MoiType.Bool) throw Error(call, Messages.UseBitSet);
+        if (CheckExpr(value) is var actual && (actual.WithoutNull is ClassType || actual.WithoutNull == MoiType.Graph)) throw Error(value, Messages.SharedElements(actual.WithoutNull));
+        return sizes.Aggregate(type, (element, _) => new ArrayType(element));
     }
 
     // Returns the type of the elements
