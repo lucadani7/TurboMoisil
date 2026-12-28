@@ -80,4 +80,40 @@ public class LoopTests
     [InlineData("var v = makeList(2, graph(3));", "All the elements would be the same graph, so a change in one would be seen in all. Create one for each: [... for (i in range(0, n))]")]
     public void Explains_errors_in_sizes(string statements, string expected) =>
         Assert.Equal(expected, Assert.Throws<LanguageException>(() => Moi.Run(statements)).Message);
+
+    [Theory]
+    [InlineData("for (int x in [1, 2]) { print(x); }")]
+    [InlineData("for (var x in [1, 2]) { print(x); }")]
+    [InlineData("for (int[] x in [[1], [2]]) { print(x); }")]
+    [InlineData("for (int x : [1, 2]) { print(x); }")]
+    [InlineData("for (x : [1, 2]) { print(x); }")]
+    [InlineData("print([x + 1 for (int x in [1, 2])]);")]
+    public void Explains_that_for_creates_its_variable(string statements) =>
+        Assert.Equal(Messages.LoopVariable("x"), Assert.Throws<LanguageException>(() => Moi.Run(statements)).Message);
+
+    [Theory]
+    [InlineData("foreach (int x in [1, 2]) { print(x); }")]
+    [InlineData("foreach (x in [1, 2]) { print(x); }")]
+    public void Explains_that_there_is_no_foreach(string statements) =>
+        Assert.Equal(Messages.NoForeach, Assert.Throws<LanguageException>(() => Moi.Run(statements)).Message);
+
+    [Fact]
+    public void Runs_cases_without_braces() => Assert.Equal("5 one 9 other", Moi.Run("""
+        int[] found = [0, 0];
+        string[] names = [];
+        for (x in [5, 1, 9, 7, 2]) {
+            switch (x) {
+                case 5 -> found[0] = x;
+                case 1 -> append(names, "one");
+                case 9 -> if (len(names) == 1) {
+                    found[1] = x;
+                }
+                case 2 -> break;
+                default -> {
+                    append(names, "other");
+                }
+            }
+        }
+        print(found[0], names[0], found[1], names[1]);
+        """));
 }

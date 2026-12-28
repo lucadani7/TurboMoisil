@@ -41,7 +41,7 @@
   },
   "Switch": {
     "prefix": "switch",
-    "body": ["switch (${1:value}) {", "    case ${2:1} -> {", "        $0", "    }", "    default -> {", "    }", "}"]
+    "body": ["switch (${1:value}) {", "    case ${2:1} -> $0", "    default -> ", "}"]
   },
   "If": {
     "prefix": "if",

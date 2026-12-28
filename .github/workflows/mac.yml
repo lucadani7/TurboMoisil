@@ -1,0 +1,31 @@
+# Installs the latest release on Macs, like a user. It is started by hand, from the Actions page.
+# GitHub often has no free Mac. If a job was not acquired by a runner, nothing is wrong here: run it again later.
+name: Try on Mac
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        # One with an Apple processor, and one with Intel
+        system: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install from the release
+        run: |
+          cat get.sh | sh
+          "$HOME/.local/bin/moisil" --version
+          for example in texts graphs equations constants; do
+            "$HOME/.local/bin/moisil" "TurboMoisil/Examples/$example.moi"
+          done
+      - name: Uninstall
+        run: |
+          cat uninstall.sh | sh
+          test ! -e "$HOME/.local/bin/moisil"

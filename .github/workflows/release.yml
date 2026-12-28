@@ -1,5 +1,6 @@
 # Builds the programs and the VS Code extension for each tag like v0.1.0, tries the programs on every system,
-# puts them in a GitHub release, and then installs them from there, like a user
+# puts them in a GitHub release, and then installs them from there, like a user.
+# It needs no Mac, because GitHub often has none free. On a Mac, the programs are tried by mac.yml.
 name: Release
 
 on:
@@ -32,9 +33,9 @@ jobs:
     strategy:
       matrix:
         include:
-          # GitHub often has no free Mac with an Apple processor, and one with Intel can build both programs
-          - { system: macos-15-intel, runtime: osx-arm64, name: moisil-macos-arm64 }
-          - { system: macos-15-intel, runtime: osx-x64, name: moisil-macos-x64 }
+          # .NET can also build and sign programs for Mac on Linux
+          - { system: ubuntu-latest, runtime: osx-arm64, name: moisil-macos-arm64 }
+          - { system: ubuntu-latest, runtime: osx-x64, name: moisil-macos-x64 }
           - { system: windows-latest, runtime: win-x64, name: moisil-windows-x64.exe }
           - { system: ubuntu-latest, runtime: linux-x64, name: moisil-linux-x64 }
           - { system: ubuntu-latest, runtime: linux-arm64, name: moisil-linux-arm64 }
@@ -57,6 +58,33 @@ jobs:
           else
             cp output/TurboMoisil "release/$NAME"
           fi
+      # A Mac with an Apple processor does not start a program whose signature does not fit its content
+      - name: Check the signature of the program for Mac
+        if: startsWith(matrix.runtime, 'osx')
+        shell: python
+        run: |
+          import hashlib, os, struct
+          data = open('release/' + os.environ['NAME'], 'rb').read()
+          magic, _, _, _, commands = struct.unpack_from('<5I', data)
+          assert magic == 0xfeedfacf, 'Not a program for Mac'
+          position, signature = 32, None
+          for _ in range(commands):
+              command, size = struct.unpack_from('<2I', data, position)
+              if command == 0x1d:  # LC_CODE_SIGNATURE
+                  signature = struct.unpack_from('<I', data, position + 8)[0]
+              position += size
+          assert signature, 'The program is not signed'
+          count = struct.unpack_from('>I', data, signature + 8)[0]
+          parts = dict(struct.unpack_from('>2I', data, signature + 12 + 8 * i) for i in range(count))
+          directory = signature + parts[0]
+          hashes, _, _, pages, end = struct.unpack_from('>5I', data, directory + 16)
+          size, kind, _, page = struct.unpack_from('4B', data, directory + 36)
+          assert kind == 2 and end == signature, 'Unexpected signature'
+          for i in range(pages):
+              content = data[i << page:min((i + 1) << page, end)]
+              expected = data[directory + hashes + i * size:][:size]
+              assert hashlib.sha256(content).digest() == expected, f'Page {i} was changed after signing'
+          print(f'The signature fits all the {pages} pages')
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.name }}
@@ -69,7 +97,6 @@ jobs:
     strategy:
       matrix:
         include:
-          - { system: macos-15-intel, name: moisil-macos-x64 }
           - { system: windows-latest, name: moisil-windows-x64.exe }
           - { system: ubuntu-latest, name: moisil-linux-x64 }
           - { system: ubuntu-24.04-arm, name: moisil-linux-arm64 }
@@ -81,27 +108,6 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: ${{ matrix.name }}
-          path: release
-      - name: Run some examples
-        run: |
-          chmod +x "release/$NAME"
-          test "$("release/$NAME" --version | tr -d '\r')" = "Turbo Moisil ${GITHUB_REF_NAME#v}"
-          "release/$NAME" --functions > /dev/null
-          for example in texts graphs equations constants; do
-            "release/$NAME" "TurboMoisil/Examples/$example.moi"
-          done
-
-  # The release does not wait for this one. If there is no free Mac, GitHub gives up after 15 minutes: run it again later.
-  try-mac-arm64:
-    needs: program
-    runs-on: macos-latest
-    env:
-      NAME: moisil-macos-arm64
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          name: moisil-macos-arm64
           path: release
       - name: Run some examples
         run: |
@@ -157,7 +163,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        system: [macos-latest, macos-15-intel, ubuntu-latest, ubuntu-24.04-arm]
+        system: [ubuntu-latest, ubuntu-24.04-arm]
     runs-on: ${{ matrix.system }}
     steps:
       - uses: actions/checkout@v7

@@ -199,12 +199,8 @@ function main(): void {
 
     var day = 6;
     switch (day) {
-        case 6, 7 -> {
-            print("weekend");
-        }
-        default -> {
-            print("workday");
-        }
+        case 6, 7 -> print("weekend");
+        default -> print("workday");
     }
 }
 ```
@@ -214,7 +210,8 @@ negative zero positive
 weekend
 ```
 
-A `switch` runs a single block, so it needs no `break`.
+- In a `switch`, a case with **one statement needs no braces**. With more statements, they are mandatory: `case 1 -> { ... }`. Everywhere else, as in `if` and `for`, the braces are always written.
+- Only the case that fits is run, so there is no `break` after it, as in C++ or Java with `case 1:`. Inside a loop, a `break` in a `switch` leaves the loop.
 
 ## Loops
 
@@ -295,7 +292,8 @@ function main(): void {
 ```
 
 - The classic `for` has three parts: where it starts, how long it goes on, and what happens after each step. All three are needed.
-- The enhanced `for` goes through a list, a text, a set, a trie or the keys of a map. The type of `x` is not written, because it is known from `v`.
+- The enhanced `for` goes through a list, a text, a set, a trie or the keys of a map.
+- **`for (x in v)` creates the variable `x` itself**, so `x` is not declared anywhere else. Its type is not written, because it is known from `v`: in an `int[]`, each `x` is an `int`, and it stays an `int`. It exists only in the loop, and its name must be a new one.
 - In the enhanced `for`, changing `x` does not change the list. If the body changes the list itself, the loop still goes through the values that were there when it started.
 
 ## Functions

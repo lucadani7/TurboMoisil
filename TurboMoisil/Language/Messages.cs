@@ -24,6 +24,9 @@ public static class Messages
     public const string UseMinusEqual = "Use -= 1 instead of --";
     public const string ExpressionHasNoEffect = "This expression has no effect, only calls can stand alone";
     public const string InvalidTarget = "Only variables, list elements and fields can be changed";
+    public const string NoForeach = "There is no foreach. Write for (x in v), without the type of x, which is known from v";
+    public static string LoopVariable(string name) =>
+        $"Write for ({name} in ...), with in and without a type. This for creates the variable {name}, and its type is known from the values";
     public const string ForNeedsAllParts = "A for loop needs all three parts, use while (true) for an endless loop";
     public const string ForStepDeclaresVariable = "The last part of a for loop cannot declare a variable";
     public const string OneFor = "A list can have only one for: put a list inside another, or write a loop";
@@ -31,6 +34,9 @@ public static class Messages
     public const string IfAfterFor = "Inside a list, if comes last: [x for (x in v) if (x > 0)]";
     public const string OneValueBeforeFor = "Only one value can come before for: [x ** 2 for (x in v)]";
     public const string EmptySwitch = "A switch needs at least one case before default";
+    public const string UseArrowInCase = "Write -> instead of ':' in a switch, as in case 5 -> print(\"five\"); and no break is needed after it";
+    public const string CaseNeedsBraces = "Only one statement can follow -> without braces. For more, write them between { and }";
+    public const string DeclarationInCase = "A variable declared here could not be used by anything. Put all the statements of the case between { and }";
     public const string DefaultMustBeLast = "default must be the last part of a switch";
     public const string VoidIsOnlyAResult = "void can only be the result type of a function";
     public const string NestedFunction = "Functions cannot be declared inside other functions";

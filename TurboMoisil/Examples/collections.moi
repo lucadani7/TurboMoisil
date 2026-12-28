@@ -3,9 +3,7 @@ function isBalanced(string text): bool {
     stack<string> open = stack();
     for (c in text) {
         switch (c) {
-            case "(", "[" -> {
-                push(open, c);
-            }
+            case "(", "[" -> push(open, c);
             case ")", "]" -> {
                 if (isEmpty(open)) {
                     return false;

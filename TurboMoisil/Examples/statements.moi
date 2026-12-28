@@ -10,12 +10,8 @@ function myBubbleSort(int[] v): void {
 
 function dayKind(int day): string {
     switch (day) {
-        case 6, 7 -> {
-            return "weekend";
-        }
-        default -> {
-            return "workday";
-        }
+        case 6, 7 -> return "weekend";
+        default -> return "workday";
     }
 }
 

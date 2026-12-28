@@ -1,16 +1,11 @@
 ## What is new
 
-- **Faster programs.** Loops and recursion are 3 to 7 times faster than in 0.4.0.
-- **Better errors.** All the mistakes are shown at once, with their lines, and an error during the run also tells which functions were called. A forgotten `;` is shown where it is missing.
-- **Constants**, `const int LIMIT = 100;`, and numbers like `1_000_000`.
-- **Classes** can have a function `check()`, which refuses wrong values when an object is created, and `toString()`, used by `print`. Both are optional. A field can have a value in the class, `int mark = 1;`, and then `Student("Dan")` is enough.
-- **Equations of degree 3** are solved exactly, even without rational solutions.
-- New functions: `makeList(n, 0)`, for a list with a known size, `mod`, whose result is never negative, `clear`, and `remove` for lists. `copyOf` also copies the lists inside a list.
-- Names from other languages are explained: `Unknown function strlen. In Turbo Moisil, use len`.
-- `moisil --version` tells which version you have.
-- **In VS Code:** warnings about variables that are never used, what each function does when the mouse is over it, and a message when there is a new version.
+- **A shorter `switch`.** A case with one statement needs no braces: `case 6, 7 -> print("weekend");`.
+- **Better errors** for those who come from other languages: `case 5:`, `foreach (x in v)` and `for (int x in v)` now tell what to write instead.
+- The guide explains that `for (x in v)` creates the variable `x` itself.
+- Uninstalling on Mac and Linux no longer shows the warnings of VS Code.
 
-**If you already have programs in Turbo Moisil,** two things are different: `const` is a reserved word, so a variable cannot have this name, and if a class has a function `check(): void` or `toString(): string`, it is called by itself.
+Your programs from 0.5.0 work without any change. What came with 0.5.0, like faster programs, constants and equations of degree 3, is on [its own page](https://github.com/lucadani7/TurboMoisil/releases/tag/v0.5.0).
 
 ## Installing, or updating
 

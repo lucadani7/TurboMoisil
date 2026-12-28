@@ -272,6 +272,7 @@ public sealed class Parser
             case TokenType.If: return ParseIf();
             case TokenType.While: return ParseWhile();
             case TokenType.For: return ParseFor();
+            case TokenType.Identifier when Current.Text == "foreach" && Next.Type == TokenType.LeftParen: throw ErrorHere(Messages.NoForeach);
             case TokenType.Switch: return ParseSwitch();
             case TokenType.Function: throw ErrorHere(Messages.NestedFunction);
             case TokenType.Class: throw ErrorHere(Messages.NestedClass);
@@ -366,10 +367,25 @@ public sealed class Parser
         return condition;
     }
 
+    // for (int x in v) and for (int x : v), as in other languages
+    private void CheckLoopVariable()
+    {
+        for (var i = _position; _tokens[i].Type is not (TokenType.Semicolon or TokenType.Equal or TokenType.LeftParen or TokenType.RightParen or TokenType.EndOfFile); i++)
+        {
+            if (_tokens[i].Type == TokenType.Identifier && _tokens[i + 1].Type is TokenType.In or TokenType.Colon)
+            {
+                if (i > _position || _tokens[i + 1].Type == TokenType.Colon) throw ErrorHere(Messages.LoopVariable(_tokens[i].Text));
+                return;
+            }
+        }
+    }
+
     private Stmt ParseFor()
     {
         var start = Advance();
         Expect(TokenType.LeftParen, "(");
+
+        CheckLoopVariable();
 
         // for (x in v)
         if (Current.Type == TokenType.Identifier && Next.Type == TokenType.In)
@@ -412,8 +428,9 @@ public sealed class Parser
         if (Current.Type == TokenType.Default)
         {
             Advance();
+            if (Current.Type == TokenType.Colon) throw ErrorHere(Messages.UseArrowInCase);
             Expect(TokenType.Arrow, "->");
-            otherwise = ParseBlock();
+            otherwise = ParseCaseBody();
             if (Current.Type is TokenType.Case or TokenType.Default) throw ErrorHere(Messages.DefaultMustBeLast);
         }
 
@@ -421,12 +438,30 @@ public sealed class Parser
         return new SwitchStmt(value, cases, otherwise, start.Line, start.Column);
     }
 
-    // case 6, 7 -> { ... }
+    // case 6, 7 -> { ... }, or case 6, 7 -> print("weekend");
     private CaseNode ParseCase()
     {
         var start = Advance();
-        var values = ParseItemsUntil(TokenType.Arrow, "->", ParseExpression, allowEmpty: false);
-        return new CaseNode(values, ParseBlock(), start.Line, start.Column);
+        var values = ParseItemsUntil(TokenType.Arrow, "->", ParseCaseValue, allowEmpty: false);
+        return new CaseNode(values, ParseCaseBody(), start.Line, start.Column);
+    }
+
+    private Expr ParseCaseValue()
+    {
+        var value = ParseExpression();
+        return Current.Type == TokenType.Colon ? throw ErrorHere(Messages.UseArrowInCase) : value;
+    }
+
+    // One statement does not need braces: case 5 -> fives += 1;
+    private BlockStmt ParseCaseBody()
+    {
+        if (Current.Type == TokenType.LeftBrace) return ParseBlock();
+
+        var start = Current;
+        var statement = ParseStatement();
+        if (statement is VariableStmt) throw new LanguageException(Messages.DeclarationInCase, start.Line, start.Column);
+        if (Current.Type is not (TokenType.Case or TokenType.Default or TokenType.RightBrace)) throw ErrorHere(Messages.CaseNeedsBraces);
+        return new BlockStmt([statement], start.Line, start.Column);
     }
 
     private ReturnStmt ParseReturn()
@@ -780,6 +815,7 @@ public sealed class Parser
     {
         Advance(); // for
         Expect(TokenType.LeftParen, "(");
+        CheckLoopVariable();
         if (Current.Type != TokenType.Identifier || Next.Type != TokenType.In) throw ErrorHere(Messages.ForInList);
         var name = Advance().Text;
         Advance(); // in
