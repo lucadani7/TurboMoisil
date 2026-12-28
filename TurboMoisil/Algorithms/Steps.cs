@@ -435,6 +435,12 @@ internal static class Steps
         $"the discriminant is {InPower(b)} ** 2 - 4 * {InProduct(a)} * {InProduct(c)} = {value}";
     public static string QuadraticSolution(Formula symbol, Formula minusB, Formula root, Formula twoA, string sign, Formula solution) =>
         $"{symbol} = ({minusB} {sign} {InProduct(root)}) / {InPower(twoA)} = {solution}";
+    public static string WithoutSquare(Formula symbol, Formula value, Formula equation) => $"let {symbol} = {value}, so that the square disappears: {equation} = 0";
+    public static string CubicDiscriminant(Formula p, Formula q, Formula value) =>
+        $"with p = {p} and q = {q}, (q/2) ** 2 + (p/3) ** 3 = {value}";
+    public static string Cardano(Formula symbol, Formula value) => $"it is positive, so there is one real root, from Cardano's formula: {symbol} = {value}";
+    public static string ThreeRoots(Formula symbol, Formula size, Formula cosine) =>
+        $"it is negative, so there are three real roots: {symbol} = {InProduct(size)} * cos(angle), where cos(3 * angle) = {cosine}";
     public static string RationalRoot(Formula symbol, Formula root) => $"{symbol} = {root} is a solution, so divide with Horner's scheme:";
     public static string Remains(Formula rest) => $"what remains is {rest} = 0";
     public static string NoRealSolutions(Formula formula) => $"{formula} = 0 has no real solutions";

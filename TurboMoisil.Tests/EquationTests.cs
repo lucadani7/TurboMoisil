@@ -24,6 +24,15 @@ public class EquationTests
     [InlineData("x ** 4 + 4", "C", "[-1 - i, -1 + i, 1 - i, 1 + i]")]
     [InlineData("x ** 4 - 5 * x ** 2 + 4", "R", "[-2, -1, 1, 2]")]
     [InlineData("x ** 5 - x - 1", "Q", "[]")]
+    // Degree 3 without rational solutions: three real ones from the angle of Viete, or a single one from Cardano's formula
+    [InlineData("x ** 3 - 3 * x + 1", "R", "[-2 * cos(pi / 9), 2 * sin(pi / 18), 2 * cos(2 * pi / 9)]")]
+    [InlineData("x ** 3 - 3 * x + 1", "Q", "[]")]
+    [InlineData("x ** 3 + 3 * x ** 2 - 3", "R", "[-1 - 2 * cos(2 * pi / 9), -1 - 2 * sin(pi / 18), -1 + 2 * cos(pi / 9)]")]
+    [InlineData("x ** 3 - 6 * x - 6", "R", "[2 ** (2/3) + 2 ** (1/3)]")]
+    [InlineData("x ** 3 + 3 * x ** 2 + 3 * x + 3", "R", "[-1 - 2 ** (1/3)]")]
+    [InlineData("2 * x ** 3 + 5 * x ** 2 - 7 * x + 3", "R", "[-5/6 - (602 - 9 * sqrt(761)) ** (1/3) / 6 - (602 + 9 * sqrt(761)) ** (1/3) / 6]")]
+    [InlineData("(x ** 3 - 3 * x + 1) * (x - 1)", "R", "[-2 * cos(pi / 9), 2 * sin(pi / 18), 1, 2 * cos(2 * pi / 9)]")]
+    [InlineData("x ** 6 - 3 * x ** 2 + 1", "R", "[-sqrt(2) * sqrt(cos(2 * pi / 9)), -sqrt(2) * sqrt(sin(pi / 18)), sqrt(2) * sqrt(sin(pi / 18)), sqrt(2) * sqrt(cos(2 * pi / 9))]")]
     [InlineData("x ** 4 + x + 1", "R", "[]")]
     public void Solves_polynomials(string f, string set, string expected) => Assert.Equal(expected, Eval($"solve({f}, x, {set})"));
 
@@ -118,5 +127,44 @@ public class EquationTests
             var f = string.Join(" * ", roots.Select(root => $"(x - ({root}))"));
             Assert.Equal(Moi.List(roots.Distinct().Order()), Eval($"solve(expand({f}), x, R)"));
         }
+    }
+
+    [Fact]
+    public void Cubics_have_the_same_solutions_as_with_decimals()
+    {
+        var random = new Random(3);
+        for (var i = 0; i < 60; i++)
+        {
+            var size = i % 2 == 0 ? 5 : 60;
+            int[] f = [.. Enumerable.Range(0, 4).Select(_ => random.Next(-size, size + 1))];
+            if (f[3] == 0) continue;
+            var output = Moi.Run($$"""
+                symbol x;
+                var f = {{f[3]}} * x ** 3 + {{f[2]}} * x ** 2 + {{f[1]}} * x + {{f[0]}};
+                var exact = solve(f, 0, x, R);
+                var near = solve(1.0 * f, 0, x, R);
+                assert(len(exact) == len(near));
+                for (var i = 0; i < len(near); i += 1) {
+                    assert(abs(double(exact[i]) - double(near[i])) < 0.000001);
+                }
+                print("good");
+                """);
+            Assert.Equal("good", output);
+        }
+    }
+
+    [Fact]
+    public void Shows_how_a_cubic_is_solved()
+    {
+        Assert.Equal(
+            """
+            solve: let x = t - 1, so that the square disappears: t ** 3 - 3 * t - 1 = 0
+            solve: with p = -3 and q = -1, (q/2) ** 2 + (p/3) ** 3 = -3/4
+            solve: it is negative, so there are three real roots: t = 2 * cos(angle), where cos(3 * angle) = 1/2
+            solve: x = -1 + 2 * cos(pi / 9)
+            solve: x = -1 - 2 * sin(pi / 18)
+            solve: x = -1 - 2 * cos(2 * pi / 9)
+            """, Moi.Steps("symbol x; solve(x ** 3 + 3 * x ** 2 - 3, 0, x, R);"), ignoreLineEndingDifferences: true);
+        Assert.Contains("one real root, from Cardano's formula", Moi.Steps("symbol x; solve(x ** 3 + x + 1, 0, x, R);"));
     }
 }

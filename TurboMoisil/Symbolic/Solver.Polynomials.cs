@@ -163,22 +163,23 @@ internal sealed partial class Solver
     {
         var coefficients = f.Select(Number.Of).ToList<Formula>();
         if (f.Length <= 3) return SolvePolynomial(coefficients);
-        if (SolveInPowers(coefficients) is { } solutions) return solutions;
+        if (SolveInPowers(coefficients, FindsCubics && !IsComplex ? 3 : 2) is { } solutions) return solutions;
         var formula = Univariate.ToFormula(coefficients, _symbol);
         if (!IsComplex && IntegerPolynomial.CountRealRoots(f) == 0)
         {
             _step?.Invoke(Steps.NoRealSolutions(formula));
             return [];
         }
+        if (FindsCubics && f.Length == 4) return SolveCubic(f);
         throw new RuntimeException(Messages.NoExactSolution(formula.ToString()));
     }
 
     // x**4 - 5*x**2 + 4 is y**2 - 5*y + 4 with y = x**2. Null if this does not help.
-    private List<Formula>? SolveInPowers(List<Formula> coefficients)
+    private List<Formula>? SolveInPowers(List<Formula> coefficients, int maxDegree = 2)
     {
         var step = Enumerable.Range(1, coefficients.Count - 1).Where(i => coefficients[i] is not Number { IsZero: true })
             .Aggregate(0, (gcd, i) => (int)BigInteger.GreatestCommonDivisor(gcd, i));
-        if (step <= 1 || (coefficients.Count - 1) / step > 2) return null;
+        if (step <= 1 || (coefficients.Count - 1) / step > maxDegree) return null;
 
         var inside = coefficients.Where((_, i) => i % step == 0).ToList();
         List<Formula> values;
@@ -193,7 +194,7 @@ internal sealed partial class Solver
             var name = NewUnknown(Univariate.ToFormula(coefficients, _symbol));
             var kernel = Algebra.Raise(_symbol, Number.Of(step));
             _step?.Invoke(Steps.NewUnknown(name, kernel, Univariate.ToFormula(inside, name)));
-            var solver = new Solver(name, _set, _step, _depth + 1);
+            var solver = new Solver(name, _set, _step, _depth + 1) { FindsCubics = FindsCubics };
             values = solver.SolvePolynomial(inside);
             Include(solver);
             foreach (var value in values) _step?.Invoke(Steps.BackToUnknown(kernel, value));

@@ -5,6 +5,8 @@
         <TargetFramework>net11.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <!-- The number of a release comes from its tag -->
+        <Version>0.0.0</Version>
     </PropertyGroup>
 
     <ItemGroup>

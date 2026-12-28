@@ -5,7 +5,7 @@
 This extension adds, for `.moi` programs:
 
 - colors
-- errors while you type
+- errors while you type, and warnings about variables that are never used
 - completion and signatures for all the functions, the built-in ones and yours
 - a Run button, or F5
 

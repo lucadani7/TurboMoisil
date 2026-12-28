@@ -40,16 +40,16 @@ public static class Eigen
     public static List<Expression> Values(Matrix matrix, Action<string>? step)
     {
         matrix.RequireSquare("eigenvalues");
-        return [.. FindValues(matrix, step).SelectMany(item => Enumerable.Repeat(matrix.ToExpression(item.Value), item.Times))];
+        return [.. FindValues(matrix, step, findsCubics: true).SelectMany(item => Enumerable.Repeat(matrix.ToExpression(item.Value), item.Times))];
     }
 
-    private static List<(Formula Value, int Times)> FindValues(Matrix matrix, Action<string>? step)
+    private static List<(Formula Value, int Times)> FindValues(Matrix matrix, Action<string>? step, bool findsCubics = false)
     {
         // t*A has the eigenvalues of A multiplied by t
         if (matrix.HasSymbols && CommonFactor(matrix) is { } factor)
         {
             var rest = Matrix.Build(matrix.RowCount, matrix.ColumnCount, (i, j) => Matrix.Tidy(Algebra.Divide(matrix[i, j], factor)));
-            return FindValues(rest, step).ConvertAll(item => (Matrix.Tidy(Algebra.Multiply(factor, item.Value)), item.Times));
+            return FindValues(rest, step, findsCubics).ConvertAll(item => (Matrix.Tidy(Algebra.Multiply(factor, item.Value)), item.Times));
         }
 
         var used = matrix.Elements.SelectMany(Univariate.SymbolsIn).Select(symbol => symbol.Name).ToHashSet();
@@ -58,7 +58,7 @@ public static class Eigen
         List<Formula> roots;
         try
         {
-            roots = Solver.Solve(polynomial, [], x, NumberSet.Complex, null, null).Solutions;
+            roots = Solver.Solve(polynomial, [], x, NumberSet.Complex, null, null, findsCubics).Solutions;
         }
         catch (RuntimeException)
         {

@@ -9,15 +9,17 @@ namespace TurboMoisil.Runtime;
 public sealed class Snapshot
 {
     private readonly List<Action> _undo = [];
-    private readonly Dictionary<string, object?> _variables;
+    private readonly Frame _frame;
+    private readonly object?[] _variables;
 
-    public Snapshot(Dictionary<string, object?> variables, MoiObject? self)
+    public Snapshot(Frame frame)
     {
-        _variables = new Dictionary<string, object?>(variables);
+        _frame = frame;
+        _variables = [.. frame.Variables];
 
         // A queue and not recursion, because a linked list can be very long
         var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
-        var waiting = new Queue<object?>(variables.Values.Append(self));
+        var waiting = new Queue<object?>(_variables.Append(frame.Self));
         while (waiting.TryDequeue(out var value))
         {
             if (value is null or string || !visited.Add(value) || Save(value) is not { } undo) continue;
@@ -29,11 +31,11 @@ public sealed class Snapshot
         }
     }
 
-    /// <summary>Brings back the contents of the lists and objects, and returns the variables.</summary>
-    public Dictionary<string, object?> Restore()
+    /// <summary>Brings back the variables, and the contents of the lists and objects.</summary>
+    public void Restore()
     {
         foreach (var undo in _undo) undo();
-        return new Dictionary<string, object?>(_variables);
+        _variables.CopyTo(_frame.Variables, 0);
     }
 
     /// <summary>The values inside a list, a collection or an object.</summary>

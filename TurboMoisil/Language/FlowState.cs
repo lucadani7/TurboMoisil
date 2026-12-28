@@ -14,6 +14,14 @@ public sealed class Variable(string name, MoiType type)
     /// <summary>A constant keeps its first value, and nothing in it can change.</summary>
     public bool IsConstant { get; init; }
 
+    /// <summary>Its declaration is wrong, so its type is not known.</summary>
+    public bool IsBroken { get; init; }
+
+    /// <summary>Where it is declared, or 0 if it does not matter whether it is used.</summary>
+    public int Line { get; init; }
+    public int Column { get; init; }
+    public bool IsUsed { get; set; }
+
     /// <summary>For symbol y(t) it is t, and for other variables it is null.</summary>
     public string? Argument { get; init; }
 }

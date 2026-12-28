@@ -40,6 +40,7 @@ public sealed partial class TypeChecker
     {
         var checker = new TypeChecker();
         checker.CheckProgram(program);
+        if (checker._problems.Find(problem => !problem.IsWarning) is { } first) throw Error(first.Line, first.Column, first.Message);
         return new CheckedProgram(program, checker._conversions, checker._constants, checker._applications, checker._ownMembers);
     }
 
@@ -59,14 +60,17 @@ public sealed partial class TypeChecker
             {
                 throw Error(function.Line, function.Column, Messages.DuplicateFunction(function.Name));
             }
+            if (IsBuiltin(function.Name)) Warn(function.Line, function.Column, Messages.AlsoBuiltIn(function.Name));
         }
 
         _scopes.Push([]);
         _isOutsideFunctions = true;
-        foreach (var constant in program.Constants) CheckVariable(constant);
+        CheckStatements(program.Constants);
         _isOutsideFunctions = false;
-        foreach (var type in program.Classes) CheckClass(type);
-        foreach (var function in program.Functions) CheckFunction(function);
+        foreach (var type in program.Classes) Attempt(() => CheckClass(type));
+        _class = null;
+        foreach (var function in program.Functions) Attempt(() => CheckFunction(function));
+        CloseScope();
     }
 
     private void CheckClass(ClassNode type)
@@ -86,7 +90,7 @@ public sealed partial class TypeChecker
             Declare(field.Name, fieldType, field.Line, field.Column, isField: true);
         }
         _class = type;
-        foreach (var function in type.Functions) CheckFunction(function);
+        foreach (var function in type.Functions) Attempt(() => CheckFunction(function));
         _class = null;
         _scopes.Pop();
     }
@@ -98,6 +102,7 @@ public sealed partial class TypeChecker
     private void CheckFunction(FunctionNode function)
     {
         _function = function;
+        var errorsBefore = _errorCount;
         Resolve(function.ResultType);
         _state = FlowState.Start;
         foreach (var known in _scopes.SelectMany(scope => scope.Values)) _state = _state.Assign(known, notNull: false); // constants and fields
@@ -110,7 +115,7 @@ public sealed partial class TypeChecker
         CheckBlock(function.Body);
         _scopes.Pop();
 
-        if (_state.IsReachable && MoiType.From(function.ResultType) != MoiType.Void)
+        if (_state.IsReachable && _errorCount == errorsBefore && MoiType.From(function.ResultType) != MoiType.Void)
         {
             throw Error(function.Line, function.Column, Messages.MissingReturn(function.Name, function.ResultType));
         }
@@ -149,11 +154,11 @@ public sealed partial class TypeChecker
 
     // ---------- Variables ----------
 
-    private Variable Declare(string name, MoiType type, int line, int column, string? argument = null, bool isField = false, bool isConstant = false)
+    private Variable Declare(string name, MoiType type, int line, int column, string? argument = null, bool isField = false, bool isConstant = false, bool warnIfUnused = false)
     {
         if (_classes.ContainsKey(name)) throw Error(line, column, Messages.DuplicateClass(name));
         if (FindVariable(name) is not null) throw Error(line, column, Messages.DuplicateVariable(name));
-        var variable = new Variable(name, type) { Argument = argument, IsField = isField, IsConstant = isConstant };
+        var variable = new Variable(name, type) { Argument = argument, IsField = isField, IsConstant = isConstant, Line = warnIfUnused ? line : 0, Column = column };
         _scopes.Peek().Add(name, variable);
         return variable;
     }
@@ -172,8 +177,8 @@ public sealed partial class TypeChecker
     private void CheckBlock(BlockStmt block)
     {
         _scopes.Push([]);
-        foreach (var statement in block.Statements) CheckStatement(statement);
-        _scopes.Pop();
+        CheckStatements(block.Statements);
+        CloseScope();
     }
 
     private void CheckStatement(Stmt stmt)
@@ -220,7 +225,7 @@ public sealed partial class TypeChecker
             var value = s.Value!; // the parser does not allow var without a value
             var type = CheckValue(value);
             if (type.HasUnknown) throw Error(value, Messages.CannotInferType(s.Name, type));
-            _state = _state.Assign(Declare(s.Name, type, s.Line, s.Column), type is not OptionalType);
+            _state = _state.Assign(Declare(s.Name, type, s.Line, s.Column, warnIfUnused: true), type is not OptionalType);
             return;
         }
 
@@ -234,13 +239,13 @@ public sealed partial class TypeChecker
                 if (CheckExpr(s.Argument) != MoiType.Symbol) throw Error(s.Argument, Messages.NotSymbol(s.Argument.Name));
                 declared = MoiType.Expr;
             }
-            _state = _state.Assign(Declare(s.Name, declared, s.Line, s.Column, s.Argument?.Name), notNull: true);
+            _state = _state.Assign(Declare(s.Name, declared, s.Line, s.Column, s.Argument?.Name, warnIfUnused: true), notNull: true);
             return;
         }
 
         // Check the value first, so that int x = x; does not find the new x
         var actual = s.Value is null ? null : Expect(s.Value, declared);
-        var variable = Declare(s.Name, declared, s.Line, s.Column, isConstant: s.IsConstant);
+        var variable = Declare(s.Name, declared, s.Line, s.Column, isConstant: s.IsConstant, warnIfUnused: true);
         if (actual is not null) _state = _state.Assign(variable, actual is not OptionalType);
     }
 
@@ -280,6 +285,7 @@ public sealed partial class TypeChecker
         if (target is NameExpr name)
         {
             var variable = FindVariable(name.Name) ?? throw Error(name, Messages.UnknownName(name.Name));
+            if (variable.IsBroken) throw new ConsequenceException();
             if (variable.Type == MoiType.Symbol) throw Error(name, Messages.SymbolHasNoValue(name.Name));
             if (variable.IsField) _ownMembers.Add(name);
             return variable.Type;
@@ -410,13 +416,13 @@ public sealed partial class TypeChecker
         var loop = new Loop();
         _loops.Push(loop);
         _scopes.Push([]); // the test can use the variables of the body
-        foreach (var statement in s.Body.Statements) CheckStatement(statement);
+        CheckStatements(s.Body.Statements);
         _loops.Pop();
 
         // The test is reached from the end of the body, or by continue
         _state = _state.Join(loop.AfterContinue);
         var (_, whenFalse) = CheckCondition(s.Condition);
-        _scopes.Pop();
+        CloseScope();
         _state = whenFalse.Join(loop.AfterBreak);
     }
 

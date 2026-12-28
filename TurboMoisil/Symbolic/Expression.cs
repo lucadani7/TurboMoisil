@@ -260,7 +260,7 @@ public sealed class Expression
         var equation = this - other;
         equation.RequireKnown();
         if (other.Formula is not Number { IsZero: true }) step?.Invoke(Steps.MoveToLeft(equation.Formula));
-        var (solutions, conditions) = Solver.Solve(equation.Formula, equation._conditions, unknown, set, Ends(interval), step);
+        var (solutions, conditions) = Solver.Solve(equation.Formula, equation._conditions, unknown, set, Ends(interval), step, findsCubics: true);
         return solutions.ConvertAll(solution => new Expression(solution,
             conditions.Concat(equation._conditions.SelectMany(condition => condition.Substitute(unknown.Name, solution)))));
     }

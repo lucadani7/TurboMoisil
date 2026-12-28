@@ -1,4 +1,4 @@
-function bubbleSort(int[] v): void {
+function myBubbleSort(int[] v): void {
     for (var i = 0; i < len(v) - 1; i += 1) {
         for (var j = 0; j < len(v) - 1 - i; j += 1) {
             if (v[j] > v[j + 1]) {
@@ -21,7 +21,7 @@ function dayKind(int day): string {
 
 function main(): void {
     var v = [5, 2, 9, 1, 7];
-    bubbleSort(v);
+    myBubbleSort(v);
 
     int total;
     total = 0;

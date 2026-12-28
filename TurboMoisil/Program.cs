@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Text;
 using TurboMoisil.Language;
 using TurboMoisil.Runtime;
@@ -29,6 +30,12 @@ class Program
         {
             case [] when File.Exists(example):
                 return RunFile(example, File.Exists(exampleData) ? exampleData : null);
+            case ["--version"]:
+                Console.WriteLine(Messages.Version(FindVersion()));
+                return 0;
+            case ["--help"]:
+                Console.WriteLine(Messages.CommandLine);
+                return 0;
             case ["--check"]:
                 using (var input = new StreamReader(Console.OpenStandardInput(), Encoding.UTF8))
                 {
@@ -51,6 +58,16 @@ class Program
         }
     }
 
+    // Only a release has a number. Otherwise, the commit tells how new the program is: 0.0.0+4765a41...
+    private static string FindVersion()
+    {
+        const int commitLetters = 7;
+        var version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
+        var (number, commit) = version.Split('+') is [var first, var second] ? (first, second) : (version, "");
+        if (number != "0.0.0") return number;
+        return commit.Length < commitLetters ? "(built from the source code)" : $"(built from the source code, commit {commit[..commitLetters]})";
+    }
+
     // The program cannot choose files by itself: only the user gives one, in the command
     private static TextReader OpenData(string? path)
     {
@@ -68,9 +85,15 @@ class Program
 
     private static int RunFile(string path, string? data = null)
     {
+        var source = "";
         try
         {
-            var program = TypeChecker.Check(Parser.Parse(File.ReadAllText(path)));
+            source = File.ReadAllText(path);
+            var errors = TypeChecker.FindProblems(source).Where(problem => !problem.IsWarning).ToList();
+            foreach (var error in errors) Console.Error.WriteLine(ErrorReport.Describe(new LanguageException(error.Message, error.Line, error.Column), source));
+            if (errors.Count > 0) return 1;
+
+            var program = TypeChecker.Check(Parser.Parse(source));
             using var reader = OpenData(data);
             var isKeyboard = data is null && !Console.IsInputRedirected;
             var input = isKeyboard ? new InputReader(reader, Console.Write, Keyboard.ReadKey) : new InputReader(reader);
@@ -79,7 +102,7 @@ class Program
         }
         catch (LanguageException error)
         {
-            Console.Error.WriteLine(Messages.AtPosition(error.Line, error.Column, error.Message));
+            Console.Error.WriteLine(ErrorReport.Describe(error, source));
             return 1;
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)

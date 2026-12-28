@@ -5,4 +5,19 @@ public sealed class LanguageException(string message, int line, int column) : Ex
 {
     public int Line { get; } = line;
     public int Column { get; } = column;
+
+    private const int MaxCalls = 5;
+    private readonly List<(string Caller, int Line)> _calls = [];
+
+    /// <summary>How the program got to the error: the function that made each call and the line of the call, from the last one to main.</summary>
+    public IReadOnlyList<(string Caller, int Line)> Calls => _calls;
+
+    /// <summary>In a deep recursion, only the last calls are kept, and the others are counted.</summary>
+    public int OtherCalls { get; private set; }
+
+    public void AddCall(string caller, int line)
+    {
+        if (_calls.Count < MaxCalls) _calls.Add((caller, line));
+        else OtherCalls++;
+    }
 }

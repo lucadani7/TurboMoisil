@@ -54,6 +54,7 @@ public class ExampleTests
         [-5, 2]
         [] [-i, i]
         [3] [1/2, 3] [-sqrt(2), 1/2, sqrt(2), 3]
+        [2 ** (2/3) + 2 ** (1/3)] [-2 * cos(pi / 9), 2 * sin(pi / 18), 2 * cos(2 * pi / 9)]
         [0, 1] [2] [3]
         [1.1673039782614187]
         (x - 1) * (x + 1) * (x ** 2 + 1)
@@ -502,6 +503,12 @@ public class ExampleTests
         """)]
     public void Prints_the_expected_output(string name, string expected) =>
         Assert.Equal(expected, RunExample(Path.Combine(Folder, $"{name}.moi")), ignoreLineEndingDifferences: true);
+
+    [Fact]
+    public void Examples_have_no_warnings()
+    {
+        foreach (var file in Directory.GetFiles(Folder, "*.moi")) Assert.Equal("[]", EditorSupport.Check(File.ReadAllText(file)));
+    }
 
     [Fact]
     public void Every_example_runs()

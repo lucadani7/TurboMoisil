@@ -139,9 +139,9 @@ function check(document, problems) {
         if (document.isClosed || document.version !== version) return; // a newer check follows
         if (error) return showFailure(error);
         hasWarned = false;
-        problems.set(document.uri, JSON.parse(output).map((/** @type {{ line: number, column: number, message: string }} */ problem) => {
+        problems.set(document.uri, JSON.parse(output).map((/** @type {{ line: number, column: number, message: string, isWarning?: boolean }} */ problem) => {
             const range = rangeOf(document, new vscode.Position(problem.line - 1, problem.column - 1));
-            const diagnostic = new vscode.Diagnostic(range, problem.message, vscode.DiagnosticSeverity.Error);
+            const diagnostic = new vscode.Diagnostic(range, problem.message, problem.isWarning ? vscode.DiagnosticSeverity.Warning : vscode.DiagnosticSeverity.Error);
             diagnostic.source = TASK_SOURCE;
             return diagnostic;
         }));

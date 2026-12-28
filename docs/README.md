@@ -36,7 +36,7 @@ Hello World
 ```
 
 - **`main` is mandatory**, and you have to write it yourself, in every program. The program starts with it.
-- `main` takes no arguments, returns `void`, and stays outside classes.
+- `main` takes no arguments, returns `void`, and stays outside classes. So do [`help` and `readDocs`](#functions-that-cannot-be-in-a-class).
 - Around it there can be other functions and classes, in any order.
 - Braces are mandatory, and simple statements end with a semicolon.
 
@@ -46,8 +46,8 @@ Turbo Moisil is an **interpreted** language, but the whole program is checked be
 
 1. The **lexer** splits the text into words and signs.
 2. The **parser** builds a tree of the program from them.
-3. The **type checker** looks for mistakes in the whole tree. If there is one, the program does not start.
-4. The **interpreter** goes through the tree and runs each statement.
+3. The **type checker** looks for mistakes in the whole tree, and shows all of them. If there is one, the program does not start.
+4. The **interpreter** prepares each function at its first call, by finding the places of its variables, and then runs it.
 
 - There is nothing to compile: `moisil program.moi` checks and runs the program, and creates no other file.
 - Wrong types and unknown names are found before the start, even in a function that is never called. Mistakes that depend on values, like a division by a variable that is 0, appear while it runs.
@@ -271,7 +271,52 @@ function main(): void {
 
 - The types of the parameters and of the result are always written. `void` means that there is no result.
 - Lists, collections and objects are shared: a function that changes its parameter changes the original. `copyOf` makes a copy, together with the lists and collections inside. Only the objects inside stay shared.
-- A function of yours can have the name of a built-in one, and then yours is used. Only `help` and `readDocs` cannot be declared again.
+- A function of yours can have the name of a built-in one, and then yours is used.
+
+### Your own algorithms
+
+Nobody has to use the built-in functions. But writing them again is **not recommended**, except for learning how an algorithm works, or when your teacher asks for it: the built-in ones are tested, and faster, because they are compiled.
+
+When you do it, choose another name, so that everybody sees which one is used:
+
+```moi
+function myGcd(int a, int b): int {
+    while (b != 0) {
+        var remainder = a % b;
+        a = b;
+        b = remainder;
+    }
+    return a;
+}
+
+function mySort(int[] v): void {
+    for (var i = 1; i < len(v); i += 1) {
+        for (var j = i; j > 0 && v[j - 1] > v[j]; j -= 1) {
+            swap(v[j - 1], v[j]);
+        }
+    }
+}
+
+function main(): void {
+    int[] v = [5, 2, 8, 1];
+    mySort(v);
+    print(v);
+    print(myGcd(48, 18), gcd(48, 18));
+}
+```
+
+```
+[1, 2, 5, 8]
+6 6
+```
+
+The same name also works, and then the program uses yours. This way, a program that already has a function called `mod` still runs when a new version brings a built-in one. VS Code shows a warning there, because it can be confusing. It can only see the name: whether `mySort` really sorts, only you know.
+
+Almost every name can be used again. These cannot:
+
+- `help` and `readDocs`, which belong to the language
+- `swap`, because it changes the variables themselves, which a function cannot do with numbers
+- the names of types, like `int`, `double`, `graph` or `point`
 
 ## Lists
 
@@ -501,6 +546,28 @@ A type without `?` is never `null`, not even `string`. And `null` alone does not
 | `var v = [1, null, 3];` | yes: the type is `int?[]` |
 | `var v = [];` | no, for the same reason: write `int[] v = [];` |
 
+### Operations with null are forbidden
+
+`null` means that there is no value, so there is nothing to add, compare or give to a function. Languages do not agree here either:
+
+| | SQL | JavaScript | Turbo Moisil |
+|---|---|---|---|
+| `null + 5` | `null` | `5` | an error |
+| `null < 5` | `null` | `true` | an error |
+| The sum of 1, `null` and 3 | `4`, because `null` is skipped | `4` | an error |
+| Is `null` equal to `null`? | `null`, so not true | `true` | `true` |
+
+Where such operations are allowed, a missing value goes further without being noticed: in SQL, the average of 1, `null` and 3 is `2`, as if there were only two numbers. Here the program does not start until you say what to do when there is no value.
+
+The same is true for a variable that may be `null`, like `int? k`: `k + 5` is an error until you check it.
+
+Only these work with `null`, and none of them calculates with it:
+
+- comparing with `==` and `!=`: `if (k != null) { print(k + 5); }`
+- replacing it with another value: `(k ?? 0) + 5`
+- showing it: `print(k)`, and `concat("k = ", k)`, which writes the word `null`
+- keeping it in a variable or in a list, and looking for it there: `null in [1, null]`
+
 ## Classes
 
 ```moi
@@ -547,8 +614,19 @@ Student(name: "Dan", mark: 6) true
 - An object is created with a value for each field, in order, without `new`.
 - Inside a class, its fields and functions are used directly by name, without `this`.
 - Classes do not inherit from each other.
-- `main`, `help` and `readDocs` cannot be in a class.
 - `equals(a, b)` compares two objects, and `copyOf(a)` makes a copy, together with the lists inside. The objects inside stay shared.
+
+### Functions that cannot be in a class
+
+Three functions must stay outside classes, both `open class` and `final class`:
+
+| Function | Why |
+|---|---|
+| `main()` | it starts the program, and nobody should have to write a class for that |
+| `help(name)` | it explains a function to the person who writes the program, so it is not part of what an object does |
+| `readDocs()` | it opens the documentation for the same person |
+
+They can be neither declared nor called there. All the other functions can be in a class or outside.
 
 ## Exact mathematics
 
@@ -600,6 +678,25 @@ C: [-2, -sqrt(2), -i, i, 1/2, 1, sqrt(2)]
 ```
 
 Each larger set brings new solutions: the negative one, the fraction, the square roots, and then those with `i`. The degree is 7, so there are 7 solutions on `C`.
+
+Equations of degree 3 are solved exactly too, even without rational solutions:
+
+```moi
+function main(): void {
+    symbol x;
+    print(solve(x ** 3 - 6 * x - 6, 0, x, R));
+    print(solve(x ** 3 - 3 * x + 1, 0, x, R));
+    print([double(s) for (s in solve(x ** 3 - 3 * x + 1, 0, x, R))]);
+}
+```
+
+```
+[2 ** (2/3) + 2 ** (1/3)]
+[-2 * cos(pi / 9), 2 * sin(pi / 18), 2 * cos(2 * pi / 9)]
+[-1.8793852415718169, 0.3472963553338607, 1.532088886237956]
+```
+
+With one real solution, it comes from Cardano's formula, with cube roots. With three, that formula would need complex numbers although the solutions are real, so they are written with the angle found by Viete. After `showSteps();` you see which case it is. For larger degrees, only some equations have an exact answer: write a number as a double, like `1.0`, for approximate solutions.
 
 ## Nondeterministic algorithms
 
@@ -678,6 +775,16 @@ Result:
 - `help(gcd)` tells what a function does. It always needs the name of a function, without quotes.
 - `readDocs()` opens this documentation in the browser. It takes no arguments and needs an Internet connection.
 - `showSteps()` makes the algorithms print what they do, and `hideSteps()` stops it.
-- Types, names and missing values are checked before the program starts. An error always has the line and the column where it is.
+- Types, names and missing values are checked before the program starts, and all the mistakes are shown together. After a mistake in the syntax, like a missing `;`, the rest cannot be understood, so only that one is shown.
+- An error has the line and the column where it is, and shows that line. If it appears while the program runs, it also tells how the program got there:
+
+```
+Line 2, column 14: Index 5 does not exist: there are 2 elements, numbered from 0
+  2 |     return v[i];
+    |              ^
+  called from main, line 5
+```
+
+- In VS Code, there are also warnings, which do not stop the program: `count is never used`, and `The program never gets here`, for example after `return`.
 - `Unknown function quikSort. Did you mean quickSort?` is how a wrong name is explained.
 - Names that you know from other languages are explained too: `Unknown function strpos. In Turbo Moisil, use indexOf`.

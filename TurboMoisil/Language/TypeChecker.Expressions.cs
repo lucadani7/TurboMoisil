@@ -53,6 +53,7 @@ public sealed partial class TypeChecker
 
     private string MayBeNull(Expr expr) => expr switch
     {
+        NullExpr => Messages.NothingWithNull,
         FieldExpr field => Messages.FieldMayBeNull(field.Name),
         NameExpr name when FindVariable(name.Name) is { IsField: true } => Messages.FieldMayBeNull(name.Name),
         NameExpr name => Messages.MayBeNull(name.Name),
@@ -137,6 +138,8 @@ public sealed partial class TypeChecker
                 _ => throw Error(name, Messages.UnknownName(name.Name))
             };
         }
+        variable.IsUsed = true;
+        if (variable.IsBroken) throw new ConsequenceException();
         if (variable.IsField) _ownMembers.Add(name);
         if (!_state.HasValue(variable)) throw Error(name, Messages.UsedBeforeValue(name.Name));
         return _state.IsNotNull(variable) ? variable.Type.WithoutNull : variable.Type;
@@ -182,6 +185,7 @@ public sealed partial class TypeChecker
             if (call.Arguments.Count != 1) throw Error(call, Messages.WrongArgumentCount(call.Function, 1, call.Arguments.Count));
             Expect(call.Arguments[0], MoiType.Expr);
             _applications[call] = argument;
+            FindVariable(call.Function)!.IsUsed = true;
             return MoiType.Expr;
         }
 

@@ -37,9 +37,10 @@ internal sealed partial class Solver
     /// The given conditions are what the equation needs to make sense. An interval keeps only the solutions inside it.
     /// </summary>
     public static (List<Formula> Solutions, List<Condition> Conditions) Solve(
-        Formula formula, IReadOnlyList<Condition> conditions, Symbol symbol, NumberSet set, (Formula From, Formula To)? interval, Action<string>? step)
+        Formula formula, IReadOnlyList<Condition> conditions, Symbol symbol, NumberSet set, (Formula From, Formula To)? interval, Action<string>? step,
+        bool findsCubics = false)
     {
-        var solver = new Solver(symbol, set, step);
+        var solver = new Solver(symbol, set, step) { FindsCubics = findsCubics };
         var solutions = new List<Formula>();
         var found = solver.Find(formula).Distinct();
         if (interval is var (from, to)) found = [.. found.SelectMany(solution => InInterval(solution, from, to)).Distinct()];
@@ -241,7 +242,7 @@ internal sealed partial class Solver
 
     private List<Formula> SolveNext(Formula formula)
     {
-        var next = new Solver(_symbol, _set, _step, _depth + 1);
+        var next = new Solver(_symbol, _set, _step, _depth + 1) { FindsCubics = FindsCubics };
         var solutions = next.Find(formula);
         Include(next);
         return solutions;
@@ -266,7 +267,7 @@ internal sealed partial class Solver
         var unknown = NewUnknown(Algebra.Add(kernel, change(_symbol)));
         var equation = change(unknown);
         _step?.Invoke(Steps.NewUnknown(unknown, kernel, equation));
-        var solver = new Solver(unknown, NumberSet.Real, _step, _depth + 1);
+        var solver = new Solver(unknown, NumberSet.Real, _step, _depth + 1) { FindsCubics = FindsCubics };
         var values = solver.Find(equation).Distinct().Where(value => !value.HasImaginaryUnit).ToList();
         Include(solver);
         var solutions = new List<Formula>();
@@ -411,7 +412,7 @@ internal sealed partial class Solver
         {
             var isSimple = Univariate.Coefficients(changed, placeholder) is { Count: 2 };
             if (!isSimple) return SolveWithUnknown(call, name => Simplifier.Substitute(changed, placeholder.Name, name), GoBack);
-            var solver = new Solver(placeholder, NumberSet.Real, null, _depth + 1);
+            var solver = new Solver(placeholder, NumberSet.Real, null, _depth + 1) { FindsCubics = FindsCubics };
             var values = solver.Find(changed);
             Include(solver);
             foreach (var value in values) _step?.Invoke(Steps.BackToUnknown(call, value));

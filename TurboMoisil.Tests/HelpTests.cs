@@ -80,6 +80,17 @@ public class HelpTests
     public void Finds_similar_names(string name, string expected) =>
         Assert.Equal(expected, string.Join(", ", SimilarNames.Find(name, ["average", "min", "minA", "matrix"])));
 
+    // Nobody has to use the built-in functions: each can be written again, except the names of types and what belongs to the language
+    [Fact]
+    public void Built_in_functions_can_be_written_again()
+    {
+        string[] reserved = ["help", "readDocs", "int", "rational", "double", "complex", "expr", "bitset", "graph", "point"];
+        foreach (var (name, _) in TypeChecker.Signatures.Where(function => !reserved.Contains(function.Name)))
+        {
+            Moi.Check($"function {name}(bool a, bool b): bool {{ return a && b; }} function main(): void {{ bool c = {name}(true, false); }}");
+        }
+    }
+
     [Fact]
     public void Names_from_other_languages_lead_to_existing_functions()
     {

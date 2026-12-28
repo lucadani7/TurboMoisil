@@ -29,6 +29,7 @@ function main(): void {
 Node 3 cannot be reached, so its distance is `null`.
 
 - **Algorithms are part of the language.** More than 200 functions, from `quickSort` and `kmp` to `maxFlow` and `convexHull`.
+- **You do not have to use them**, but writing them again is not recommended, except for learning: they are tested and fast. See [your own algorithms](docs/README.md#your-own-algorithms).
 - **Results are exact.** `div(1, 3)` stays `1/3` and `sqrt(2)` stays `sqrt(2)`. You get approximate numbers only when you ask for them.
 - **Algorithms explain themselves.** After `showSteps()`, they print what they do, like on a blackboard.
 
@@ -58,6 +59,8 @@ Download the program for Windows, macOS or Linux from [Releases](https://github.
 ```
 moisil program.moi
 ```
+
+`moisil --version` tells which version you have.
 
 To build it from the source code, you need the [.NET 11 SDK](https://dotnet.microsoft.com/download):
 
@@ -122,7 +125,7 @@ found at 1
 ```
 
 - **`main` is mandatory.** You have to write `function main(): void { ... }` yourself, in every program, because nothing adds it for you. Without it, the program does not run.
-- **`main` stays outside classes.** It cannot be in an `open class` or in a `final class`. All the other functions can be in a class or outside.
+- **Three functions stay outside classes of any kind: `main()`, `help()` and `readDocs()`.** They cannot be in an `open class` or in a `final class`. All the others can be in a class or outside.
 - Braces and semicolons are mandatory.
 - Write the type, or `var` when there is a value to tell it. Types are checked before the program starts.
 - There is no `/`. In many languages `7 / 2` is `3`, although a beginner expects `3.5`. Here you say which one you want: `div(7, 2)` is `3.5`, and `intdiv(7, 2)` is `3`.
@@ -135,7 +138,7 @@ found at 1
 - An `int` can be as large as you need, and `1_000_000` is easier to read than `1000000`.
 - `const int LIMIT = 100;` is a constant. Written outside functions, all of them can use it. Nothing can change it, not even what is inside a constant list.
 - `-7 % 3` is `-1`, as in Java and C#, and `mod(-7, 3)` is `2`, as in mathematics.
-- `int?` can also be `null`, and `a ?? b` means "b, if a is null".
+- `int?` can also be `null`, and `a ?? b` means "b, if a is null". Operations with `null` are forbidden: `null + 5` is an error, although in SQL it is allowed and gives `null`. [Why?](docs/README.md#operations-with-null-are-forbidden)
 
 ## Classes
 
@@ -179,7 +182,7 @@ Student(name: "Ana", mark: 9)
 - In an `open class`, everyone can read and change the fields.
 - In a `final class`, only the functions of the class can. Here `account.balance = 0;` is an error.
 - An object is created with a value for each field, in order, without `new`.
-- Both kinds can have functions, except `main`, which is always outside.
+- Both kinds can have functions, except `main()`, `help()` and `readDocs()`, which are always outside.
 - Classes do not inherit from each other. In some languages `open` and `final` are about inheritance, but not here.
 - After `var b = a;` both names mean the same object, as with lists. `copyOf(a)` makes another one and also copies the lists inside it, and `equals(a, b)` compares the fields.
 - `sortBy(students, "mark")` sorts a list of objects by a field, from the smallest. Objects with the same mark keep their order.
@@ -460,7 +463,7 @@ PHP was also made for web pages, where everything that comes from a form is a te
 | `[1, 2, 3][5]` | `null`, with a warning | an error: `Index 5 does not exist` |
 | Taking out the first of `[1, 2, 3]` | after `unset($v[0])`, the positions are 1 and 2 | after `removeAt(v, 0)`, they are 0 and 1 |
 | The largest `int`, plus 1 | becomes approximate: `9.2233720368548E+18` | exact: `9223372036854775808` |
-| The length of `"școală"` | `strlen` gives `8`, because it counts bytes, and `mb_strlen` gives `6` | `len` gives `6` |
+| The length of `"résumé"` | `strlen` gives `8`, because it counts bytes, and `mb_strlen` gives `6` | `len` gives `6` |
 | `$w = $v;` for a list | `$w` is a copy | `w` is the same list, as in Java and Python, and `copyOf(v)` is a copy |
 
 The most surprising one is `foreach` with `&`, which changes the elements of a list:

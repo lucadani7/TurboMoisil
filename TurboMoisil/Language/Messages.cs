@@ -119,6 +119,7 @@ public static class Messages
     public static string WrongType(MoiType expected, MoiType actual) => $"Expected {expected}, but this is {actual}";
     public static string NeedsConversion(MoiType expected, MoiType actual) =>
         $"Expected {expected}, but this is {actual}: write {expected}(...) to convert it";
+    public const string NothingWithNull = "null means that there is no value, so operations with it are forbidden";
     public static string MayBeNull(string what) => $"{what} may be null: check it with != null, or use ??";
     public static string NeverNull(MoiType type) => $"A value of type {type} is never null";
     public static string NoValue(string function) => $"{function} does not return a value";
@@ -161,6 +162,10 @@ public static class Messages
         [var only] => $"Unknown function {name}. Did you mean {only}?",
         _ => $"Unknown function {name}. Did you mean {string.Join(", ", similar.SkipLast(1))} or {similar[^1]}?"
     };
+    public const string NeverRuns = "The program never gets here";
+    public static string AlsoBuiltIn(string name) =>
+        $"{name} is also a built-in function, but this program uses yours. The built-in one is tested and faster, so writing it again is not recommended, except for learning";
+    public static string NeverUsed(string name) => $"{name} is never used";
     public static string UsedBeforeValue(string name) => $"{name} is used before it has a value";
     public static string DuplicateVariable(string name) => $"There is already a variable named {name}";
     public static string DuplicateFunction(string name) => $"There is already a function named {name}";
@@ -464,10 +469,14 @@ public static class Messages
         Turbo Moisil
           moisil program.moi            runs a program, with data from the keyboard
           moisil program.moi data.in    runs a program, with data from a file
+          moisil --version              tells which version this is
           moisil --check                finds the errors of the program from the standard input, as JSON
           moisil --functions            lists the built-in functions, as JSON
           moisil --docs                 writes the documentation of the functions, as in docs/functions.md
         """;
 
+    public static string CalledFrom(string caller, int line) => $"called from {caller}, line {line}";
+    public static string OtherCalls(int count) => count == 1 ? "and 1 more call" : $"and {count} more calls";
+    public static string Version(string number) => $"Turbo Moisil {number}";
     public static string AtPosition(int line, int column, string message) => $"Line {line}, column {column}: {message}";
 }

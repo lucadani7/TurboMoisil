@@ -1,5 +1,5 @@
 // The sieve of Eratosthenes: cross out the multiples of every prime
-function primes(int n): int[] {
+function myPrimes(int n): int[] {
     var composite = bitset(n + 1);
     int[] result = [];
     for (var i = 2; i <= n; i += 1) {
@@ -15,5 +15,5 @@ function primes(int n): int[] {
 }
 
 function main(): void {
-    print(primes(50));
+    print(myPrimes(50));
 }

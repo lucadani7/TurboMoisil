@@ -55,6 +55,7 @@ public class MatrixTests
     [InlineData("eigenvalues([[2, 1], [1, 2]])", "[1, 3]")]
     [InlineData("eigenvalues([[0, 1], [-1, 0]])", "[-i, i]")]
     [InlineData("eigenvalues([[2, 0], [0, 2]])", "[2, 2]")]
+    [InlineData("eigenvalues([[0, 1, 0], [0, 0, 1], [-1, 3, 0]])", "[-2 * cos(pi / 9), 2 * sin(pi / 18), 2 * cos(2 * pi / 9)]")]
     [InlineData("eigenvectors([[2, 1], [1, 2]], 3)", "[[1, 1]]")]
     [InlineData("eigenvectors([[2, 1], [1, 2]], 5)", "[]")]
     [InlineData("characteristicPolynomial(A, x)", "x ** 2 - 5 * x - 2")]
