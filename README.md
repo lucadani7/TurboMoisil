@@ -134,6 +134,7 @@ found at 1
 - A quotient is shown with decimals when they are exact, like `3.5`, and as a fraction when they never end, like `26/3`. `round(x, 2)` rounds it to the number `8.67`, and `decimals(x, 2)` gives a text for printing, which also keeps the zeros of `5.00`.
 - `**` is the power and `^` is XOR.
 - `while` tests before the body, so the body may never run. `do { ... } while (condition);` tests after it, so the body runs at least once.
+- There are two kinds of `for`: the classic one, `for (var i = 0; i < n; i += 1)`, which counts, and the enhanced one, `for (x in v)`, which gives each value directly, like `foreach` in other languages. [When to use each](docs/README.md#two-kinds-of-for).
 - `x in v` tells if a list, a set, a map, a trie or a string contains `x`.
 - `[x ** 2 for (x in v) if (x > 0)]` is a new list, made by a rule, like the sets in mathematics. The part with `if` is optional.
 - An `int` can be as large as you need, and `1_000_000` is easier to read than `1000000`.
@@ -180,9 +181,10 @@ Student(name: "Ana", mark: 9)
 150
 ```
 
-- In an `open class`, everyone can read and change the fields.
-- In a `final class`, only the functions of the class can. Here `account.balance = 0;` is an error.
-- An object is created with a value for each field, in order, without `new`.
+- In an `open class`, everyone can read and change the fields. It is like a `struct` in C++.
+- In a `final class`, only the functions of the class can. Here `account.balance = 0;` is an error. It is like a `class` with private fields in C++, Java or C#. [Which one to choose](docs/README.md#open-class-or-final-class).
+- `class` alone is an error: you always choose `open` or `final`.
+- An object is created with a value for each field, in order, without `new`. There is no constructor to write. A field like `int mark = 1;` can be missing: `Student("Dan")`. If the class has a function `check(): void`, it runs right then and can refuse wrong values. If it has `toString(): string`, `print` uses it. [Both are optional](docs/README.md#check-and-tostring).
 - Both kinds can have functions, except `main()`, `help()` and `readDocs()`, which are always outside.
 - Classes do not inherit from each other. In some languages `open` and `final` are about inheritance, but not here.
 - After `var b = a;` both names mean the same object, as with lists. `copyOf(a)` makes another one and also copies the lists inside it, and `equals(a, b)` compares the fields.

@@ -120,7 +120,11 @@ public class ClassTests
     [InlineData("class A { int x; }", Messages.OpenOrFinal)]
     [InlineData("open class A { open class B { } }", Messages.NestedClass)]
     [InlineData("open class A { int x; function f(): int { return this.x; } }", Messages.NoThis)]
-    [InlineData("open class A { int x = 5; }", "x gets its value when the object is created: A(...)")]
+    [InlineData("open class A { int x = 5; int y; } function main(): void { }", "y needs a value too, because a field before it has one: the fields without a value come first")]
+    [InlineData("open class A { int x = \"a\"; } function main(): void { }", "Expected int, but this is string")]
+    [InlineData("open class A { int x; int y = x; } function main(): void { }", "Unknown variable x")]
+    [InlineData("open class A { int x; A(int y) { } }", "A class does not need a constructor: A(...) already takes a value for each field. To refuse wrong values, write function check(): void")]
+    [InlineData("open class A { int x; function A(int y): void { } }", "A class does not need a constructor: A(...) already takes a value for each field. To refuse wrong values, write function check(): void")]
     [InlineData("open class A { print(1); }", "Expected a field, a function or '}', but found 'print'")]
     [InlineData("open class set { int x; }", "set is already a type, so choose another name for the class")]
     [InlineData("open class A { int x; int x; } function main(): void { }", "A already has a field or a function named x")]
@@ -138,4 +142,72 @@ public class ClassTests
         Assert.Contains("+-- field x", tree);
         Assert.Contains("+-- call .f", tree);
     }
+
+    private const string Account = """
+        final class Account {
+            int balance;
+            function check(): void { assert(balance >= 0, "no debts"); }
+            function withdraw(int amount): void { balance -= amount; check(); }
+            function toString(): string { return concat("balance ", balance); }
+        }
+        open class Person { string name; Account account; }
+
+        """;
+
+    [Theory]
+    [InlineData("var a = Account(5); print(a, [a, Account(0)], concat(\"<\", a, \">\"));", "balance 5 [balance 5, balance 0] <balance 5>")]
+    [InlineData("print(Person(\"Ana\", Account(5)));", "Person(name: \"Ana\", account: balance 5)")]
+    [InlineData("var a = Account(5); var b = copyOf(a); b.withdraw(1); print(a, b, equals(a, b));", "balance 5 balance 4 false")]
+    [InlineData("const Account A = Account(5); print(A);", "balance 5")]
+    public void Check_and_toString_are_called_by_themselves(string statements, string expected) =>
+        Assert.Equal(expected, Moi.RunProgram(Account + Moi.InMain(statements)));
+
+    [Theory]
+    [InlineData("var a = Account(-5);")]
+    [InlineData("var a = Account(5); a.withdraw(6);")]
+    [InlineData("var v = [Account(k) for (k in [1, 0, -1])];")]
+    public void Check_refuses_wrong_values(string statements) =>
+        Assert.Equal("This assertion is false: no debts",
+            Assert.Throws<LanguageException>(() => Moi.RunProgram(Account + Moi.InMain(statements))).Message);
+
+    [Theory]
+    [InlineData("function check(int n): void { }", "Only check(): void, without parameters, runs by itself when an object is created")]
+    [InlineData("function check(): bool { return size > 0; }", "Only check(): void, without parameters, runs by itself when an object is created")]
+    [InlineData("function toString(int n): string { return \"\"; }", "Only toString(): string, without parameters, is used by print")]
+    public void Warns_about_functions_that_look_special(string function, string expected)
+    {
+        var source = $"open class Box {{ int size; {function} }} {Moi.InMain("print(Box(1));")}";
+        Assert.Equal("Box(size: 1)", Moi.RunProgram(source));
+        var problem = TypeChecker.FindProblems(source)[0];
+        Assert.Equal(expected, problem.Message);
+        Assert.True(problem.IsWarning);
+    }
+
+    [Fact]
+    public void A_constant_can_be_checked_only_with_earlier_constants()
+    {
+        const string box = "open class Box { int size; function check(): void { assert(size > LIMIT); } }";
+        Assert.Equal("Box(size: 1)", Moi.RunProgram($"const int LIMIT = 0; const Box B = Box(1); {box} {Moi.InMain("print(B);")}"));
+        Assert.Equal("LIMIT is used before it has a value", Assert.Throws<LanguageException>(
+            () => Moi.RunProgram($"const Box B = Box(1); const int LIMIT = 0; {box} {Moi.InMain("print(B);")}")).Message);
+    }
+
+    private const string Student = "open class Student { string name; int mark = 1; int[] marks = []; Student? friend = null; }";
+
+    [Theory]
+    [InlineData("print(Student(\"Dan\"), Student(\"Ana\", 10).mark);", "Student(name: \"Dan\", mark: 1, marks: [], friend: null) 10")]
+    // Each object has its own list
+    [InlineData("var a = Student(\"A\"); append(a.marks, 5); print(a.marks, Student(\"B\").marks);", "[5] []")]
+    public void Fields_can_have_values_in_the_class(string statements, string expected) =>
+        Assert.Equal(expected, Moi.RunProgram($"{Student} {Moi.InMain(statements)}"));
+
+    [Theory]
+    [InlineData("print(Student());", "Student needs from 1 to 4 values, but it got 0")]
+    [InlineData("print(Student(\"A\", 1, [], null, 5));", "Student needs from 1 to 4 values, but it got 5")]
+    public void Explains_how_many_values_are_needed(string statements, string expected) =>
+        Assert.Equal(expected, Assert.Throws<LanguageException>(() => Moi.RunProgram($"{Student} {Moi.InMain(statements)}")).Message);
+
+    [Fact]
+    public void The_value_of_a_field_can_use_constants_and_functions() => Assert.Equal("Box(size: 7, doubled: 14) Box(size: 7, doubled: 0)", Moi.RunProgram(
+        "const int SIZE = 7; function twice(int n): int { return 2 * n; } open class Box { int size = SIZE; int doubled = twice(SIZE); } function main(): void { print(Box(), Box(7, 0)); }"));
 }

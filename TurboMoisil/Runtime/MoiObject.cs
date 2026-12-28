@@ -19,6 +19,9 @@ public sealed class MoiObject(ClassNode type, IReadOnlyList<object?> values)
 
     public ClassNode Type { get; } = type;
 
+    /// <summary>Calls toString() of the class, or is null if there is no such function.</summary>
+    public Func<MoiObject, string>? CustomText { get; init; }
+
     public object? this[string field]
     {
         get => _values[field];
@@ -38,11 +41,12 @@ public sealed class MoiObject(ClassNode type, IReadOnlyList<object?> values)
     }
 
     /// <summary>A new object, whose fields are made from the ones of this.</summary>
-    public MoiObject Copy(Func<object?, object?> copyField) => new(Type, [.. Type.Fields.Select(field => copyField(_values[field.Name]))]);
+    public MoiObject Copy(Func<object?, object?> copyField) => new(Type, [.. Type.Fields.Select(field => copyField(_values[field.Name]))]) { CustomText = CustomText };
 
-    /// <summary>Student(name: "Ana", mark: 10), or Account(...) for a final class, which hides its fields.</summary>
+    /// <summary>What toString() of the class returns, or else Student(name: "Ana", mark: 10), or Account(...) for a final class, which hides its fields.</summary>
     public string ToText(Func<object?, string> format)
     {
+        if (CustomText is not null) return CustomText(this);
         if (Type.Fields.Count == 0) return $"{Type.Name}()";
         var shown = _shown ??= [];
         if (shown.Count == 0) _nested = 0;

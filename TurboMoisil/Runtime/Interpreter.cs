@@ -83,6 +83,7 @@ public sealed partial class Interpreter
         foreach (var constant in _program.Program.Constants)
         {
             _places = [];
+            _prepared = $"the constant {constant.Name}";
             var value = PrepareConstant(constant);
             _constants[constant.Name] = value(new Frame(_places.Count, null));
         }
@@ -145,6 +146,34 @@ public sealed partial class Interpreter
     {
         if (function.Body!(frame) == Signal.Failure) throw new BranchFailedException();
         return frame.Result;
+    }
+
+    // The value of a field that was not given. It has its own variables, because it is not a part of the function that creates the object.
+    private Value PrepareDefault(ParameterNode field)
+    {
+        Value? value = null;
+        var count = 0;
+        return _ =>
+        {
+            if (!RuntimeHelpers.TryEnsureSufficientExecutionStack()) throw new LanguageException(Messages.TooManyCalls, field.Line, field.Column);
+            if (value is null)
+            {
+                _places = [];
+                _prepared = $"the field {field.Name}";
+                value = PrepareValue(field.Default!);
+                count = _places.Count;
+            }
+            return value(new Frame(count, null));
+        };
+    }
+
+    // For print and concat, which know only the object
+    private string TextOf(MoiObject item)
+    {
+        var function = _classFunctions[item.Type.Name][item.Type.Text!.Name];
+        if (!RuntimeHelpers.TryEnsureSufficientExecutionStack()) throw new LanguageException(Messages.TooManyCalls, function.Node.Line, function.Node.Column);
+        Prepare(function);
+        return (string)Run(function, new Frame(function.VariableCount, item))!;
     }
 
     // ---------- Input and output ----------

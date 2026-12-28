@@ -79,7 +79,14 @@ public sealed partial class Interpreter
         if (_program.OwnMembers.Contains(e)) return frame => frame.Self![e.Name];
 
         // A variable is declared before it is used, so a name without a place is a constant from outside functions
-        return _places.TryGetValue(e.Name, out var place) ? frame => frame.Variables[place] : Always(_constants[e.Name]);
+        return _places.TryGetValue(e.Name, out var place) ? frame => frame.Variables[place] : PrepareConstantName(e);
+    }
+
+    // While the constants are created, a function like toString() may need one that comes later
+    private Value PrepareConstantName(NameExpr e)
+    {
+        if (_constants.TryGetValue(e.Name, out var known)) return Always(known);
+        return _ => _constants.TryGetValue(e.Name, out var value) ? value : throw new LanguageException(Messages.UsedBeforeValue(e.Name), e.Line, e.Column);
     }
 
     private Value PrepareIndex(IndexExpr e)
@@ -184,8 +191,19 @@ public sealed partial class Interpreter
     {
         if (_classes.TryGetValue(e.Function, out var type))
         {
-            var fields = PrepareAll(e.Arguments);
-            return frame => new MoiObject(type, Evaluate(fields, frame));
+            var given = PrepareAll(e.Arguments);
+            Value[] fields = [.. given, .. type.Fields.Skip(given.Length).Select(PrepareDefault)];
+            Func<MoiObject, string>? text = type.Text is null ? null : TextOf;
+            if (type.Check is null) return frame => new MoiObject(type, Evaluate(fields, frame)) { CustomText = text };
+
+            var check = _classFunctions[type.Name][type.Check.Name];
+            var creator = _prepared;
+            return frame =>
+            {
+                var created = new MoiObject(type, Evaluate(fields, frame)) { CustomText = text };
+                Call(check, [], frame, created, e, creator);
+                return created;
+            };
         }
         if (_program.OwnMembers.Contains(e)) return PrepareOwnCall(e);
 

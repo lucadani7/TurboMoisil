@@ -32,6 +32,7 @@ public sealed partial class TypeChecker
     private FlowState _state = FlowState.Start;
     private FunctionNode _function = null!; // set before any statement is checked
     private ClassNode? _class; // the class of that function, or null outside classes
+    private bool _isInField; // in the value of a field
     private bool _isOutsideFunctions; // in the value of a constant that the whole program sees
 
     private TypeChecker() { }
@@ -82,6 +83,7 @@ public sealed partial class TypeChecker
             if (!names.Add(name)) throw Error(line, column, Messages.DuplicateMember(type.Name, name));
         }
 
+        CheckDefaults(type);
         _scopes.Push([]);
         foreach (var field in type.Fields)
         {
@@ -89,10 +91,44 @@ public sealed partial class TypeChecker
             if (fieldType is ClassType needed && Needs(needed.Name, type.Name, [])) throw Error(field.Line, field.Column, Messages.NeverCreated(type.Name, field.Name));
             Declare(field.Name, fieldType, field.Line, field.Column, isField: true);
         }
+        if (type.Check is null) WarnNotSpecial("check", Messages.CheckIsNotSpecial);
+        if (type.Text is null) WarnNotSpecial("toString", Messages.ToStringIsNotSpecial);
         _class = type;
         foreach (var function in type.Functions) Attempt(() => CheckFunction(function));
         _class = null;
         _scopes.Pop();
+
+        void WarnNotSpecial(string name, string message)
+        {
+            if (type.Functions.FirstOrDefault(function => function.Name == name) is { } similar) Warn(similar.Line, similar.Column, message);
+        }
+    }
+
+    // The values of the fields are checked before the fields exist, because they cannot use each other
+    private void CheckDefaults(ClassNode type)
+    {
+        _state = FlowState.Start;
+        foreach (var constant in _scopes.SelectMany(scope => scope.Values)) _state = _state.Assign(constant, notNull: false);
+        _isInField = true;
+        var hasDefault = false;
+        foreach (var field in type.Fields)
+        {
+            if (field.Default is not null)
+            {
+                hasDefault = true;
+                Attempt(() =>
+                {
+                    var fieldType = Resolve(field.Type);
+                    if (fieldType == MoiType.Symbol) throw Error(field.Default, Messages.SymbolHasNoValue(field.Name));
+                    Expect(field.Default, fieldType);
+                });
+            }
+            else if (hasDefault)
+            {
+                Report(Error(field.Line, field.Column, Messages.DefaultsComeLast(field.Name)));
+            }
+        }
+        _isInField = false;
     }
 
     // Whether an object of one class can only be created after an object of the other
@@ -396,7 +432,7 @@ public sealed partial class TypeChecker
     // Other functions may be called from a search, but nothing calls main
     private void RequireSearch(int line, int column, string message)
     {
-        if (_isOutsideFunctions || _class is null && _function.Name == "main" && _successes.Count == 0) throw Error(line, column, message);
+        if (_isOutsideFunctions || _isInField || _class is null && _function.Name == "main" && _successes.Count == 0) throw Error(line, column, message);
     }
 
     // ---------- Loops ----------

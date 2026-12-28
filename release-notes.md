@@ -3,13 +3,14 @@
 - **Faster programs.** Loops and recursion are 3 to 7 times faster than in 0.4.0.
 - **Better errors.** All the mistakes are shown at once, with their lines, and an error during the run also tells which functions were called. A forgotten `;` is shown where it is missing.
 - **Constants**, `const int LIMIT = 100;`, and numbers like `1_000_000`.
+- **Classes** can have a function `check()`, which refuses wrong values when an object is created, and `toString()`, used by `print`. Both are optional. A field can have a value in the class, `int mark = 1;`, and then `Student("Dan")` is enough.
 - **Equations of degree 3** are solved exactly, even without rational solutions.
 - New functions: `mod`, whose result is never negative, `clear`, and `remove` for lists. `copyOf` also copies the lists inside a list.
 - Names from other languages are explained: `Unknown function strlen. In Turbo Moisil, use len`.
 - `moisil --version` tells which version you have.
 - **In VS Code:** warnings about variables that are never used, what each function does when the mouse is over it, and a message when there is a new version.
 
-If a program does not start any more: `const` is now a reserved word, so a variable cannot have this name.
+If a program does not start any more: `const` is now a reserved word, so a variable cannot have this name. If a class already has a function `check(): void` or `toString(): string`, it is now called by itself.
 
 ## Program
 

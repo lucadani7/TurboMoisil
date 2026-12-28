@@ -106,6 +106,7 @@ public sealed class Parser
             if (Current.Type == TokenType.Function)
             {
                 if (Next is { Type: TokenType.Identifier, Text: "main" }) throw ErrorHere(Messages.MainOutsideClass);
+                if (Next.Type == TokenType.Identifier && Next.Text == name.Text) throw ErrorHere(Messages.NoConstructor(name.Text));
                 if (IsOnlyOutsideClasses(Next)) throw ErrorHere(Messages.OutsideClass(Next.Text));
                 functions.Add(ParseFunction());
             }
@@ -121,11 +122,16 @@ public sealed class Parser
 
     private ParameterNode ParseField(string type)
     {
+        if (Current is { Type: TokenType.Identifier } start && start.Text == type && Next.Type == TokenType.LeftParen) throw ErrorHere(Messages.NoConstructor(type));
         if (IsClassStart || Current.Type == TokenType.Class) throw ErrorHere(Messages.NestedClass);
         if (Current.Type == TokenType.Const) throw ErrorHere(Messages.ConstantInClass);
         if (!IsType(Current) && Current.Type != TokenType.Void) throw ErrorHere(Messages.OnlyMembersAllowed(Describe(Current)));
         var field = ParseParameter();
-        if (Current.Type == TokenType.Equal) throw ErrorHere(Messages.FieldHasNoValue(field.Name, type));
+        if (Current.Type == TokenType.Equal)
+        {
+            Advance();
+            field = field with { Default = ParseExpression() };
+        }
         Expect(TokenType.Semicolon, ";");
         return field;
     }

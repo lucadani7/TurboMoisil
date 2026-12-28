@@ -61,7 +61,10 @@ public static class Messages
     public static string NoNew(string name) => $"Write {name}(...), without new";
     public static string ReservedClassName(string name) => $"{name} is already a type, so choose another name for the class";
     public static string OnlyMembersAllowed(string found) => $"Expected a field, a function or '}}', but found {found}";
-    public static string FieldHasNoValue(string field, string type) => $"{field} gets its value when the object is created: {type}(...)";
+    public static string NoConstructor(string type) =>
+        $"A class does not need a constructor: {type}(...) already takes a value for each field. To refuse wrong values, write function check(): void";
+    public static string DefaultsComeLast(string field) => $"{field} needs a value too, because a field before it has one: the fields without a value come first";
+    public static string WrongFieldCount(string type, int least, int most, int actual) => $"{type} needs from {least} to {most} values, but it got {actual}";
     public const string SuccessOutsideSearch = "success can only be used directly inside search { ... }";
     public const string FailureOutsideSearch = "failure can only be used inside search { ... }, or in a function called from it";
     public const string ChooseOutsideSearch = "choose can only be used inside search { ... }, or in a function called from it";
@@ -167,6 +170,8 @@ public static class Messages
     public const string NeverRuns = "The program never gets here";
     public static string AlsoBuiltIn(string name) =>
         $"{name} is also a built-in function, but this program uses yours. The built-in one is tested and faster, so writing it again is not recommended, except for learning";
+    public const string CheckIsNotSpecial = "Only check(): void, without parameters, runs by itself when an object is created";
+    public const string ToStringIsNotSpecial = "Only toString(): string, without parameters, is used by print";
     public static string NeverUsed(string name) => $"{name} is never used";
     public static string UsedBeforeValue(string name) => $"{name} is used before it has a value";
     public static string DuplicateVariable(string name) => $"There is already a variable named {name}";

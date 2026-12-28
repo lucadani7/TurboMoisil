@@ -168,7 +168,13 @@ public sealed partial class TypeChecker
     {
         if (_classes.TryGetValue(call.Function, out var type))
         {
-            CheckArguments(call, call.Function, call.Arguments, type.Fields); // Student("Ana", 10)
+            // Student("Ana", 10), or Student("Ana") if the mark has a value in the class
+            var least = type.Fields.Count(field => field.Default is null);
+            if (least < type.Fields.Count && (call.Arguments.Count < least || call.Arguments.Count > type.Fields.Count))
+            {
+                throw Error(call, Messages.WrongFieldCount(type.Name, least, type.Fields.Count, call.Arguments.Count));
+            }
+            CheckArguments(call, call.Function, call.Arguments, least == type.Fields.Count ? type.Fields : [.. type.Fields.Take(call.Arguments.Count)]);
             return new ClassType(type.Name);
         }
         if (OwnFunction(call) is { } own)

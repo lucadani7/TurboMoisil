@@ -29,7 +29,7 @@
   },
   "Final class": {
     "prefix": "final",
-    "body": ["final class ${1:Name} {", "    ${2:int} ${3:field};", "", "    function ${4:name}(): ${5:void} {", "        $0", "    }", "}"]
+    "body": ["final class ${1:Name} {", "    ${2:int} ${3:field};", "", "    // What must always be true? It runs after each object is created. Without a rule, delete this function.", "    function check(): void {", "        assert(${4:$3 >= 0}, \"${5:wrong value}\");", "    }", "", "    function ${6:name}(): ${7:void} {", "        $0", "    }", "}"]
   },
   "Search": {
     "prefix": "search",
@@ -50,5 +50,9 @@
   "If else": {
     "prefix": "ifelse",
     "body": ["if (${1:condition}) {", "    $2", "} else {", "    $0", "}"]
+  },
+  "Text of an object": {
+    "prefix": "toString",
+    "body": ["function toString(): string {", "    return concat(${1:\"...\"});$0", "}"]
   }
 }

@@ -248,9 +248,52 @@ c
 once
 ```
 
-- `for (x in v)` goes through a list, a text, a set, a trie or the keys of a map.
+- There are [two kinds of `for`](#two-kinds-of-for).
 - `while` tests before the body, so the body may never run. `do ... while` tests after it, so the body runs at least once.
 - `break` leaves the loop, and `continue` goes to its next step.
+
+### Two kinds of for
+
+| | Classic `for` | Enhanced `for` |
+|---|---|---|
+| How it looks | `for (var i = 0; i < len(v); i += 1) { ... }` | `for (x in v) { ... }` |
+| What it gives | the positions: `0`, `1`, `2` | the values themselves |
+| Use it when | you need the position, another step, or to change the elements | you only need each value |
+| In other languages | the `for` of C, C++, Java, C# and JavaScript | `for (int x : v)` in Java and C++, `foreach` in C# and PHP, `for x in v` in Python |
+
+```moi
+function main(): void {
+    int[] v = [5, 2, 8];
+
+    // Classic: changes the elements, by their positions
+    for (var i = 0; i < len(v); i += 1) {
+        v[i] *= 10;
+    }
+
+    // Enhanced: only reads the values
+    var sum = 0;
+    for (x in v) {
+        sum += x;
+    }
+    print(v, sum);
+
+    // Classic, from the end to the beginning
+    for (var i = len(v) - 1; i >= 0; i -= 1) {
+        print(i, v[i]);
+    }
+}
+```
+
+```
+[50, 20, 80] 150
+2 80
+1 20
+0 50
+```
+
+- The classic `for` has three parts: where it starts, how long it goes on, and what happens after each step. All three are needed.
+- The enhanced `for` goes through a list, a text, a set, a trie or the keys of a map. The type of `x` is not written, because it is known from `v`.
+- In the enhanced `for`, changing `x` does not change the list. If the body changes the list itself, the loop still goes through the values that were there when it started.
 
 ## Functions
 
@@ -622,11 +665,124 @@ Student(name: "Dan", mark: 6) true
 150 Account(...)
 ```
 
-- In an `open class`, everyone can use the fields. In a `final class`, only its functions can.
+- In an `open class`, everyone can use the fields. In a `final class`, only its functions can. [Which one to choose](#open-class-or-final-class).
 - An object is created with a value for each field, in order, without `new`.
 - Inside a class, its fields and functions are used directly by name, without `this`.
 - Classes do not inherit from each other.
 - `equals(a, b)` compares two objects, and `copyOf(a)` makes a copy, together with the lists inside. The objects inside stay shared.
+
+### open class or final class?
+
+The word `class` alone is an error: you always say which kind you want, `open class` or `final class`.
+
+| | `open class` | `final class` |
+|---|---|---|
+| Similar to | a `struct` in C++ | a `class` with private fields and public functions, as usual in C++, Java or C# |
+| Who can use the fields | everyone: `ana.mark = 9;` | only the functions of the class: outside, `account.balance` is an error |
+| Use it for | data that belongs together, like a name and a mark, or the two ends of an edge | data that must follow a rule, like a balance that changes only by `deposit` |
+| `print` shows | the fields: `Student(name: "Ana", mark: 10)` | only the name: `Account(...)` |
+
+To choose, ask one question: **can an object have wrong values?**
+
+| Object | Wrong values? | Write |
+|---|---|---|
+| a point with `x` and `y` | no, any numbers are good | `open class` |
+| an account | yes, a negative balance | `final class` with `check()` |
+| a fraction | yes, the denominator 0 | `final class` with `check()` |
+| an interval | yes, an end before the start | `final class` with `check()` |
+
+If you choose `final class` but cannot say what the rule is, you probably need an `open class`.
+
+Two things are different from other languages:
+
+- **Objects are shared, also those of an `open class`.** In C++, `Student b = a;` copies a `struct`, so changing `b` does not change `a`. Here, as in Java, `var b = a;` gives a second name to the same object, and `copyOf(a)` makes a copy.
+- **`open` and `final` say only who can use the fields.** They have nothing to do with inheritance, as in Kotlin or Java, because here classes do not inherit from each other.
+
+### Constructors
+
+Every class has exactly one constructor, and nobody has to write it. It has the name of the class, and takes a value for each field, in order. In Java, the same thing needs several lines like `this.name = name;`.
+
+A field can also get a value in the class. Then it can be missing when an object is created:
+
+```moi
+open class Student {
+    string name;
+    int mark = 1;
+    string[] friends = [];
+}
+
+function studentFrom(string line): Student {
+    var parts = split(line, " ");
+    return Student(parts[0], parseInt(parts[1]) ?? 1);
+}
+
+function main(): void {
+    print(Student("Dan"));
+    print(Student("Ana", 10));
+    print(Student("Mia", 9, ["Ana"]));
+    print(studentFrom("Tom 7"));
+}
+```
+
+```
+Student(name: "Dan", mark: 1, friends: [])
+Student(name: "Ana", mark: 10, friends: [])
+Student(name: "Mia", mark: 9, friends: ["Ana"])
+Student(name: "Tom", mark: 7, friends: [])
+```
+
+- The fields without a value come first, and those with a value after them.
+- The value is calculated again for each object, so every student has another list of friends.
+- To create an object from something else, like a line of text, write a usual function, as `studentFrom`. Its name says what it does, which several constructors with the same name could not.
+
+### check and toString
+
+Two functions of a class are called by the language itself. Both are **optional**:
+
+```moi
+final class Account {
+    int balance;
+
+    // Runs after each object is created
+    function check(): void {
+        assert(balance >= 0, "the balance cannot be negative");
+    }
+
+    function withdraw(int amount): void {
+        balance -= amount;
+        check();
+    }
+
+    // What print shows
+    function toString(): string {
+        return concat("an account with ", balance);
+    }
+}
+
+function main(): void {
+    var account = Account(100);
+    account.withdraw(30);
+    print(account);
+}
+```
+
+```
+an account with 70
+```
+
+- `check(): void` is where the rule of the class is written. It runs by itself when an object is created, so `Account(-5)` is an error: `the balance cannot be negative`. After other changes, call it yourself, as `withdraw` does.
+- `toString(): string` gives the text for `print` and `concat`. Without it, an `open class` shows its fields, and a `final class` only its name.
+- In an `open class`, `check()` protects less, because everyone can change the fields after the object is created.
+
+What you may know from other languages:
+
+| | Here |
+|---|---|
+| Constructor | [already made](#constructors): `Student("Ana", 10)`, with a value for each field. `check()` can refuse them |
+| Getters and setters | usual functions, like `getBalance()`. An `open class` does not need them |
+| `equals` | already made: `equals(a, b)` compares the fields, and `ana in students` uses it too |
+| `hashCode` | not needed: sets and maps keep their values in order. Objects cannot be keys |
+| Destructor | not needed: the memory of an object is freed by itself, as in Java and C# |
 
 ### Functions that cannot be in a class
 

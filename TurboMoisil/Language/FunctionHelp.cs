@@ -19,7 +19,12 @@ public static partial class FunctionHelp
         }
         if (program.Classes.FirstOrDefault(type => type.Name == name) is { } made)
         {
-            return $"{name}({Describe(made.Fields)}): {name}\nCreates an object of this {(made.IsOpen ? "open" : "final")} class.";
+            var rule = made.Check is not null
+                ? "\nThen check() makes sure that its values are correct."
+                : made.IsOpen ? "" : "\nIf some values are wrong, like a negative balance, write a function check(): void in the class, and it will refuse them.";
+            var optional = made.Fields.Where(field => field.Default is not null).Select(field => field.Name).ToList();
+            var defaults = optional.Count == 0 ? "" : $"\nThese can be missing, because the class gives them a value: {string.Join(", ", optional)}.";
+            return $"{name}({Describe(made.Fields)}): {name}\nCreates an object of this {(made.IsOpen ? "open" : "final")} class.{defaults}{rule}";
         }
 
         var signature = TypeChecker.Signatures.First(function => function.Name == name).Signature;

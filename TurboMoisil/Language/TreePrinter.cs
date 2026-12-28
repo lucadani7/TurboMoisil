@@ -33,7 +33,11 @@ public static class TreePrinter
 
     private static Node Describe(ClassNode type) => new(
         $"{(type.IsOpen ? "open" : "final")} class {type.Name}",
-        [.. type.Fields.Select(field => new Node($"{field.Type} {field.Name}")), .. type.Functions.Select(Describe)]);
+        [.. type.Fields.Select(Describe), .. type.Functions.Select(Describe)]);
+
+    private static Node Describe(ParameterNode field) => field.Default is null
+        ? new Node($"{field.Type} {field.Name}")
+        : new Node($"{field.Type} {field.Name} =", Describe(field.Default));
 
     private static Node Describe(FunctionNode function)
     {

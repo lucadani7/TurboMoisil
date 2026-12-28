@@ -31,7 +31,7 @@ public class HelpTests
 
     [Fact]
     public void Shows_the_functions_and_classes_of_the_program() => Assert.Equal(
-        "f(int[] v, string s): bool\nA function of this program.\nItem(int size): Item\nCreates an object of this final class.",
+        "f(int[] v, string s): bool\nA function of this program.\nItem(int size): Item\nCreates an object of this final class.\nIf some values are wrong, like a negative balance, write a function check(): void in the class, and it will refuse them.",
         Moi.RunProgram("function f(int[] v, string s): bool { return true; } final class Item { int size; } function main(): void { help(f); help(Item); }"));
 
     [Fact]
