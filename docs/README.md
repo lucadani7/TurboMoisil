@@ -680,3 +680,4 @@ Result:
 - `showSteps()` makes the algorithms print what they do, and `hideSteps()` stops it.
 - Types, names and missing values are checked before the program starts. An error always has the line and the column where it is.
 - `Unknown function quikSort. Did you mean quickSort?` is how a wrong name is explained.
+- Names that you know from other languages are explained too: `Unknown function strpos. In Turbo Moisil, use indexOf`.

@@ -48,6 +48,15 @@ public class HelpTests
     [InlineData("help(while);", "Unknown function while")]
     [InlineData("help(toBaze);", "Unknown function toBaze. Did you mean toBase?")]
     [InlineData("help(quicksort);", "Unknown function quicksort. Did you mean quickSort?")]
+    [InlineData("help(strpos);", "Unknown function strpos. In Turbo Moisil, use indexOf")]
+    [InlineData("print(strlen(\"abc\"));", "Unknown function strlen. In Turbo Moisil, use len")]
+    [InlineData("print(pow(2, 3));", "Unknown function pow. In Turbo Moisil, use the operator **")]
+    [InlineData("print(\"abc\".length());", "Unknown function length. In Turbo Moisil, use len")]
+    [InlineData("int[] v = [1]; print(v.length);", "Unknown function length. In Turbo Moisil, use len")]
+    [InlineData("int[] v = [1]; v.push(2);", "push does not work on a list. In Turbo Moisil, use append")]
+    [InlineData("int[] v = [1]; push(v, 2);", "push does not work on a list. In Turbo Moisil, use append")]
+    [InlineData("int[] v = [1]; print(pop(v));", "pop does not work on a list. In Turbo Moisil, use removeAt(v, len(v) - 1)")]
+    [InlineData("int[] v = [1]; v.append(2);", "append is not part of the value: write append(...), with the value between parentheses")]
     [InlineData("help(gdc);", "Unknown function gdc. Did you mean gcd?")]
     [InlineData("print(help(gcd));", "help does not return a value")]
     // The same question for a call
@@ -70,4 +79,20 @@ public class HelpTests
     [InlineData("minn", "min, minA")]
     public void Finds_similar_names(string name, string expected) =>
         Assert.Equal(expected, string.Join(", ", SimilarNames.Find(name, ["average", "min", "minA", "matrix"])));
+
+    [Fact]
+    public void Names_from_other_languages_lead_to_existing_functions()
+    {
+        var functions = TypeChecker.Signatures.Select(function => function.Name).ToHashSet();
+        var wrong = OtherNames.All.Where(name => functions.Contains(name) || !IsPossible(OtherNames.Find(name)!.Split(' ', '(', ',')[0]));
+        Assert.Equal("", string.Join(" ", wrong));
+
+        bool IsPossible(string firstWord) => firstWord is "the" or "a" or "+" || functions.Contains(firstWord);
+    }
+
+    [Theory]
+    [InlineData("function finds(int n): int { return n; } function main(): void { print(find(1)); }", "Unknown function find. Did you mean finds?")]
+    [InlineData("function strlen(string s): int { return 7; } function main(): void { assert(strlen(\"\") == 7); foo(); }", "Unknown function foo")]
+    public void Functions_of_the_program_come_before_other_languages(string source, string expected) =>
+        Assert.Equal(expected, Assert.Throws<LanguageException>(() => Moi.Check(source)).Message);
 }

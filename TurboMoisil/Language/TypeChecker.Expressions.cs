@@ -212,7 +212,7 @@ public sealed partial class TypeChecker
         var target = CheckNotNull(e.Target);
         return target is ClassType type
             ? FieldType(type, e.Name, e)
-            : throw Error(e, IsFunction(e.Name) ? Messages.WriteAsFunction(e.Name) : Messages.NoFields(target));
+            : throw NotAnObject(e, e.Name, target, Messages.NoFields(target));
     }
 
     // Also checks that the field can be used here
@@ -230,7 +230,7 @@ public sealed partial class TypeChecker
     private MoiType CheckMethodCall(MethodCallExpr e)
     {
         var target = CheckNotNull(e.Target);
-        if (target is not ClassType { Name: var name }) throw Error(e, IsFunction(e.Function) ? Messages.WriteAsFunction(e.Function) : Messages.NoFunctions(target));
+        if (target is not ClassType { Name: var name }) throw NotAnObject(e, e.Function, target, Messages.NoFunctions(target));
 
         var type = _classes[name];
         if (type.Functions.FirstOrDefault(function => function.Name == e.Function) is not { } found)
@@ -246,8 +246,25 @@ public sealed partial class TypeChecker
         IsFunction(e.Function) || _classes.ContainsKey(e.Function) ? MoiType.Void : throw UnknownFunction(e, e.Function);
 
     // Also asks if a similar name was meant
-    private LanguageException UnknownFunction(Expr place, string name) => Error(place, Messages.UnknownFunction(
-        name, SimilarNames.Find(name, [.. _functions.Keys, .. _classes.Keys, .. Signatures.Select(function => function.Name)])));
+    private LanguageException UnknownFunction(Expr place, string name)
+    {
+        // A mistake in a name from this program is more likely than a function from another language
+        string[] own = [.. _functions.Keys, .. _classes.Keys];
+        if (OtherNames.Find(name) is { } equivalent && SimilarNames.Find(name, own).Count == 0)
+        {
+            return Error(place, Messages.KnownElsewhere(name, equivalent));
+        }
+        return Error(place, Messages.UnknownFunction(name, SimilarNames.Find(name, [.. own, .. Signatures.Select(function => function.Name)])));
+    }
+
+    // For v.name or v.name(...), where v is not an object
+    private LanguageException NotAnObject(Expr place, string name, MoiType target, string otherwise)
+    {
+        if (target is ArrayType && OtherNames.ForLists.TryGetValue(name, out var forList)) return Error(place, Messages.NotForLists(name, forList));
+        if (IsFunction(name)) return Error(place, Messages.WriteAsFunction(name));
+        var isKnown = OtherNames.Find(name) is not null && (target == MoiType.String || IsCollection(target));
+        return isKnown ? UnknownFunction(place, name) : Error(place, otherwise);
+    }
 
     private bool IsFunction(string name) => _functions.ContainsKey(name) || IsBuiltin(name);
 

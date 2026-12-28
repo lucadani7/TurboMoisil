@@ -153,6 +153,8 @@ public static class Messages
     public static string NoFunctions(MoiType type) => $"Only objects of a class have functions, but this is {type}";
     public static string WriteAsFunction(string name) => $"{name} is not part of the value: write {name}(...), with the value between parentheses";
     public static string FieldMayBeNull(string name) => $"{name} may be null: put it in a variable and check that one with != null, or use ??";
+    public static string KnownElsewhere(string name, string equivalent) => $"Unknown function {name}. In Turbo Moisil, use {equivalent}";
+    public static string NotForLists(string name, string equivalent) => $"{name} does not work on a list. In Turbo Moisil, use {equivalent}";
     public static string UnknownFunction(string name, IReadOnlyList<string> similar) => similar switch
     {
         [] => $"Unknown function {name}",

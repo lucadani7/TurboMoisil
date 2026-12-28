@@ -436,6 +436,11 @@ public sealed partial class TypeChecker
         if (call.Function == "removeAll" && args.Count == 1) throw Error(call, Messages.RemoveAllNeedsValue);
         if (args.Count < builtin.Min || args.Count > builtin.Max) throw Error(call, Messages.Usage(builtin.Signature));
 
+        if (OtherNames.ForLists.TryGetValue(call.Function, out var forList) && CheckNotNull(args[0]) is ArrayType)
+        {
+            throw Error(call, Messages.NotForLists(call.Function, forList));
+        }
+
         switch (call.Function)
         {
             case "readDocs":
