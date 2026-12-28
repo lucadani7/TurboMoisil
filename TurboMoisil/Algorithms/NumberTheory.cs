@@ -151,6 +151,10 @@ public static class NumberTheory
         }
     }
 
+    /// <summary>The remainder from mathematics, which is never negative.</summary>
+    public static BigInteger Mod(BigInteger a, BigInteger b) =>
+        b.Sign > 0 ? Positive(a, b) : throw new RuntimeException(Messages.MustBePositive("b"));
+
     public static BigInteger PowMod(BigInteger value, BigInteger exponent, BigInteger modulus, Action<string>? step)
     {
         if (exponent.Sign < 0) throw new RuntimeException(Messages.CannotBeNegative("exponent"));

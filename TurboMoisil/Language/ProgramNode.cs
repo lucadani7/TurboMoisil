@@ -1,7 +1,7 @@
 namespace TurboMoisil.Language;
 
 /// <summary>The root of the syntax tree: a whole source file.</summary>
-public sealed record ProgramNode(IReadOnlyList<ClassNode> Classes, IReadOnlyList<FunctionNode> Functions);
+public sealed record ProgramNode(IReadOnlyList<VariableStmt> Constants, IReadOnlyList<ClassNode> Classes, IReadOnlyList<FunctionNode> Functions);
 
 public sealed record FunctionNode(
     string Name, IReadOnlyList<ParameterNode> Parameters, TypeNode ResultType, BlockStmt Body, int Line, int Column);

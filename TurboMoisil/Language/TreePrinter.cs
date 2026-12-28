@@ -11,7 +11,7 @@ public static class TreePrinter
     public static string Print(ProgramNode program)
     {
         var output = new StringBuilder();
-        foreach (var root in program.Classes.Select(Describe).Concat(program.Functions.Select(Describe)))
+        foreach (var root in program.Constants.Select(Describe).Concat(program.Classes.Select(Describe)).Concat(program.Functions.Select(Describe)))
         {
             output.AppendLine(root.Label);
             PrintChildren(root, "", output);
@@ -48,6 +48,7 @@ public static class TreePrinter
         BlockStmt s => new Node("block", Body(s)),
         VariableStmt { Argument: { } argument } s => new Node($"{s.Type} {s.Name}({argument.Name})"),
         VariableStmt { Value: null } s => new Node($"{s.Type} {s.Name}"),
+        VariableStmt { IsConstant: true, Value: { } value } s => new Node($"const {s.Type} {s.Name} =", Describe(value)),
         VariableStmt { Value: { } value } s => new Node($"{s.Type?.ToString() ?? "var"} {s.Name} =", Describe(value)),
         AssignStmt s => new Node(s.Operator.Text, Describe(s.Target), Describe(s.Value)),
         SwapStmt s => new Node("swap", Describe(s.Left), Describe(s.Right)),

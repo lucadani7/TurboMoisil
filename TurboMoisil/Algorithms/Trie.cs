@@ -12,7 +12,7 @@ public sealed class Trie
         public int WordCount { get; set; } // in this node and below it
     }
 
-    private readonly Node _root = new();
+    private Node _root = new();
 
     public Trie(IEnumerable<string> words)
     {
@@ -20,6 +20,8 @@ public sealed class Trie
     }
 
     public int Count => _root.WordCount;
+
+    public void Clear() => _root = new Node();
 
     /// <summary>Returns false if the word was already there.</summary>
     public bool Add(string word, Action<string>? step)

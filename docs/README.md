@@ -96,6 +96,34 @@ function main(): void {
 
 An `int` becomes a `rational`, a `double` or an `expr` by itself where one is needed. In the other direction you have to ask: `int(2.7)` is `2`. There is no `bool[]`: use a `bitset`.
 
+### Constants
+
+```moi
+const int MOD = 1_000_000_007;
+const int[] MOVES = [1, -1];
+
+function addMod(int a, int b): int {
+    return mod(a + b, MOD);
+}
+
+function main(): void {
+    const double RATE = 1.5;
+    print(addMod(MOD, 5), MOVES[1], RATE);
+}
+```
+
+```
+5 -1 1.5
+```
+
+- A constant needs a type and a value: `const int MOD = 7;`.
+- Outside functions, it can be used by the whole program. Inside a function, only from there to the end of its block. It cannot be in a class.
+- Its value cannot change, and neither can the elements of a constant list or collection, or the fields of a constant object. `append(MOVES, 0)` is an error, even through another name of the list. To change a copy, use `copyOf(MOVES)`.
+- The value of a constant outside functions can use built-in functions and the constants written before it, like `const int[] P = primes(100);`, but not your functions.
+- There are no variables outside functions. Give them as parameters.
+
+An underscore can separate the digits of a number: `1_000_000` is `1000000`.
+
 ## Operators
 
 ```moi
@@ -135,6 +163,7 @@ From those that bind the tightest to the loosest:
 
 - There is no `/`, because it means different things in different languages. Use `div` for the exact quotient and `intdiv` for the integer one.
 - There are no `++` and `--`: write `i += 1` and `i -= 1`.
+- `%` keeps the sign of the first number, as in Java and C#: `-7 % 3` is `-1`. For the remainder from mathematics, which is never negative, use `mod(-7, 3)`, which is `2`.
 - `-` between two sets gives the elements that are only in the first one.
 
 ## Conditions
@@ -241,7 +270,7 @@ function main(): void {
 ```
 
 - The types of the parameters and of the result are always written. `void` means that there is no result.
-- Lists, collections and objects are shared: a function that changes its parameter changes the original. `copyOf` makes a copy.
+- Lists, collections and objects are shared: a function that changes its parameter changes the original. `copyOf` makes a copy, together with the lists and collections inside. Only the objects inside stay shared.
 - A function of yours can have the name of a built-in one, and then yours is used. Only `help` and `readDocs` cannot be declared again.
 
 ## Lists
@@ -275,6 +304,17 @@ There are two ways to put a value in a list:
 
 `insert` moves the elements from that position to the right, so on a long list it is slower than `append`. The position is between 0 and `len(v)`, and `insert(v, len(v), 9)` does the same as `append(v, 9)`.
 
+There are four ways to take values out:
+
+| Function | What it takes out | For `v = [5, 2, 8, 2]` | Result |
+|---|---|---|---|
+| `removeAt(v, 0)` | the element at a position | `[2, 8, 2]` | the element, `5` |
+| `remove(v, 2)` | the first element equal to a value | `[5, 8, 2]` | `true`, because it was there |
+| `removeAll(v, 2)` | all the elements equal to a value | `[5, 8]` | how many, `2` |
+| `clear(v)` | everything | `[]` | nothing |
+
+`v = [];` gives `v` a new list, and other names of the old one still see its elements. `clear(v)` empties the list itself.
+
 All the elements of a list have the same type, so `[3, "10", 2]` is an error, found before the program starts: `A list cannot contain both int and string`. Different kinds of numbers can stay together, because they have a common type: `[1, 2.5]` is a `double[]`. To keep a name and a mark together, use an [`open class`](#classes).
 
 ## Texts
@@ -297,6 +337,50 @@ a quote: ", and a backslash: \
 ```
 
 `+` joins only texts. `concat` joins values of any type. `\n` is a new line and `\t` a tab.
+
+### Why is `"5" + 1` an error?
+
+Because a text and a number cannot be added, and programming languages do not agree on what it would mean:
+
+| Language | `"5" + 1` |
+|---|---|
+| Java, C#, JavaScript | the text `51` |
+| PHP | the number `6` |
+| Python | an error, when the program gets there |
+| Turbo Moisil | an error, before the program starts |
+
+The last two are not the same. Python finds the error only if it reaches that line:
+
+```python
+n = 5
+if n > 1000:
+    print("5" + 1)
+print("done")
+```
+
+This prints `done`, so the program looks correct until somebody tries it with a larger `n`. Turbo Moisil checks the whole program first, so the same mistake is found every time, for any `n`:
+
+```
+string and int cannot be added: use concat() to join them as text, or parseInt() to turn the text into a number
+```
+
+Where it is allowed, a wrong result can go unnoticed: in Java, `"Sum: " + 1 + 2` is `Sum: 12`, not `Sum: 3`. Here you say which one you want:
+
+```moi
+function main(): void {
+    print(concat("5", 1));
+    print((parseInt("5") ?? 0) + 1);
+    print("Sum:", 1 + 2);
+}
+```
+
+```
+51
+6
+Sum: 3
+```
+
+`parseInt` gives `null` if the text is not a number, and `?? 0` says what to use then.
 
 ## Collections
 
@@ -464,7 +548,7 @@ Student(name: "Dan", mark: 6) true
 - Inside a class, its fields and functions are used directly by name, without `this`.
 - Classes do not inherit from each other.
 - `main`, `help` and `readDocs` cannot be in a class.
-- `equals(a, b)` compares two objects, and `copyOf(a)` makes a copy.
+- `equals(a, b)` compares two objects, and `copyOf(a)` makes a copy, together with the lists inside. The objects inside stay shared.
 
 ## Exact mathematics
 

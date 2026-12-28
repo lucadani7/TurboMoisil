@@ -14,6 +14,7 @@ public enum TokenType
 
     // Declarations
     Var,
+    Const,
     Function,
     Class,
 

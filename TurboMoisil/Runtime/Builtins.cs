@@ -121,10 +121,12 @@ public static class Builtins
             case "remove":
                 return args[0] switch
                 {
+                    List<object?> list => RemoveFirst(list, args[1]),
                     SortedSet<object?> set => set.Remove(args[1]),
                     Trie trie => trie.Remove(Text(args[1])),
                     _ => Map(args[0]).Remove(args[1]!)
                 };
+            case "clear": Clear(args[0]!); return null;
             case "contains":
                 return args[0] switch
                 {
@@ -158,6 +160,7 @@ public static class Builtins
             // Numbers
             case "div": return Arithmetic.Divide(args[0]!, args[1]!, step);
             case "intdiv": return Arithmetic.DivideIntegers(Int(args[0]), Int(args[1]));
+            case "mod": return NumberTheory.Mod(Int(args[0]), Int(args[1]));
             case "gcd": return NumberTheory.Gcd(Int(args[0]), Int(args[1]), step);
             case "lcm": return NumberTheory.Lcm(Int(args[0]), Int(args[1]), step);
             case "primes": return ToList(NumberTheory.Primes(Int(args[0]), step));
@@ -585,18 +588,48 @@ public static class Builtins
         for (var i = 0; i < sorted.Count; i++) list[i] = sorted[i];
     }
 
+    private static bool RemoveFirst(List<object?> list, object? value)
+    {
+        var place = list.FindIndex(item => Values.AreEqual(item, value));
+        if (place < 0) return false;
+        list.RemoveAt(place);
+        return true;
+    }
+
+    private static void Clear(object collection)
+    {
+        switch (collection)
+        {
+            case List<object?> list: list.Clear(); break;
+            case Stack<object?> stack: stack.Clear(); break;
+            case Queue<object?> queue: queue.Clear(); break;
+            case PriorityQueue<object?, object?> queue: queue.Clear(); break;
+            case SortedSet<object?> set: set.Clear(); break;
+            case SortedDictionary<object, object?> map: map.Clear(); break;
+            case Trie trie: trie.Clear(); break;
+            case BitSet bits: bits.Clear(); break;
+        }
+    }
+
+    /// <summary>Copies a collection and the ones inside it, but not the objects, which can contain each other.</summary>
+    public static object? CopyInside(object? value) => value is
+        List<object?> or Stack<object?> or Queue<object?> or PriorityQueue<object?, object?> or SortedSet<object?>
+        or SortedDictionary<object, object?> or Trie or RangeTree or BitSet ? Copy(value) : value;
+
+    private static List<object?> ItemCopies(object collection) => Values.Items(collection)!.ConvertAll(CopyInside);
+
     private static object? Copy(object? value) => value switch
     {
-        MoiObject item => item.Copy(),
+        MoiObject item => item.Copy(CopyInside),
         BitSet bits => bits.Copy(),
         Trie trie => new Trie(trie.WordsWithPrefix("", null)),
         RangeTree tree => tree.Copy(),
-        List<object?> list => new List<object?>(list),
-        Stack<object?> => NewCollection("stack", Values.Items(value)!),
-        Queue<object?> => NewCollection("queue", Values.Items(value)!),
+        List<object?> list => ItemCopies(list),
+        Stack<object?> => NewCollection("stack", ItemCopies(value)),
+        Queue<object?> => NewCollection("queue", ItemCopies(value)),
         SortedSet<object?> => NewCollection("set", Values.Items(value)!),
-        PriorityQueue<object?, object?> => NewCollection("priorityQueue", Values.Items(value)!),
-        _ => new SortedDictionary<object, object?>(Map(value), Values.Order)
+        PriorityQueue<object?, object?> => NewCollection("priorityQueue", ItemCopies(value)),
+        _ => new SortedDictionary<object, object?>(Map(value).ToDictionary(pair => pair.Key, pair => CopyInside(pair.Value)), Values.Order)
     };
 
     private static void Enqueue(object queue, object? value)
@@ -664,6 +697,6 @@ public static class Builtins
         {
             throw new RuntimeException(Messages.InvalidRange(from, to, list.Count));
         }
-        return list.GetRange((int)from, (int)(to - from));
+        return list.GetRange((int)from, (int)(to - from)).ConvertAll(CopyInside);
     }
 }

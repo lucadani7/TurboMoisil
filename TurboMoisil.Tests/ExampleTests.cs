@@ -377,6 +377,17 @@ public class ExampleTests
         36 11
         74
         """)]
+    [InlineData("constants",
+        """
+        6 690285631
+        -3 21
+        [[0, 0, 1], [1, 0, 1], [1, 1, 0]]
+        [[7, 7, 1], [1, 7, 1], [1, 1, 0]]
+        true [5, 8, 2, 9, 2]
+        5 [8, 2, 9, 2]
+        2 [8, 9]
+        []
+        """)]
     [InlineData("loops",
         """
         do ... while

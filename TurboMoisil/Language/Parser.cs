@@ -60,13 +60,19 @@ public sealed class Parser
 
     private ProgramNode ParseProgram()
     {
+        var constants = new List<VariableStmt>();
         var classes = new List<ClassNode>();
         var functions = new List<FunctionNode>();
         while (Current.Type != TokenType.EndOfFile)
         {
-            if (Current.Type == TokenType.Function) functions.Add(ParseFunction());
+            if (Current.Type == TokenType.Const)
+            {
+                constants.Add(ParseConstant());
+                Expect(TokenType.Semicolon, ";");
+            }
+            else if (Current.Type == TokenType.Function) functions.Add(ParseFunction());
             else if (IsClassStart) classes.Add(ParseClass());
-            else throw ErrorHere(Current.Type == TokenType.Class ? Messages.OpenOrFinal : Messages.OnlyFunctionsAllowed);
+            else throw ErrorHere(Current.Type == TokenType.Class ? Messages.OpenOrFinal : Messages.OnlyDeclarationsAllowed);
         }
 
         var main = functions.Find(function => function.Name == "main") ?? throw ErrorHere(Messages.MissingMain);
@@ -74,7 +80,7 @@ public sealed class Parser
         {
             throw new LanguageException(Messages.InvalidMain, main.Line, main.Column);
         }
-        return new ProgramNode(classes, functions);
+        return new ProgramNode(constants, classes, functions);
     }
 
     // Like main, they cannot be in a class. They also cannot be declared again.
@@ -116,6 +122,7 @@ public sealed class Parser
     private ParameterNode ParseField(string type)
     {
         if (IsClassStart || Current.Type == TokenType.Class) throw ErrorHere(Messages.NestedClass);
+        if (Current.Type == TokenType.Const) throw ErrorHere(Messages.ConstantInClass);
         if (!IsType(Current) && Current.Type != TokenType.Void) throw ErrorHere(Messages.OnlyMembersAllowed(Describe(Current)));
         var field = ParseParameter();
         if (Current.Type == TokenType.Equal) throw ErrorHere(Messages.FieldHasNoValue(field.Name, type));
@@ -266,6 +273,7 @@ public sealed class Parser
         var statement = Current.Type switch
         {
             TokenType.Do => ParseDoWhile(),
+            TokenType.Const => ParseConstant(),
             TokenType.Return => ParseReturn(),
             TokenType.Break or TokenType.Continue => ParseBreakOrContinue(),
             TokenType.Identifier when Next.Type == TokenType.Semicolon && Current.Text is "success" or "failure" => ParseSuccessOrFailure(),
@@ -457,6 +465,18 @@ public sealed class Parser
         if (Current.Type == TokenType.Semicolon) throw ErrorHere(Messages.VarNeedsValue(name));
         Expect(TokenType.Equal, "=");
         return new VariableStmt(null, name, ParseExpression(), start.Line, start.Column);
+    }
+
+    // const int limit = 1000; where the semicolon is read by the caller
+    private VariableStmt ParseConstant()
+    {
+        Advance();
+        if (Current.Type == TokenType.Var || Next.Type == TokenType.Equal) throw ErrorHere(Messages.ConstantNeedsType);
+        if (Current.Type == TokenType.Symbol) throw ErrorHere(Messages.SymbolIsNoConstant);
+        var constant = ParseTypedVariable();
+        return constant.Value is null
+            ? throw new LanguageException(Messages.ConstantNeedsValue(constant.Type!.ToString()!, constant.Name), constant.Line, constant.Column)
+            : constant with { IsConstant = true };
     }
 
     private VariableStmt ParseTypedVariable()

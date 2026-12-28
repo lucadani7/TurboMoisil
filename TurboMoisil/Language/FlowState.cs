@@ -11,6 +11,9 @@ public sealed class Variable(string name, MoiType type)
     /// <summary>A field can be changed by any function of the class, so a null check on it proves nothing later.</summary>
     public bool IsField { get; init; }
 
+    /// <summary>A constant keeps its first value, and nothing in it can change.</summary>
+    public bool IsConstant { get; init; }
+
     /// <summary>For symbol y(t) it is t, and for other variables it is null.</summary>
     public string? Argument { get; init; }
 }

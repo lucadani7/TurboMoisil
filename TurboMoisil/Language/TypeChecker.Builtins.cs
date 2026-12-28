@@ -29,6 +29,7 @@ public sealed partial class TypeChecker
         ["hideSteps"] = new("hideSteps(): void", [], MoiType.Void),
 
         // Numbers
+        ["mod"] = new("mod(int a, int b): int, from 0 to b - 1", [MoiType.Int, MoiType.Int], MoiType.Int),
         ["gcd"] = new("gcd(int a, int b): int", [MoiType.Int, MoiType.Int], MoiType.Int),
         ["lcm"] = new("lcm(int a, int b): int", [MoiType.Int, MoiType.Int], MoiType.Int),
         ["primes"] = new("primes(int n): int[]", [MoiType.Int], IntList),
@@ -342,7 +343,8 @@ public sealed partial class TypeChecker
         ["peek"] = ("peek(c): T, for a stack, a queue or a priorityQueue", 1, 1),
         ["isEmpty"] = ("isEmpty(c): bool", 1, 1),
         ["add"] = ("add(c, T value): bool, for a set or a trie, true if it was not there", 2, 2),
-        ["remove"] = ("remove(c, value): bool, for a set, a trie or a key of a map, true if it was there", 2, 2),
+        ["remove"] = ("remove(c, value): bool, for a list, a set, a trie or a key of a map, true if it was there", 2, 2),
+        ["clear"] = ("clear(c): void, for any collection except trees", 1, 1),
         ["contains"] = ("contains(c, T value): bool, for a string, a list, a set or a trie", 2, 2),
         ["containsKey"] = ("containsKey(map<K, V> m, K key): bool", 2, 2),
         ["keys"] = ("keys(map<K, V> m): K[]", 1, 1),
@@ -424,12 +426,14 @@ public sealed partial class TypeChecker
 
     private MoiType CheckBuiltin(CallExpr call, MoiType? expected)
     {
+        if (ChangingFunctions.Contains(call.Function) && call.Arguments.Count > 0) RequireChangeable(call.Arguments[0]);
         if (FixedFunctions.TryGetValue(call.Function, out var function)) return CheckFixedFunction(call, function);
         if (!Builtins.TryGetValue(call.Function, out var builtin))
         {
             throw UnknownFunction(call, call.Function);
         }
         var args = call.Arguments;
+        if (call.Function == "removeAll" && args.Count == 1) throw Error(call, Messages.RemoveAllNeedsValue);
         if (args.Count < builtin.Min || args.Count > builtin.Max) throw Error(call, Messages.Usage(builtin.Signature));
 
         switch (call.Function)
@@ -553,8 +557,19 @@ public sealed partial class TypeChecker
                 return MoiType.Bool;
 
             case "remove":
-                ExpectElement(args[1], CheckNotNull(args[0]) is MapType removed ? removed.Key : CheckCollection(args[0], "set", "trie"));
+                ExpectElement(args[1], CheckNotNull(args[0]) switch
+                {
+                    MapType map => map.Key,
+                    ArrayType shortened => shortened.Element,
+                    _ => CheckCollection(args[0], "set", "trie")
+                });
                 return MoiType.Bool;
+
+            case "clear":
+                var emptied = CheckAnyCollection(args[0]);
+                return emptied is ClassType or CollectionType { Kind: "segmentTree" or "fenwickTree" }
+                    ? throw Error(args[0], Messages.CannotClear(emptied))
+                    : MoiType.Void;
 
             case "contains" when CheckNotNull(args[0]) == MoiType.String:
                 Expect(args[1], MoiType.String);

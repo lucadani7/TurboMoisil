@@ -23,7 +23,7 @@ class Program
     private static int Run(string[] args)
     {
         // Without arguments, run the bundled example. The installed program has no examples.
-        var example = Path.Combine(AppContext.BaseDirectory, "Examples", "dates.moi");
+        var example = Path.Combine(AppContext.BaseDirectory, "Examples", "constants.moi");
         var exampleData = Path.ChangeExtension(example, ".in");
         switch (args)
         {

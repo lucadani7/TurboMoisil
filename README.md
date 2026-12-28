@@ -107,12 +107,15 @@ found at 1
 - Braces and semicolons are mandatory.
 - Write the type, or `var` when there is a value to tell it. Types are checked before the program starts.
 - There is no `/`. In many languages `7 / 2` is `3`, although a beginner expects `3.5`. Here you say which one you want: `div(7, 2)` is `3.5`, and `intdiv(7, 2)` is `3`.
+- A text and a number cannot be added. `"5" + 1` is `51` in Java and C#, and `6` in PHP. Here it is an error: `concat("5", 1)` joins them, and `parseInt("5")` gives the number. [Why?](docs/README.md#why-is-5--1-an-error)
 - A quotient is shown with decimals when they are exact, like `3.5`, and as a fraction when they never end, like `26/3`. `round(x, 2)` rounds it to the number `8.67`, and `decimals(x, 2)` gives a text for printing, which also keeps the zeros of `5.00`.
 - `**` is the power and `^` is XOR.
 - `while` tests before the body, so the body may never run. `do { ... } while (condition);` tests after it, so the body runs at least once.
 - `x in v` tells if a list, a set, a map, a trie or a string contains `x`.
 - `[x ** 2 for (x in v) if (x > 0)]` is a new list, made by a rule, like the sets in mathematics. The part with `if` is optional.
-- An `int` can be as large as you need.
+- An `int` can be as large as you need, and `1_000_000` is easier to read than `1000000`.
+- `const int LIMIT = 100;` is a constant. Written outside functions, all of them can use it. Nothing can change it, not even what is inside a constant list.
+- `-7 % 3` is `-1`, as in Java and C#, and `mod(-7, 3)` is `2`, as in mathematics.
 - `int?` can also be `null`, and `a ?? b` means "b, if a is null".
 
 ## Classes
@@ -159,7 +162,7 @@ Student(name: "Ana", mark: 9)
 - An object is created with a value for each field, in order, without `new`.
 - Both kinds can have functions, except `main`, which is always outside.
 - Classes do not inherit from each other. In some languages `open` and `final` are about inheritance, but not here.
-- After `var b = a;` both names mean the same object, as with lists. `copyOf(a)` makes another one, and `equals(a, b)` compares the fields.
+- After `var b = a;` both names mean the same object, as with lists. `copyOf(a)` makes another one and also copies the lists inside it, and `equals(a, b)` compares the fields.
 - `sortBy(students, "mark")` sorts a list of objects by a field, from the smallest. Objects with the same mark keep their order.
 
 ## Nondeterministic algorithms
@@ -344,14 +347,14 @@ function main(): void {
 |---|---|
 | [Printing, help and checks](docs/functions.md#printing-help-and-checks) | `print`, `help`, `readDocs`, `showSteps`, `hideSteps`, `assert`, `clearScreen` |
 | [Reading data](docs/functions.md#reading-data) | `readInt`, `readInts`, `readRational`, `readDouble`, `readWord`, `readLine`, `readKey`, `hasInput` |
-| [Numbers](docs/functions.md#numbers) | `div`, `intdiv`, `abs`, `floor`, `ceil`, `round`, `decimals`, `min`, `max`, `sum`, `product`, `int`, `rational`, `double`, `complex`, `expr` |
+| [Numbers](docs/functions.md#numbers) | `div`, `intdiv`, `mod`, `abs`, `floor`, `ceil`, `round`, `decimals`, `min`, `max`, `sum`, `product`, `int`, `rational`, `double`, `complex`, `expr` |
 | [Exact functions](docs/functions.md#exact-functions) | `sqrt`, `exp`, `ln`, `log`, `sin`, `cos`, `tan`, `arcsin`, `arccos`, `arctan` |
 | [Number theory](docs/functions.md#number-theory) | `gcd`, `lcm`, `extendedGcd`, `isPrime`, `primes`, `factorize`, `divisors`, `divisorCount`, `divisorSum`, `totient`, `powMod`, `modInverse`, `chineseRemainder`, `fibonacci` |
 | [Numeral systems](docs/functions.md#numeral-systems) | `toBase`, `fromBase`, `fractionFromBase`, `convertBase` |
 | [Random numbers](docs/functions.md#random-numbers) | `random`, `randomSeed`, `shuffle`, `geneticSearch` |
-| [Lists](docs/functions.md#lists) | `len`, `isEmpty`, `append`, `insert`, `remove`, `removeAt`, `removeAll`, `contains`, `count`, `indexOf`, `lastIndexOf`, `reverse`, `rotate`, `fill`, `unique`, `range`, `concat`, `equals`, `compare`, `mismatch`, `copyOf`, `copyOfRange`, `toList` |
+| [Lists](docs/functions.md#lists) | `len`, `isEmpty`, `append`, `insert`, `remove`, `removeAt`, `removeAll`, `clear`, `contains`, `count`, `indexOf`, `lastIndexOf`, `reverse`, `rotate`, `fill`, `unique`, `range`, `equals`, `compare`, `mismatch`, `copyOf`, `copyOfRange`, `toList` |
 | [Sorting and searching](docs/functions.md#sorting-and-searching) | `sort`, `sortBy`, `bubbleSort`, `insertionSort`, `selectionSort`, `mergeSort`, `quickSort`, `heapSort`, `countingSort`, `radixSort`, `binarySearch`, `lowerBound`, `upperBound`, `inversions` |
-| [Texts](docs/functions.md#texts) | `substring`, `split`, `join`, `replace`, `trim`, `repeat`, `padLeft`, `padRight`, `startsWith`, `endsWith`, `toUpper`, `toLower`, `isLetter`, `isDigit`, `isSpace`, `code`, `char`, `parseInt`, `parseDouble`, `isPalindrome`, `isAnagram`, `kmp`, `levenshtein`, `longestPalindrome`, `longestCommonSubsequence`, `runLength`, `huffman`, `caesar`, `evaluate`, `postfix` |
+| [Texts](docs/functions.md#texts) | `concat`, `substring`, `split`, `join`, `replace`, `trim`, `repeat`, `padLeft`, `padRight`, `startsWith`, `endsWith`, `toUpper`, `toLower`, `isLetter`, `isDigit`, `isSpace`, `code`, `char`, `parseInt`, `parseDouble`, `isPalindrome`, `isAnagram`, `kmp`, `levenshtein`, `longestPalindrome`, `longestCommonSubsequence`, `runLength`, `huffman`, `caesar`, `evaluate`, `postfix` |
 | [Stacks, queues, sets and maps](docs/functions.md#stacks-queues-sets-and-maps) | `stack`, `push`, `pop`, `queue`, `priorityQueue`, `enqueue`, `dequeue`, `peek`, `set`, `add`, `map`, `containsKey`, `keys`, `values` |
 | [Bitsets](docs/functions.md#bitsets) | `bitset`, `cardinality`, `nextSetBit`, `nextClearBit`, `flip` |
 | [Trees](docs/functions.md#trees) | `sumTree`, `minTree`, `maxTree`, `fenwickTree`, `query`, `update`, `increase`, `trie`, `countPrefix`, `wordsWithPrefix`, `lowestCommonAncestor`, `treeDiameter` |

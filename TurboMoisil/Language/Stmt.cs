@@ -5,12 +5,15 @@ public abstract record Stmt(int Line, int Column);
 
 public sealed record BlockStmt(IReadOnlyList<Stmt> Statements, int Line, int Column) : Stmt(Line, Column);
 
-// Variables: var a = 5; int b; a += 1; swap(a, b);
+// Variables: var a = 5; int b; const int c = 7; a += 1; swap(a, b);
 /// <summary>The type is null when declared with var.</summary>
 public sealed record VariableStmt(TypeNode? Type, string Name, Expr? Value, int Line, int Column) : Stmt(Line, Column)
 {
     /// <summary>For symbol y(t) it is t, and for other declarations it is null.</summary>
     public NameExpr? Argument { get; init; }
+
+    /// <summary>For const int a = 5; the value cannot be changed later.</summary>
+    public bool IsConstant { get; init; }
 }
 /// <summary>The target is a name, an indexed element or a field.</summary>
 public sealed record AssignStmt(Expr Target, Token Operator, Expr Value, int Line, int Column) : Stmt(Line, Column);

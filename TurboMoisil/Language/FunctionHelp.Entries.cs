@@ -189,6 +189,14 @@ public static partial class FunctionHelp
             "Rounds a number up to an integer.",
             "print(ceil(2.1), ceil(-2.9));",
             "3 -2"),
+        ["clear"] = new(
+            "Takes everything out of a list or another collection. Other names of the same collection see it empty too.",
+            """
+            int[] v = [1, 2, 3];
+            clear(v);
+            print(v, isEmpty(v));
+            """,
+            "[] true"),
         ["char"] = new(
             "The character with a given Unicode code.",
             "print(char(65));",
@@ -315,14 +323,14 @@ public static partial class FunctionHelp
             "print(convexHull([point(0, 0), point(4, 0), point(4, 4), point(0, 4), point(1, 2)]));",
             "[(0, 0), (4, 0), (4, 4), (0, 4)]"),
         ["copyOf"] = new(
-            "Makes a new collection or object with the same contents, so that changing one does not change the other.",
+            "Makes a new collection or object with the same contents. The lists and other collections inside are copied too, so that changing the copy does not change the original. Only the objects inside stay shared.",
             """
-            int[] v = [1, 2];
+            int[][] v = [[1, 2], [3]];
             var w = copyOf(v);
-            append(w, 3);
+            w[0][0] = 9;
             print(v, w);
             """,
-            "[1, 2] [1, 2, 3]"),
+            "[[1, 2], [3]] [[9, 2], [3]]"),
         ["copyOfRange"] = new(
             "Makes a new list from the positions from..to-1 of another.",
             "print(copyOfRange([10, 20, 30, 40], 1, 3));",
@@ -1198,6 +1206,10 @@ public static partial class FunctionHelp
             "The first position where two lists differ, or null if they are equal.",
             "print(mismatch([1, 2, 3], [1, 5, 3]));",
             "1"),
+        ["mod"] = new(
+            "The remainder from mathematics, which is never negative. The operator % keeps the sign of the first number, so -7 % 3 is -1.",
+            "print(mod(-7, 3), -7 % 3, mod(2 - 5, 24));",
+            "2 -1 21"),
         ["modInverse"] = new(
             "The number that multiplied by the value gives 1 modulo the modulus, or null if there is none.",
             "print(modInverse(3, 7), modInverse(2, 4));",
@@ -1502,14 +1514,19 @@ public static partial class FunctionHelp
             """,
             "2"),
         ["remove"] = new(
-            "Takes a value out of a set, a word out of a trie, or a key out of a map. The result tells if it was there.",
+            "Takes a value out of a list or a set, a word out of a trie, or a key out of a map. In a list, only the first element equal to it is taken out. The result tells if it was there.",
             """
+            int[] v = [5, 2, 8, 2];
+            print(remove(v, 2), v);
             var s = set([1, 2]);
-            print(remove(s, 1), remove(s, 5), s);
+            print(remove(s, 5), s);
             """,
-            "true false {2}"),
+            """
+            true [5, 8, 2]
+            false {1, 2}
+            """),
         ["removeAll"] = new(
-            "Takes out of a list all the elements equal to a value. The result is how many there were.",
+            "Takes out of a list all the elements equal to a value. The result is how many there were. To empty a list, there is clear.",
             """
             int[] v = [5, 1, 5];
             print(removeAll(v, 5), v);

@@ -10,6 +10,7 @@ public sealed class Lexer
     private static readonly Dictionary<string, TokenType> Keywords = new()
     {
         ["var"] = TokenType.Var,
+        ["const"] = TokenType.Const,
         ["function"] = TokenType.Function,
         ["class"] = TokenType.Class,
         ["int"] = TokenType.Int,
@@ -155,12 +156,13 @@ public sealed class Lexer
             throw ErrorAtStart(Messages.InvalidNumber(CurrentText));
         }
 
-        Add(type);
+        Add(type, CurrentText.Replace("_", ""));
     }
 
+    // An underscore can separate digits, as in 1_000_000
     private void SkipDigits()
     {
-        while (char.IsAsciiDigit(Current)) Advance();
+        while (char.IsAsciiDigit(Current) || (Current == '_' && char.IsAsciiDigit(Next))) Advance();
     }
 
     private void ReadIdentifierOrKeyword()

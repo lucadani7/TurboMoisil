@@ -68,6 +68,8 @@ public sealed class BitSet
         return () => _words = (ulong[])words.Clone();
     }
 
+    public void Clear() => _words = [];
+
     public BitSet Copy() => new((ulong[])_words.Clone());
 
     public static BitSet operator &(BitSet a, BitSet b) => Combine(a, b, (x, y) => x & y);

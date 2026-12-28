@@ -16,8 +16,8 @@ const OPEN_SETTINGS = 'Open Settings';
 const CHECK_DELAY = 300; // milliseconds after the last key
 const CHECK_TIMEOUT = 10000;
 const KEYWORDS = [
-    'var', 'function', 'int', 'rational', 'double', 'complex', 'expr', 'bool', 'bitset', 'graph', 'point', 'string',
-    'symbol', 'void', 'if', 'else', 'while', 'do', 'for', 'in', 'break', 'continue', 'switch', 'case', 'default', 'return',
+    'var', 'const', 'function', 'int', 'rational', 'double', 'complex', 'expr', 'bool', 'bitset', 'graph', 'point',
+    'string', 'symbol', 'void', 'if', 'else', 'while', 'do', 'for', 'in', 'break', 'continue', 'switch', 'case', 'default', 'return',
     'swap', 'open', 'final', 'class', 'search', 'success', 'failure', 'true', 'false', 'null'
 ];
 

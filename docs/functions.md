@@ -4,14 +4,14 @@ This page is written by `moisil --docs` from the texts of `help`, so do not chan
 
 - **Printing, help and checks**: [`print`](#print), [`help`](#help), [`readDocs`](#readdocs), [`showSteps`](#showsteps), [`hideSteps`](#hidesteps), [`assert`](#assert), [`clearScreen`](#clearscreen)
 - **Reading data**: [`readInt`](#readint), [`readInts`](#readints), [`readRational`](#readrational), [`readDouble`](#readdouble), [`readWord`](#readword), [`readLine`](#readline), [`readKey`](#readkey), [`hasInput`](#hasinput)
-- **Numbers**: [`div`](#div), [`intdiv`](#intdiv), [`abs`](#abs), [`floor`](#floor), [`ceil`](#ceil), [`round`](#round), [`decimals`](#decimals), [`min`](#min), [`max`](#max), [`sum`](#sum), [`product`](#product), [`int`](#int), [`rational`](#rational), [`double`](#double), [`complex`](#complex), [`expr`](#expr)
+- **Numbers**: [`div`](#div), [`intdiv`](#intdiv), [`mod`](#mod), [`abs`](#abs), [`floor`](#floor), [`ceil`](#ceil), [`round`](#round), [`decimals`](#decimals), [`min`](#min), [`max`](#max), [`sum`](#sum), [`product`](#product), [`int`](#int), [`rational`](#rational), [`double`](#double), [`complex`](#complex), [`expr`](#expr)
 - **Exact functions**: [`sqrt`](#sqrt), [`exp`](#exp), [`ln`](#ln), [`log`](#log), [`sin`](#sin), [`cos`](#cos), [`tan`](#tan), [`arcsin`](#arcsin), [`arccos`](#arccos), [`arctan`](#arctan)
 - **Number theory**: [`gcd`](#gcd), [`lcm`](#lcm), [`extendedGcd`](#extendedgcd), [`isPrime`](#isprime), [`primes`](#primes), [`factorize`](#factorize), [`divisors`](#divisors), [`divisorCount`](#divisorcount), [`divisorSum`](#divisorsum), [`totient`](#totient), [`powMod`](#powmod), [`modInverse`](#modinverse), [`chineseRemainder`](#chineseremainder), [`fibonacci`](#fibonacci)
 - **Numeral systems**: [`toBase`](#tobase), [`fromBase`](#frombase), [`fractionFromBase`](#fractionfrombase), [`convertBase`](#convertbase)
 - **Random numbers**: [`random`](#random), [`randomSeed`](#randomseed), [`shuffle`](#shuffle), [`geneticSearch`](#geneticsearch)
-- **Lists**: [`len`](#len), [`isEmpty`](#isempty), [`append`](#append), [`insert`](#insert), [`remove`](#remove), [`removeAt`](#removeat), [`removeAll`](#removeall), [`contains`](#contains), [`count`](#count), [`indexOf`](#indexof), [`lastIndexOf`](#lastindexof), [`reverse`](#reverse), [`rotate`](#rotate), [`fill`](#fill), [`unique`](#unique), [`range`](#range), [`concat`](#concat), [`equals`](#equals), [`compare`](#compare), [`mismatch`](#mismatch), [`copyOf`](#copyof), [`copyOfRange`](#copyofrange), [`toList`](#tolist)
+- **Lists**: [`len`](#len), [`isEmpty`](#isempty), [`append`](#append), [`insert`](#insert), [`remove`](#remove), [`removeAt`](#removeat), [`removeAll`](#removeall), [`clear`](#clear), [`contains`](#contains), [`count`](#count), [`indexOf`](#indexof), [`lastIndexOf`](#lastindexof), [`reverse`](#reverse), [`rotate`](#rotate), [`fill`](#fill), [`unique`](#unique), [`range`](#range), [`equals`](#equals), [`compare`](#compare), [`mismatch`](#mismatch), [`copyOf`](#copyof), [`copyOfRange`](#copyofrange), [`toList`](#tolist)
 - **Sorting and searching**: [`sort`](#sort), [`sortBy`](#sortby), [`bubbleSort`](#bubblesort), [`insertionSort`](#insertionsort), [`selectionSort`](#selectionsort), [`mergeSort`](#mergesort), [`quickSort`](#quicksort), [`heapSort`](#heapsort), [`countingSort`](#countingsort), [`radixSort`](#radixsort), [`binarySearch`](#binarysearch), [`lowerBound`](#lowerbound), [`upperBound`](#upperbound), [`inversions`](#inversions)
-- **Texts**: [`substring`](#substring), [`split`](#split), [`join`](#join), [`replace`](#replace), [`trim`](#trim), [`repeat`](#repeat), [`padLeft`](#padleft), [`padRight`](#padright), [`startsWith`](#startswith), [`endsWith`](#endswith), [`toUpper`](#toupper), [`toLower`](#tolower), [`isLetter`](#isletter), [`isDigit`](#isdigit), [`isSpace`](#isspace), [`code`](#code), [`char`](#char), [`parseInt`](#parseint), [`parseDouble`](#parsedouble), [`isPalindrome`](#ispalindrome), [`isAnagram`](#isanagram), [`kmp`](#kmp), [`levenshtein`](#levenshtein), [`longestPalindrome`](#longestpalindrome), [`longestCommonSubsequence`](#longestcommonsubsequence), [`runLength`](#runlength), [`huffman`](#huffman), [`caesar`](#caesar), [`evaluate`](#evaluate), [`postfix`](#postfix)
+- **Texts**: [`concat`](#concat), [`substring`](#substring), [`split`](#split), [`join`](#join), [`replace`](#replace), [`trim`](#trim), [`repeat`](#repeat), [`padLeft`](#padleft), [`padRight`](#padright), [`startsWith`](#startswith), [`endsWith`](#endswith), [`toUpper`](#toupper), [`toLower`](#tolower), [`isLetter`](#isletter), [`isDigit`](#isdigit), [`isSpace`](#isspace), [`code`](#code), [`char`](#char), [`parseInt`](#parseint), [`parseDouble`](#parsedouble), [`isPalindrome`](#ispalindrome), [`isAnagram`](#isanagram), [`kmp`](#kmp), [`levenshtein`](#levenshtein), [`longestPalindrome`](#longestpalindrome), [`longestCommonSubsequence`](#longestcommonsubsequence), [`runLength`](#runlength), [`huffman`](#huffman), [`caesar`](#caesar), [`evaluate`](#evaluate), [`postfix`](#postfix)
 - **Stacks, queues, sets and maps**: [`stack`](#stack), [`push`](#push), [`pop`](#pop), [`queue`](#queue), [`priorityQueue`](#priorityqueue), [`enqueue`](#enqueue), [`dequeue`](#dequeue), [`peek`](#peek), [`set`](#set), [`add`](#add), [`map`](#map), [`containsKey`](#containskey), [`keys`](#keys), [`values`](#values)
 - **Bitsets**: [`bitset`](#bitset), [`cardinality`](#cardinality), [`nextSetBit`](#nextsetbit), [`nextClearBit`](#nextclearbit), [`flip`](#flip)
 - **Trees**: [`sumTree`](#sumtree), [`minTree`](#mintree), [`maxTree`](#maxtree), [`fenwickTree`](#fenwicktree), [`query`](#query), [`update`](#update), [`increase`](#increase), [`trie`](#trie), [`countPrefix`](#countprefix), [`wordsWithPrefix`](#wordswithprefix), [`lowestCommonAncestor`](#lowestcommonancestor), [`treeDiameter`](#treediameter)
@@ -338,6 +338,20 @@ print(intdiv(7, 2));
 
 ```
 3
+```
+
+### mod
+
+`mod(int a, int b): int, from 0 to b - 1`
+
+The remainder from mathematics, which is never negative. The operator % keeps the sign of the first number, so -7 % 3 is -1.
+
+```moi
+print(mod(-7, 3), -7 % 3, mod(2 - 5, 24));
+```
+
+```
+2 -1 21
 ```
 
 ### abs
@@ -1066,17 +1080,20 @@ print(v);
 
 ### remove
 
-`remove(c, value): bool, for a set, a trie or a key of a map, true if it was there`
+`remove(c, value): bool, for a list, a set, a trie or a key of a map, true if it was there`
 
-Takes a value out of a set, a word out of a trie, or a key out of a map. The result tells if it was there.
+Takes a value out of a list or a set, a word out of a trie, or a key out of a map. In a list, only the first element equal to it is taken out. The result tells if it was there.
 
 ```moi
+int[] v = [5, 2, 8, 2];
+print(remove(v, 2), v);
 var s = set([1, 2]);
-print(remove(s, 1), remove(s, 5), s);
+print(remove(s, 5), s);
 ```
 
 ```
-true false {2}
+true [5, 8, 2]
+false {1, 2}
 ```
 
 ### removeAt
@@ -1098,7 +1115,7 @@ print(removeAt(v, 1), v);
 
 `removeAll(T[] v, T value): int, how many were removed`
 
-Takes out of a list all the elements equal to a value. The result is how many there were.
+Takes out of a list all the elements equal to a value. The result is how many there were. To empty a list, there is clear.
 
 ```moi
 int[] v = [5, 1, 5];
@@ -1107,6 +1124,22 @@ print(removeAll(v, 5), v);
 
 ```
 2 [1]
+```
+
+### clear
+
+`clear(c): void, for any collection except trees`
+
+Takes everything out of a list or another collection. Other names of the same collection see it empty too.
+
+```moi
+int[] v = [1, 2, 3];
+clear(v);
+print(v, isEmpty(v));
+```
+
+```
+[] true
 ```
 
 ### contains
@@ -1243,20 +1276,6 @@ print(range(0, 5), range(10, 0, -3));
 [0, 1, 2, 3, 4] [10, 7, 4, 1]
 ```
 
-### concat
-
-`concat(values...): string`
-
-Joins some values of any type in one text.
-
-```moi
-print(concat("x = ", 5, ", y = ", 2.5));
-```
-
-```
-x = 5, y = 2.5
-```
-
 ### equals
 
 `equals(a, b): bool, for two collections or objects of the same type`
@@ -1303,17 +1322,17 @@ print(mismatch([1, 2, 3], [1, 5, 3]));
 
 `copyOf(c), for any collection or object`
 
-Makes a new collection or object with the same contents, so that changing one does not change the other.
+Makes a new collection or object with the same contents. The lists and other collections inside are copied too, so that changing the copy does not change the original. Only the objects inside stay shared.
 
 ```moi
-int[] v = [1, 2];
+int[][] v = [[1, 2], [3]];
 var w = copyOf(v);
-append(w, 3);
+w[0][0] = 9;
 print(v, w);
 ```
 
 ```
-[1, 2] [1, 2, 3]
+[[1, 2], [3]] [[9, 2], [3]]
 ```
 
 ### copyOfRange
@@ -1570,6 +1589,20 @@ print(inversions([3, 1, 2]));
 ```
 
 ## Texts
+
+### concat
+
+`concat(values...): string`
+
+Joins some values of any type in one text.
+
+```moi
+print(concat("x = ", 5, ", y = ", 2.5));
+```
+
+```
+x = 5, y = 2.5
+```
 
 ### substring
 

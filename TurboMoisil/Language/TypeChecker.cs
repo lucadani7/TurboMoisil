@@ -32,6 +32,7 @@ public sealed partial class TypeChecker
     private FlowState _state = FlowState.Start;
     private FunctionNode _function = null!; // set before any statement is checked
     private ClassNode? _class; // the class of that function, or null outside classes
+    private bool _isOutsideFunctions; // in the value of a constant that the whole program sees
 
     private TypeChecker() { }
 
@@ -59,6 +60,11 @@ public sealed partial class TypeChecker
                 throw Error(function.Line, function.Column, Messages.DuplicateFunction(function.Name));
             }
         }
+
+        _scopes.Push([]);
+        _isOutsideFunctions = true;
+        foreach (var constant in program.Constants) CheckVariable(constant);
+        _isOutsideFunctions = false;
         foreach (var type in program.Classes) CheckClass(type);
         foreach (var function in program.Functions) CheckFunction(function);
     }
@@ -94,7 +100,7 @@ public sealed partial class TypeChecker
         _function = function;
         Resolve(function.ResultType);
         _state = FlowState.Start;
-        foreach (var field in _scopes.SelectMany(scope => scope.Values)) _state = _state.Assign(field, notNull: false);
+        foreach (var known in _scopes.SelectMany(scope => scope.Values)) _state = _state.Assign(known, notNull: false); // constants and fields
         _scopes.Push([]);
         foreach (var parameter in function.Parameters)
         {
@@ -143,11 +149,11 @@ public sealed partial class TypeChecker
 
     // ---------- Variables ----------
 
-    private Variable Declare(string name, MoiType type, int line, int column, string? argument = null, bool isField = false)
+    private Variable Declare(string name, MoiType type, int line, int column, string? argument = null, bool isField = false, bool isConstant = false)
     {
         if (_classes.ContainsKey(name)) throw Error(line, column, Messages.DuplicateClass(name));
         if (FindVariable(name) is not null) throw Error(line, column, Messages.DuplicateVariable(name));
-        var variable = new Variable(name, type) { Argument = argument, IsField = isField };
+        var variable = new Variable(name, type) { Argument = argument, IsField = isField, IsConstant = isConstant };
         _scopes.Peek().Add(name, variable);
         return variable;
     }
@@ -234,7 +240,7 @@ public sealed partial class TypeChecker
 
         // Check the value first, so that int x = x; does not find the new x
         var actual = s.Value is null ? null : Expect(s.Value, declared);
-        var variable = Declare(s.Name, declared, s.Line, s.Column);
+        var variable = Declare(s.Name, declared, s.Line, s.Column, isConstant: s.IsConstant);
         if (actual is not null) _state = _state.Assign(variable, actual is not OptionalType);
     }
 
@@ -270,6 +276,7 @@ public sealed partial class TypeChecker
     // The full type of something that can be changed, ignoring null checks
     private MoiType CheckTarget(Expr target)
     {
+        RequireChangeable(target);
         if (target is NameExpr name)
         {
             var variable = FindVariable(name.Name) ?? throw Error(name, Messages.UnknownName(name.Name));
@@ -295,6 +302,13 @@ public sealed partial class TypeChecker
 
         // Reading a missing key gives null, but only real values can be stored
         return container is MapType map ? map.Value : element;
+    }
+
+    // Finds the changes of a constant that can be seen in the source. The others are found when the program runs.
+    private void RequireChangeable(Expr target)
+    {
+        while (target is IndexExpr or FieldExpr) target = target is IndexExpr index ? index.Target : ((FieldExpr)target).Target;
+        if (target is NameExpr name && FindVariable(name.Name) is { IsConstant: true }) throw Error(name, Messages.ConstantCannotChange(name.Name));
     }
 
     private void CheckSwap(SwapStmt s)
@@ -376,7 +390,7 @@ public sealed partial class TypeChecker
     // Other functions may be called from a search, but nothing calls main
     private void RequireSearch(int line, int column, string message)
     {
-        if (_class is null && _function.Name == "main" && _successes.Count == 0) throw Error(line, column, message);
+        if (_isOutsideFunctions || _class is null && _function.Name == "main" && _successes.Count == 0) throw Error(line, column, message);
     }
 
     // ---------- Loops ----------

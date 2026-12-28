@@ -15,7 +15,7 @@ public static partial class FunctionHelp
         ]),
         ("Numbers",
         [
-            "div", "intdiv", "abs", "floor", "ceil", "round", "decimals", "min", "max", "sum", "product", "int", "rational", "double",
+            "div", "intdiv", "mod", "abs", "floor", "ceil", "round", "decimals", "min", "max", "sum", "product", "int", "rational", "double",
             "complex", "expr"
         ]),
         ("Exact functions",
@@ -37,8 +37,8 @@ public static partial class FunctionHelp
         ]),
         ("Lists",
         [
-            "len", "isEmpty", "append", "insert", "remove", "removeAt", "removeAll", "contains", "count", "indexOf", "lastIndexOf", "reverse",
-            "rotate", "fill", "unique", "range", "concat", "equals", "compare", "mismatch", "copyOf", "copyOfRange", "toList"
+            "len", "isEmpty", "append", "insert", "remove", "removeAt", "removeAll", "clear", "contains", "count", "indexOf", "lastIndexOf",
+            "reverse", "rotate", "fill", "unique", "range", "equals", "compare", "mismatch", "copyOf", "copyOfRange", "toList"
         ]),
         ("Sorting and searching",
         [
@@ -47,8 +47,8 @@ public static partial class FunctionHelp
         ]),
         ("Texts",
         [
-            "substring", "split", "join", "replace", "trim", "repeat", "padLeft", "padRight", "startsWith", "endsWith", "toUpper", "toLower",
-            "isLetter", "isDigit", "isSpace", "code", "char", "parseInt", "parseDouble", "isPalindrome", "isAnagram", "kmp", "levenshtein",
+            "concat", "substring", "split", "join", "replace", "trim", "repeat", "padLeft", "padRight", "startsWith", "endsWith", "toUpper",
+            "toLower", "isLetter", "isDigit", "isSpace", "code", "char", "parseInt", "parseDouble", "isPalindrome", "isAnagram", "kmp", "levenshtein",
             "longestPalindrome", "longestCommonSubsequence", "runLength", "huffman", "caesar", "evaluate", "postfix"
         ]),
         ("Stacks, queues, sets and maps",

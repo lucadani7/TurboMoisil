@@ -37,8 +37,8 @@ public sealed class MoiObject(ClassNode type, IReadOnlyList<object?> values)
         };
     }
 
-    /// <summary>The copy is a new object, but the lists and objects inside are the same.</summary>
-    public MoiObject Copy() => new(Type, [.. Type.Fields.Select(field => _values[field.Name])]);
+    /// <summary>A new object, whose fields are made from the ones of this.</summary>
+    public MoiObject Copy(Func<object?, object?> copyField) => new(Type, [.. Type.Fields.Select(field => copyField(_values[field.Name]))]);
 
     /// <summary>Student(name: "Ana", mark: 10), or Account(...) for a final class, which hides its fields.</summary>
     public string ToText(Func<object?, string> format)

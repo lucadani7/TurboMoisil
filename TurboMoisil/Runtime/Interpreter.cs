@@ -22,6 +22,8 @@ public sealed class Interpreter
     private readonly InputReader _input;
     private readonly Func<string> _openDocumentation;
     private readonly Action _clearScreen;
+    private readonly Dictionary<string, object?> _constants = []; // those outside functions
+    private readonly ConstantContents _constantContents = new();
     private readonly RandomNumbers _random = new();
     private bool _showSteps;
     private ChoiceSearch? _search; // the innermost one that is running
@@ -53,7 +55,21 @@ public sealed class Interpreter
         InputReader? input = null, Func<string>? openDocumentation = null, Action? clearScreen = null)
     {
         var interpreter = new Interpreter(program, print, onStep, input ?? InputReader.Empty, openDocumentation ?? Documentation.Open, clearScreen ?? (() => { }));
+        interpreter.CreateConstants();
         interpreter.CallFunction(interpreter._functions["main"], [], 0, 0);
+    }
+
+    private void CreateConstants()
+    {
+        foreach (var constant in _program.Program.Constants) _constants[constant.Name] = EvaluateConstant(constant);
+    }
+
+    private object? EvaluateConstant(VariableStmt constant)
+    {
+        // A copy, so that const int[] w = v; does not stop the changes of v
+        var value = Builtins.CopyInside(Evaluate(constant.Value!));
+        _constantContents.Add(constant.Name, value);
+        return value;
     }
 
     private object? CallFunction(FunctionNode function, object?[] arguments, int line, int column, MoiObject? self = null)
@@ -90,7 +106,8 @@ public sealed class Interpreter
         switch (stmt)
         {
             case VariableStmt s:
-                if (s.Value is not null) _variables[s.Name] = Evaluate(s.Value);
+                if (s.IsConstant) _variables[s.Name] = EvaluateConstant(s);
+                else if (s.Value is not null) _variables[s.Name] = Evaluate(s.Value);
                 else if (s.Argument is not null) _variables[s.Name] = Expression.FunctionNamed(s.Name, (Expression)_variables[s.Argument.Name]!);
                 else if (s.Type is NamedType { Name: "symbol" }) _variables[s.Name] = Expression.SymbolNamed(s.Name);
                 return Signal.None;
@@ -132,7 +149,7 @@ public sealed class Interpreter
 
     private void ExecuteAssign(AssignStmt s)
     {
-        var target = FindPlace(s.Target);
+        var target = FindChangeable(s.Target);
         if (s.Operator.Type == TokenType.Equal)
         {
             Write(target, Evaluate(s.Value));
@@ -154,8 +171,8 @@ public sealed class Interpreter
 
     private void ExecuteSwap(SwapStmt s)
     {
-        var left = FindPlace(s.Left);
-        var right = FindPlace(s.Right);
+        var left = FindChangeable(s.Left);
+        var right = FindChangeable(s.Right);
         var (a, b) = (Read(left), Read(right));
         Write(left, b);
         Write(right, a);
@@ -290,6 +307,22 @@ public sealed class Interpreter
     // A variable, an element of a list, bitset or map, or a field of an object. The container and index are evaluated only once.
     private readonly record struct Place(string? Name, object? Container, int Index, object? Key = null);
 
+    // The checker finds most changes of a constant, but a list can also have another name
+    private Place FindChangeable(Expr target)
+    {
+        var place = FindPlace(target);
+        RequireChangeable(place.Container, target);
+        return place;
+    }
+
+    private void RequireChangeable(object? container, Expr position)
+    {
+        if (_constantContents.OwnerOf(container) is { } constant)
+        {
+            throw new LanguageException(Messages.ConstantContents(constant), position.Line, position.Column);
+        }
+    }
+
     private Place FindPlace(Expr target)
     {
         if (target is NameExpr name) return new Place(name.Name, _program.OwnMembers.Contains(name) ? _self : null, 0);
@@ -374,7 +407,9 @@ public sealed class Interpreter
 
             // After a loop with the counter i, the name i is the imaginary unit again
             case NameExpr e:
-                return _program.Constants.Contains(e) ? NumberSet.Named(e.Name) ?? (object)Expression.ConstantNamed(e.Name) : _variables[e.Name];
+                return _program.Constants.Contains(e)
+                    ? NumberSet.Named(e.Name) ?? (object)Expression.ConstantNamed(e.Name)
+                    : _variables.TryGetValue(e.Name, out var known) ? known : _constants[e.Name];
 
             case IndexExpr e:
                 var container = Evaluate(e.Target)!;
@@ -490,6 +525,7 @@ public sealed class Interpreter
             case "readInt" or "readRational" or "readDouble" or "readWord" or "readLine" or "readInts" or "readKey":
                 return At(e, () => Read(e.Function, arguments));
         }
+        if (ChangingFunctions.Contains(e.Function)) RequireChangeable(arguments[0], e);
         Action<string>? step = _showSteps ? description => Show(() => _onStep(e.Function, description)) : null;
         switch (e.Function)
         {

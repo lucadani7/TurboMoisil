@@ -34,7 +34,15 @@ public static class Messages
     public const string DefaultMustBeLast = "default must be the last part of a switch";
     public const string VoidIsOnlyAResult = "void can only be the result type of a function";
     public const string NestedFunction = "Functions cannot be declared inside other functions";
-    public const string OnlyFunctionsAllowed = "Only functions and classes can appear here, put other code inside function main(): void { ... }";
+    public const string OnlyDeclarationsAllowed = "Only functions, classes and constants can appear here, put other code inside function main(): void { ... }";
+    public const string ConstantNeedsType = "Write the type of the constant, for example const int limit = 1000;";
+    public const string ConstantInClass = "Constants cannot be in a class: write them outside it, and its functions can use them";
+    public const string SymbolIsNoConstant = "A symbol has no value, so it cannot be a constant";
+    public static string ConstantNeedsValue(string type, string name) => $"A constant gets its value when it is declared: const {type} {name} = ...;";
+    public static string ConstantCannotChange(string name) => $"{name} is a constant, so it cannot be changed";
+    public static string ConstantContents(string name) => $"This belongs to the constant {name}, so it cannot be changed: use copyOf() to change a copy";
+    public static string ConstantCallsFunction(string name) => $"A constant outside functions can only use built-in functions, and {name} belongs to this program";
+    public const string RemoveAllNeedsValue = "removeAll(v, x) takes out all the elements equal to x. To empty the list, use clear(v)";
     public const string MissingMain = "Every program must have a main function, and you have to write it, outside any class: function main(): void { ... }";
     public const string InvalidMain = "main takes no parameters and returns void: function main(): void { ... }";
 
@@ -81,14 +89,21 @@ public static class Messages
     public static string? HintForWord(string word) => word switch
     {
         "div" => "div is a function: write div(a, b) for a fraction or intdiv(a, b) for an integer quotient",
-        "mod" => "Use % instead of mod",
+        "mod" => "Write mod(a, b), whose result is never negative, or use %",
         "and" => "Use && instead of and",
         "or" => "Use || instead of or",
         _ => null
     };
 
     // Type errors
-    public const string UseConcat = "Use concat() to join text with other values";
+    public static string CannotAddText(MoiType left, MoiType right)
+    {
+        var other = left == MoiType.String ? right : left;
+        var number = !other.IsRealNumber ? "" : other == MoiType.Int
+            ? ", or parseInt() to turn the text into a number"
+            : ", or parseDouble() to turn the text into a number";
+        return $"{left} and {right} cannot be added: use concat() to join them as text{number}";
+    }
     public const string UseEquals = "Use equals() to compare lists, bitsets and other collections";
     public const string UseEqualsForObjects = "Use equals() to compare the fields of two objects";
     public const string UseCardinality = "A bitset has no length, use cardinality() to count the bits that are set";
@@ -173,6 +188,7 @@ public static class Messages
     public static string ExpectedKind(string kind, MoiType type) => $"Expected a {kind}, but this is {type}";
     public static string ExpectedCollection(MoiType type) => $"Expected a collection, but this is {type}";
     public static string ExpectedCollectionOrObject(MoiType type) => $"Expected a collection or an object, but this is {type}";
+    public static string CannotClear(MoiType type) => $"clear works for lists, stacks, queues, sets, maps, tries and bitsets, not for {type}";
     public static string ExpectedList(MoiType type) => $"Expected a list, but this is {type}";
     public static string ExpectedNumber(string function, MoiType type) => $"{function} needs a number, but this is {type}";
     public static string CannotConvert(MoiType from, string to) => $"{from} cannot be converted to {to}";

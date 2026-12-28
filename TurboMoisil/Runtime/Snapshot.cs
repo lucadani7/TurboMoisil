@@ -36,7 +36,8 @@ public sealed class Snapshot
         return new Dictionary<string, object?>(_variables);
     }
 
-    private static IEnumerable<object?> ItemsInside(object value) => value switch
+    /// <summary>The values inside a list, a collection or an object.</summary>
+    public static IEnumerable<object?> ItemsInside(object value) => value switch
     {
         MoiObject item => item.Values,
         SortedDictionary<object, object?> map => map.Values,

@@ -185,6 +185,7 @@ public sealed partial class TypeChecker
             return MoiType.Expr;
         }
 
+        if (_isOutsideFunctions) throw Error(call, Messages.ConstantCallsFunction(call.Function));
         CheckArguments(call, call.Function, call.Arguments, function.Parameters);
         return MoiType.From(function.ResultType);
     }
@@ -236,6 +237,7 @@ public sealed partial class TypeChecker
         {
             throw Error(e, type.Fields.Any(field => field.Name == e.Function) ? Messages.FunctionIsField(e.Function) : Messages.NoSuchFunction(name, e.Function));
         }
+        if (_isOutsideFunctions) throw Error(e, Messages.ConstantCallsFunction(e.Function));
         CheckArguments(e, e.Function, e.Arguments, found.Parameters);
         return MoiType.From(found.ResultType);
     }
@@ -337,7 +339,7 @@ public sealed partial class TypeChecker
     private static MoiType? AddType(MoiType left, MoiType right, BinaryExpr e)
     {
         if (left == MoiType.String && right == MoiType.String) return left;
-        if (left == MoiType.String || right == MoiType.String) throw Error(e, Messages.UseConcat);
+        if (left == MoiType.String || right == MoiType.String) throw Error(e, Messages.CannotAddText(left, right));
         if (left is ArrayType && right is ArrayType) return MoiType.Common(left, right);
         return ArithmeticType(left, right);
     }

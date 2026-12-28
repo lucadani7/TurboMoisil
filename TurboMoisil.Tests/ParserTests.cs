@@ -76,7 +76,7 @@ public class ParserTests
 
     [Theory]
     [InlineData("", Messages.MissingMain)]
-    [InlineData("print(1);", Messages.OnlyFunctionsAllowed)]
+    [InlineData("print(1);", Messages.OnlyDeclarationsAllowed)]
     [InlineData("function main(): int { }", Messages.InvalidMain)]
     [InlineData("function main(int a): void { }", Messages.InvalidMain)]
     [InlineData("function main() { }", "Write the result type of main after the parameters, for example : int or : void")]
