@@ -398,6 +398,29 @@ Choose Alk when you want to prove something about an algorithm. Choose Turbo Moi
 
 The comparison is based on the documentation and the grammar in the Alk repository, read in December 2026. If something is wrong or has changed, please open an issue.
 
+## Turbo Moisil and JavaScript
+
+JavaScript was made for web pages, where it is better to continue than to stop, so it gives almost everything a meaning. In an algorithm, a wrong result is worse than an error, so Turbo Moisil stops and says what is wrong, for most mistakes before the program starts.
+
+| | JavaScript | Turbo Moisil |
+|---|---|---|
+| Sorting `[10, 9, 1]` | `[1, 10, 9]`, because it compares them as texts | `[1, 9, 10]` |
+| `"5" + 1` and `"5" - 1` | `"51"` and `4` | errors |
+| `[1, 2] + [3]` | the text `"1,23"` | the list `[1, 2, 3]` |
+| `3 > 2 > 1` | `false` | an error that suggests `&&` |
+| `9007199254740992 + 1` | `9007199254740992` | `9007199254740993` |
+| `"0" == false` | `true` | an error: they can never be equal |
+| `null + 1` | `1` | an error: check it with `!= null`, or use `??` |
+| `[1, 2, 3][5]` | `undefined` | an error: `Index 5 does not exist` |
+| `parseInt("12abc")` | `12` | `null` |
+| One divided by zero | `Infinity` | an error: `Division by zero` |
+| A variable that was never declared, `total = 5` | creates a global one, outside strict mode | an error: `Unknown variable total` |
+| Two parameters, but only one argument | the second is `undefined` | an error: the function needs 2 arguments |
+
+Some things are the same in both. `0.1 + 0.2` is `0.30000000000000004`, because these are approximate numbers, but here `div(1, 10) + div(2, 10)` is exactly `0.3`. `"10" < "9"` is `true`, because texts are compared letter by letter. And `-7 % 3` is `-1`, but here there is also `mod(-7, 3)`, which is `2`.
+
+This is not about which language is better: a web page needs JavaScript, and an algorithm needs an exact answer.
+
 ## Limits
 
 - Some equations, integrals and limits have no answer that can be written simply, and others are not covered yet. Then you get a message, not a guess.
