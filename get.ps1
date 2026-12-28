@@ -29,9 +29,14 @@ function Install-TurboMoisil {
         if (Test-Path $new) { Remove-Item $new }
     }
 
-    $hasCode = [bool](Get-Command code -ErrorAction SilentlyContinue)
-    if ($hasCode) {
-        code --install-extension lucadani7.turbo-moisil --force | Out-Null
+    # The command code can be missing from Path, although VS Code is installed
+    $code = (Get-Command code -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+    foreach ($place in "$env:LOCALAPPDATA\Programs", $env:ProgramFiles) {
+        $candidate = "$place\Microsoft VS Code\bin\code.cmd"
+        if (-not $code -and (Test-Path $candidate)) { $code = $candidate }
+    }
+    if ($code) {
+        & $code --install-extension lucadani7.turbo-moisil --force | Out-Null
         if ($LASTEXITCODE -eq 0) { Write-Host 'Installed the extension for VS Code' }
         else { Write-Host 'The extension for VS Code was not installed. Search for Turbo Moisil in the Extensions view' }
     }
@@ -49,7 +54,7 @@ function Install-TurboMoisil {
         $key.Close()
         $env:Path = "$env:Path;$folder"
     }
-    if ($hasCode) {
+    if ($code) {
         Write-Host 'Done. In VS Code, create a file named hello.moi, and press F5 to run it'
     } else {
         Write-Host 'Done. Write a program in any text editor, for example hello.moi, and run it with: moisil hello.moi'

@@ -14,10 +14,16 @@ if (Test-Path $program) {
 }
 
 $extension = 'lucadani7.turbo-moisil'
-if (-not (Get-Command code -ErrorAction SilentlyContinue)) {
+# The command code can be missing from Path, although VS Code is installed
+$code = (Get-Command code -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+foreach ($place in "$env:LOCALAPPDATA\Programs", $env:ProgramFiles) {
+    $candidate = "$place\Microsoft VS Code\bin\code.cmd"
+    if (-not $code -and (Test-Path $candidate)) { $code = $candidate }
+}
+if (-not $code) {
     Write-Host 'VS Code was not found. If you use the extension, uninstall it from the Extensions view'
-} elseif ((code --list-extensions) -contains $extension) {
-    code --uninstall-extension $extension
+} elseif ((& $code --list-extensions) -contains $extension) {
+    & $code --uninstall-extension $extension
 }
 
 if (($env:Path -split ';') -contains $folder) {
