@@ -853,6 +853,12 @@ public sealed class Parser
         }
         if (type == TokenType.RightParen && Current.Type == TokenType.Equal) throw ErrorHere(Messages.UseEqualEqual);
         var hint = Current is { Type: TokenType.Identifier, Text: var word } ? Messages.HintForWord(word) : null;
+        if (hint is null && _position > 0 && type is TokenType.Semicolon or TokenType.RightParen or TokenType.LeftBrace)
+        {
+            // What was found on the next line is correct: the sign was forgotten before it
+            var last = _tokens[_position - 1];
+            if (last.EndLine < Current.Line) throw new LanguageException(Messages.MissingAtEnd(text), last.EndLine, last.EndColumn);
+        }
         throw ErrorHere(hint ?? Messages.Expected(text, Describe(Current)));
     }
 

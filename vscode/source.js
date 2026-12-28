@@ -97,4 +97,20 @@ function parametersOf(label) {
     return places;
 }
 
-module.exports = { isInsideText, functionsIn, wordsIn, findCall, formsOf };
+/**
+ * Whether a release is newer than what moisil --version printed. A program built from the source code has no number, and is left alone.
+ * @param {string} latest like 0.5.0 @param {string} installed like "Turbo Moisil 0.4.0", or empty for a program too old to tell
+ */
+function isNewer(latest, installed) {
+    if (!/^\d+(\.\d+)+$/.test(latest)) return false;
+    if (installed === '') return true;
+    const version = /\d+(\.\d+)+/.exec(installed.replace(/\(.*\)/, ''))?.[0];
+    if (!version) return false;
+    const [a, b] = [latest, version].map(text => text.split('.').map(Number));
+    for (let i = 0; i < Math.max(a.length, b.length); i++) {
+        if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+    }
+    return false;
+}
+
+module.exports = { isInsideText, isNewer, functionsIn, wordsIn, findCall, formsOf };

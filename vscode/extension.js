@@ -6,22 +6,29 @@ const { execFile } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { formsOf, functionsIn, wordsIn, isInsideText, findCall } = require('./source');
+const { formsOf, functionsIn, wordsIn, isInsideText, findCall, isNewer } = require('./source');
 
 const LANGUAGE = 'moi';
 const TASK_SOURCE = 'Turbo Moisil';
 const RELEASES = 'https://github.com/lucadani7/TurboMoisil/releases';
+const LATEST_RELEASE = 'https://api.github.com/repos/lucadani7/TurboMoisil/releases/latest';
+const DAY = 24 * 60 * 60 * 1000;
 const DOWNLOAD = 'Download';
 const OPEN_SETTINGS = 'Open Settings';
 const CHECK_DELAY = 300; // milliseconds after the last key
 const CHECK_TIMEOUT = 10000;
+const MAX_OUTPUT = 16 * 1024 * 1024;
 const KEYWORDS = [
     'var', 'const', 'function', 'int', 'rational', 'double', 'complex', 'expr', 'bool', 'bitset', 'graph', 'point',
     'string', 'symbol', 'void', 'if', 'else', 'while', 'do', 'for', 'in', 'break', 'continue', 'switch', 'case', 'default', 'return',
     'swap', 'open', 'final', 'class', 'search', 'success', 'failure', 'true', 'false', 'null'
 ];
 
-/** The built-in functions: name -> signature. @type {Map<string, string>} */
+/**
+ * The built-in functions. An older moisil gives only the signatures.
+ * @typedef {{ name: string, signature: string, description?: string, example?: string, result?: string }} FunctionInfo
+ * @type {Map<string, FunctionInfo>}
+ */
 let builtins = new Map();
 /** Which moisil gave them. After install.sh, it is another one. */
 let builtinsSource = '';
@@ -74,6 +81,7 @@ function activate(context) {
         vscode.languages.registerHoverProvider(LANGUAGE, { provideHover })
     );
     start();
+    checkForUpdate(context.globalState);
 }
 
 /** The path of the moisil program, or undefined after telling the user that it is missing. */
@@ -122,10 +130,10 @@ function refreshFunctions(program) {
     const time = fs.statSync(program, { throwIfNoEntry: false })?.mtimeMs;
     const source = `${program} ${time}`;
     if (source === builtinsSource) return;
-    execFile(program, ['--functions'], { timeout: CHECK_TIMEOUT }, (error, output) => {
+    execFile(program, ['--functions'], { timeout: CHECK_TIMEOUT, maxBuffer: MAX_OUTPUT }, (error, output) => {
         if (error) return showFailure(error);
         builtinsSource = source;
-        builtins = new Map(JSON.parse(output).map((/** @type {{ name: string, signature: string }} */ f) => [f.name, f.signature]));
+        builtins = new Map(JSON.parse(output).map((/** @type {FunctionInfo} */ f) => [f.name, f]));
     });
 }
 
@@ -192,7 +200,7 @@ async function run() {
 }
 
 /** The signatures that can be used here. The functions of the program hide the built-in ones. @param {vscode.TextDocument} document */
-const signaturesFor = document => new Map([...builtins, ...functionsIn(document.getText())]);
+const signaturesFor = document => new Map([...[...builtins.values()].map(f => /** @type {[string, string]} */ ([f.name, f.signature])), ...functionsIn(document.getText())]);
 
 /** @param {vscode.TextDocument} document @param {vscode.Position} position */
 const textBefore = (document, position) => document.getText(new vscode.Range(new vscode.Position(0, 0), position));
@@ -207,6 +215,8 @@ function provideCompletionItems(document, position) {
     const functions = [...signatures].map(([name, signature]) => {
         const item = new vscode.CompletionItem(name, vscode.CompletionItemKind.Function);
         item.detail = signature;
+        const { description } = helpFor(name, signature) ?? {};
+        if (description) item.documentation = description;
         if (next === '(') return item;
         const isWithoutArguments = signature.startsWith(`${name}()`);
         item.insertText = new vscode.SnippetString(isWithoutArguments ? `${name}()` : `${name}($0)`);
@@ -252,7 +262,45 @@ function provideHover(document, position) {
     if (!word || isInsideText(textBefore(document, position))) return undefined;
     const signature = signaturesFor(document).get(document.getText(word));
     const isCall = document.lineAt(word.end.line).text.slice(word.end.character).trimStart().startsWith('(');
-    return signature && isCall ? new vscode.Hover(new vscode.MarkdownString().appendCodeblock(signature, LANGUAGE), word) : undefined;
+    if (!signature || !isCall) return undefined;
+
+    const text = new vscode.MarkdownString().appendCodeblock(signature, LANGUAGE);
+    const { description, example, result } = helpFor(document.getText(word), signature) ?? {};
+    if (description) text.appendText(description);
+    if (example) text.appendCodeblock(example, LANGUAGE);
+    if (result) text.appendText('Result:').appendCodeblock(result, 'text');
+    return new vscode.Hover(text, word);
 }
+
+/** What is known about a built-in function, but not about one of the program with the same name. @param {string} name @param {string} signature */
+function helpFor(name, signature) {
+    const builtin = builtins.get(name);
+    return builtin?.signature === signature ? builtin : undefined;
+}
+
+/** Once a day, tells about a new version of moisil, because only the extension is updated by itself. @param {vscode.Memento} memory */
+async function checkForUpdate(memory) {
+    const now = Date.now();
+    if (!vscode.workspace.getConfiguration('turboMoisil').get('checkForUpdates', true)) return;
+    if (now - memory.get('lastUpdateCheck', 0) < DAY) return;
+    const program = findProgram();
+    if (!program) return;
+    try {
+        const response = await fetch(LATEST_RELEASE, { signal: AbortSignal.timeout(CHECK_TIMEOUT) });
+        if (!response.ok) return;
+        const latest = String((/** @type {any} */ (await response.json())).tag_name).replace(/^v/, '');
+        await memory.update('lastUpdateCheck', now);
+        if (memory.get('lastVersionShown') === latest || !isNewer(latest, await versionOf(program))) return;
+        await memory.update('lastVersionShown', latest);
+        const answer = await vscode.window.showInformationMessage(`Turbo Moisil ${latest} is available. The program moisil on this computer is older.`, DOWNLOAD);
+        if (answer === DOWNLOAD) await vscode.env.openExternal(vscode.Uri.parse(RELEASES));
+    } catch {
+        // Without the Internet, the next start tries again
+    }
+}
+
+/** What moisil --version prints. Before 0.5.0 it did not exist, and the answer was an error. @param {string} program @returns {Promise<string>} */
+const versionOf = program => new Promise(resolve =>
+    execFile(program, ['--version'], { timeout: CHECK_TIMEOUT }, (error, output) => resolve(error ? '' : output)));
 
 module.exports = { activate };

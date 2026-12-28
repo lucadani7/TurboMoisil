@@ -83,6 +83,7 @@ public static class Messages
 
     public static string DoubleTooLarge(string text) => $"{text} is too large for a double";
     public static string ExpectedExpression(string found) => $"Expected an expression, but found {found}";
+    public static string MissingAtEnd(string sign) => $"Missing '{sign}' at the end of this line";
     public static string Expected(string expected, string found) => $"Expected '{expected}', but found {found}";
 
     /// <summary>Help for operators written as words, or null if the word is not one of them.</summary>

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using TurboMoisil.Language;
 
 namespace TurboMoisil.Tests;
 
@@ -27,6 +28,7 @@ public class EditorSupportTests
             var name = function.GetProperty("name").GetString()!;
             names.Add(name);
             Assert.StartsWith(name + "(", function.GetProperty("signature").GetString());
+            Assert.Equal(FunctionHelp.BuiltIn[name].Description, function.GetProperty("description").GetString());
         }
         Assert.Contains("substring", names);
         Assert.Contains("solveSystem", names);

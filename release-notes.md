@@ -1,3 +1,16 @@
+## What is new
+
+- **Faster programs.** Loops and recursion are 3 to 7 times faster than in 0.4.0.
+- **Better errors.** All the mistakes are shown at once, with their lines, and an error during the run also tells which functions were called. A forgotten `;` is shown where it is missing.
+- **Constants**, `const int LIMIT = 100;`, and numbers like `1_000_000`.
+- **Equations of degree 3** are solved exactly, even without rational solutions.
+- New functions: `mod`, whose result is never negative, `clear`, and `remove` for lists. `copyOf` also copies the lists inside a list.
+- Names from other languages are explained: `Unknown function strlen. In Turbo Moisil, use len`.
+- `moisil --version` tells which version you have.
+- **In VS Code:** warnings about variables that are never used, what each function does when the mouse is over it, and a message when there is a new version.
+
+If a program does not start any more: `const` is now a reserved word, so a variable cannot have this name.
+
 ## Program
 
 Download the file for your system. It does not need .NET.

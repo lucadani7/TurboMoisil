@@ -12,14 +12,15 @@ public static class EditorSupport
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping // keep ș and < readable
     };
 
-    private sealed record FunctionInfo(string Name, string Signature);
+    private sealed record FunctionInfo(string Name, string Signature, string Description, string Example, string Result);
 
     /// <summary>The errors and warnings that can be found without running the program.</summary>
     public static string Check(string source) => JsonSerializer.Serialize(TypeChecker.FindProblems(source), Options);
 
-    /// <summary>The built-in functions, in alphabetical order.</summary>
+    /// <summary>The built-in functions, in alphabetical order, with the texts of help.</summary>
     public static string Functions() => JsonSerializer.Serialize(
         TypeChecker.Signatures
-            .Select(pair => new FunctionInfo(pair.Name, pair.Signature))
+            .Select(pair => (pair.Name, pair.Signature, Help: FunctionHelp.BuiltIn[pair.Name]))
+            .Select(pair => new FunctionInfo(pair.Name, pair.Signature, pair.Help.Description, pair.Help.Example, pair.Help.Result))
             .OrderBy(function => function.Name, StringComparer.Ordinal), Options);
 }

@@ -59,6 +59,11 @@
           "default": "",
           "scope": "machine",
           "markdownDescription": "The full path of the `moisil` program. When empty, it is searched in `PATH` and in the place where the install script puts it."
+        },
+        "turboMoisil.checkForUpdates": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Once a day, ask GitHub for the latest version of `moisil`, and show a message if yours is older. Nothing is installed without you."
         }
       }
     },

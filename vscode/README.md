@@ -7,6 +7,8 @@ This extension adds, for `.moi` programs:
 - colors
 - errors while you type, and warnings about variables that are never used
 - completion and signatures for all the functions, the built-in ones and yours
+- what a built-in function does, with an example, when the mouse is over it
+- a message when there is a new version of `moisil`
 - a Run button, or F5
 
 ## Getting started
@@ -24,6 +26,8 @@ This extension adds, for `.moi` programs:
 3. Press F5. The answer is `[2, 3]`.
 
 Without `moisil`, only the colors, the snippets and the words of the program work. If it is installed but not found, write its full path in the setting `turboMoisil.path`.
+
+Once a day, the extension asks GitHub for the number of the latest version. It sends nothing about you or your programs, and installs nothing. To stop it, turn off the setting `turboMoisil.checkForUpdates`.
 
 The [documentation](https://github.com/lucadani7/TurboMoisil/tree/main/docs) explains the language and all its functions, with examples.
 

@@ -314,7 +314,7 @@ public sealed class Lexer
 
     private void Add(TokenType type, string text)
     {
-        _tokens.Add(new Token(type, text, _startLine, _startColumn) { CommentBefore = _comment });
+        _tokens.Add(new Token(type, text, _startLine, _startColumn) { CommentBefore = _comment, EndLine = _line, EndColumn = _column });
         _comment = null;
     }
 

@@ -68,8 +68,10 @@ public class ParserTests
     [InlineData("x = 7 // 2;\n", Messages.CommentInsteadOfDivision)]
     [InlineData("if (x // 2 == 1) {\n }", Messages.CommentInsteadOfDivision)]
     [InlineData("x = [7 // 2, 1];\n", Messages.CommentInsteadOfDivision)]
-    [InlineData("x = 1 // the value\n", "Expected ';', but found '}'")]
-    [InlineData("x = 1\n // y = 2;\n", "Expected ';', but found '}'")]
+    [InlineData("x = 1 // the value\n", "Missing ';' at the end of this line")]
+    [InlineData("x = 1\n // y = 2;\n", "Missing ';' at the end of this line")]
+    [InlineData("print(f(1)\n print(2);", "Missing ')' at the end of this line")]
+    [InlineData("if (x > 1)\n print(2);", "Missing '{' at the end of this line")]
     [InlineData("var c;", "var needs a value: write var c = ..., or use a type, for example int c;")]
     public void Explains_errors_in_statements(string statements, string expected) =>
         Assert.Equal(expected, Assert.Throws<LanguageException>(() => Parser.Parse(Moi.InMain(statements))).Message);
@@ -97,5 +99,12 @@ public class ParserTests
                     +-- 1
                     +-- 2
             """, tree.Trim(), ignoreLineEndingDifferences: true);
+    }
+
+    [Fact]
+    public void A_forgotten_semicolon_is_found_where_it_is_missing()
+    {
+        var error = Assert.Throws<LanguageException>(() => Parser.Parse("function main(): void {\n    var x = 1 // one\n\n    print(x);\n}"));
+        Assert.Equal((2, 14), (error.Line, error.Column));
     }
 }
