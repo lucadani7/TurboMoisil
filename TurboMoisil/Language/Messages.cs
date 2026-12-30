@@ -494,6 +494,7 @@ public static class Messages
           moisil --check                finds the errors of the program from the standard input, as JSON
           moisil --functions            lists the built-in functions, as JSON
           moisil --docs                 writes the documentation of the functions, as in docs/functions.md
+          moisil --docs keywords        writes the list of the words of the language, as in docs/keywords.md
         """;
 
     public static string CalledFrom(string caller, int line) => $"called from {caller}, line {line}";

@@ -25,6 +25,24 @@ public partial class DocumentationTests
     public void The_page_of_the_functions_is_up_to_date() => Assert.Equal(FunctionHelp.ToMarkdown(), Read("functions.md"));
 
     [Fact]
+    public void The_page_of_the_words_is_up_to_date() => Assert.Equal(Words.ToMarkdown(), Read("keywords.md"));
+
+    [Fact]
+    public void The_page_of_the_words_has_all_the_reserved_ones() => Assert.Equal(
+        string.Join("\n", Lexer.ReservedWords.Order(StringComparer.Ordinal)),
+        string.Join("\n", Words.Reserved.Select(word => word.Name).Order(StringComparer.Ordinal)));
+
+    [Fact]
+    public void Only_the_reserved_words_cannot_be_names()
+    {
+        foreach (var word in Words.Special) Assert.Equal("3", Moi.Run($"int {word.Name} = 3; print({word.Name});"));
+        foreach (var word in Words.Reserved)
+        {
+            Assert.Equal($"Expected a name, but found '{word.Name}'", Assert.Throws<LanguageException>(() => Moi.Run($"int {word.Name} = 3;")).Message);
+        }
+    }
+
+    [Fact]
     public void Every_function_belongs_to_one_domain() => Assert.Equal(
         string.Join("\n", FunctionHelp.BuiltIn.Keys.Order(StringComparer.Ordinal)),
         string.Join("\n", FunctionHelp.Domains.SelectMany(domain => domain.Functions).Order(StringComparer.Ordinal)));

@@ -2,9 +2,10 @@
 
 `readDocs()` opens this page in the browser. For a single function, `help(gcd)` answers without the Internet.
 
-> **Work in progress...** means that no release has something yet, so there is nothing to try. The [page with all the functions](functions.md) tells the first version of each one. `moisil --version` tells which version you have, and the latest one is on the page of the [releases](https://github.com/lucadani7/TurboMoisil/releases).
+> **Work in progress...** means that no release has something yet, so there is nothing to try. The pages with [all the functions](functions.md) and [all the words](keywords.md) tell the first version of each one. `moisil --version` tells which version you have, and the latest one is on the page of the [releases](https://github.com/lucadani7/TurboMoisil/releases).
 
 - **[All the functions](functions.md)**, by domain, each with an example
+- **[All the words of the language](keywords.md)**, like `for` and `switch`, with those that cannot be names
 - **[Turbo Moisil and other languages](comparisons.md)**: Alk, JavaScript and PHP
 - **The language**, on this page:
   [the program](#the-program) ·

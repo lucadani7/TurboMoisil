@@ -53,6 +53,10 @@ The first runs all the tests, and the second runs a program with your changes. `
 
 If you forget the third or the fourth step, a test tells you.
 
+A new word of the language goes in `Language/Words.cs`, and its page is written by `dotnet run --project TurboMoisil -- --docs keywords > docs/keywords.md`.
+
+On these pages, a new function or word appears with *Work in progress...*, because no release has it yet. Its version is written before the release.
+
 ## Before a pull request
 
 - `dotnet test` must pass.

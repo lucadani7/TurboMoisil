@@ -43,6 +43,8 @@ public sealed class Lexer
         ["null"] = TokenType.Null
     };
 
+    public static IEnumerable<string> ReservedWords => Keywords.Keys;
+
     private readonly string _source;
     private readonly List<Token> _tokens = [];
 

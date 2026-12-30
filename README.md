@@ -37,6 +37,7 @@ Node 3 cannot be reached, so its distance is `null`.
 
 - **[The guide](docs/README.md)** explains the whole language, with examples. `readDocs();` opens it from a program.
 - **[All the functions](docs/functions.md)**, each with an example. `help(gcd);` shows the same for one of them.
+- **[All the words of the language](docs/keywords.md)**, like `for` and `switch`.
 - **[Turbo Moisil and other languages](docs/comparisons.md)**: Alk, JavaScript and PHP.
 - **[Examples](TurboMoisil/Examples)**: longer programs.
 

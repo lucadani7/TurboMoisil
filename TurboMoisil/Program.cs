@@ -48,6 +48,9 @@ class Program
             case ["--docs"]:
                 Console.Write(FunctionHelp.ToMarkdown());
                 return 0;
+            case ["--docs", "keywords"]:
+                Console.Write(Words.ToMarkdown());
+                return 0;
             case [var path] when !path.StartsWith("--"):
                 return RunFile(path);
             case [var path, var data] when !path.StartsWith("--"):
