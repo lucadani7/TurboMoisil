@@ -286,7 +286,7 @@ public sealed partial class TypeChecker
         ["product"] = ("product(T[] v): T", 1, 1),
 
         // Statistics
-        ["mean"] = ("mean(T[] v): rational, or double for doubles", 1, 1),
+        ["mean"] = ("mean(T[] v): rational, or double for doubles, or mean(distribution d): rational", 1, 1),
         ["weightedMean"] = ("weightedMean(T[] v, T[] weights): rational, or double for doubles", 2, 2),
         ["geometricMean"] = ("geometricMean(T[] v): expr, or double for doubles", 1, 1),
         ["harmonicMean"] = ("harmonicMean(T[] v): rational, or double for doubles", 1, 1),
@@ -295,13 +295,23 @@ public sealed partial class TypeChecker
         ["quantile"] = ("quantile(T[] v, rational p): rational, or double for doubles, where p is from 0 to 1", 2, 2),
         ["modes"] = ("modes(T[] v): T[]", 1, 1),
         ["frequencies"] = ("frequencies(T[] v): map<T, int>", 1, 1),
-        ["variance"] = ("variance(T[] v): rational, or double for doubles", 1, 1),
-        ["standardDeviation"] = ("standardDeviation(T[] v): expr, or double for doubles", 1, 1),
+        ["variance"] = ("variance(T[] v): rational, or double for doubles, or variance(distribution d): rational", 1, 1),
+        ["standardDeviation"] = ("standardDeviation(T[] v): expr, or double for doubles, or standardDeviation(distribution d): expr", 1, 1),
         ["sampleVariance"] = ("sampleVariance(T[] v): rational, or double for doubles", 1, 1),
         ["sampleStandardDeviation"] = ("sampleStandardDeviation(T[] v): expr, or double for doubles", 1, 1),
         ["covariance"] = ("covariance(T[] xs, T[] ys): rational, or double for doubles", 2, 2),
         ["correlation"] = ("correlation(T[] xs, T[] ys): expr, or double for doubles", 2, 2),
         ["linearRegression"] = ("linearRegression(T[] xs, T[] ys, symbol x): expr", 3, 3),
+
+        // Probability
+        ["bayes"] = ("bayes(T[] before, T[] observed): rational[]", 2, 2),
+        ["distribution"] = ("distribution(T[] values, T[] probabilities): distribution", 2, 2),
+        ["uniformDistribution"] = ("uniformDistribution(int from, int to): distribution", 2, 2),
+        ["binomialDistribution"] = ("binomialDistribution(int trials, rational p): distribution", 2, 2),
+        ["geometricDistribution"] = ("geometricDistribution(rational p): distribution", 1, 1),
+        ["hypergeometricDistribution"] = ("hypergeometricDistribution(int total, int good, int drawn): distribution", 3, 3),
+        ["probability"] = ("probability(distribution d, value): expr, or probability(distribution d, from, to): expr, where both ends count", 2, 3),
+        ["randomFrom"] = ("randomFrom(distribution d): rational", 1, 1),
 
         ["toBase"] = ("toBase(x, int base): string, with a base from 2 to 36, where the period is between parentheses, like 0.0(0011)", 2, 2),
         ["decimals"] = ("decimals(x, int count): string, rounded, like 8.67", 2, 2),
@@ -403,6 +413,7 @@ public sealed partial class TypeChecker
 
         // Numbers
         ["div"] = ("div(a, b): rational, or the wider type of a and b", 2, 2),
+        ["percent"] = ("percent(value): rational, or the type of the value if it is wider", 1, 1),
         ["intdiv"] = ("intdiv(int a, int b): int", 2, 2),
         ["sqrt"] = ("sqrt(x): expr, or double for a double", 1, 1),
         ["exp"] = ("exp(x): expr, or double for a double", 1, 1),
@@ -563,6 +574,8 @@ public sealed partial class TypeChecker
                 if (!counted.Element.IsKey) throw Error(args[0], Messages.InvalidKey(counted.Element));
                 return call.Function == "modes" ? counted : new MapType(counted.Element, MoiType.Int);
 
+            case "mean" or "variance" when CheckNotNull(args[0]) == MoiType.Distribution: return MoiType.Rational;
+            case "standardDeviation" when CheckNotNull(args[0]) == MoiType.Distribution: return MoiType.Expr;
             case "mean" or "weightedMean" or "geometricMean" or "harmonicMean" or "median" or "variance" or "sampleVariance"
                 or "standardDeviation" or "sampleStandardDeviation" or "covariance" or "correlation":
                 var isDouble = CheckNumberLists(call, args) == MoiType.Double;
@@ -574,8 +587,37 @@ public sealed partial class TypeChecker
 
             case "quantile":
                 var quantile = CheckNumberLists(call, [args[0]]) == MoiType.Double ? MoiType.Double : MoiType.Rational;
-                if (CheckNotNull(args[1]) != MoiType.Double) Expect(args[1], MoiType.Rational);
+                RequireReal(args[1]);
                 return quantile;
+
+            case "bayes":
+                CheckNumberLists(call, args);
+                return RationalList;
+
+            case "distribution":
+                CheckNumberLists(call, args);
+                return MoiType.Distribution;
+
+            case "uniformDistribution" or "hypergeometricDistribution":
+                foreach (var argument in args) Expect(argument, MoiType.Int);
+                return MoiType.Distribution;
+
+            case "binomialDistribution" or "geometricDistribution":
+                if (args.Count == 2) Expect(args[0], MoiType.Int);
+                RequireReal(args[^1]);
+                return MoiType.Distribution;
+
+            case "probability":
+                Expect(args[0], MoiType.Distribution);
+                foreach (var argument in args.Skip(1))
+                {
+                    if (CheckNotNull(argument) != MoiType.Expr) RequireReal(argument); // infinity is a formula
+                }
+                return MoiType.Expr;
+
+            case "randomFrom":
+                Expect(args[0], MoiType.Distribution);
+                return MoiType.Rational;
 
             case "linearRegression":
                 CheckNumberLists(call, [.. args.Take(2)]);
@@ -871,6 +913,11 @@ public sealed partial class TypeChecker
             case "div":
                 return CheckDivision(call);
 
+            case "percent":
+                var hundredths = CheckNumeric(args[0], call);
+                if (hundredths.IsSymbolic) return MoiType.Expr;
+                return hundredths == MoiType.Int ? MoiType.Rational : hundredths;
+
             case "intdiv":
                 Expect(args[0], MoiType.Int);
                 Expect(args[1], MoiType.Int);
@@ -979,6 +1026,12 @@ public sealed partial class TypeChecker
         if (isForMatrix) Expect(call.Arguments[0], MoiType.Matrix);
         for (var i = isForMatrix ? 1 : 0; i < function.Parameters.Length; i++) Expect(call.Arguments[i], function.Parameters[i]);
         return isForMatrix ? MoiType.Matrix : function.Result;
+    }
+
+    private void RequireReal(Expr argument)
+    {
+        var type = CheckNotNull(argument);
+        if (!type.IsRealNumber) throw Error(argument, Messages.WrongType(MoiType.Rational, type));
     }
 
     // For functions with lists of real numbers. Returns the widest of their types.

@@ -97,7 +97,7 @@ public static class Values
                 return FirstDifference(x, y) is null;
             case (BitSet x, BitSet y):
                 return x.HasSameBits(y);
-            case (bool or string or Point or Date or Graph or NumberSet, _): // graphs are equal only to themselves
+            case (bool or string or Point or Date or Graph or NumberSet or Distribution, _): // graphs are equal only to themselves
                 return a.Equals(b);
             case (Expression, _) or (_, Expression):
                 return Expression.From(a).HasSameValue(Expression.From(b));

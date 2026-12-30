@@ -406,6 +406,14 @@ public static class Messages
     public static string NeedsPositive(string function) => $"{function} needs positive numbers";
     public static string NeedsPairs(int first, int second) => $"The two lists must have the same length, but one has {first} and the other has {second}";
     public const string PartOutside = "The part must be from 0 to 1, like 0.9 for 90%";
+    public static string NotAChance(string number, bool isPercentage) =>
+        $"A probability is from 0 to 1, not {number}{(isPercentage ? $". For {number}%, write percent({number})" : "")}";
+    public static string ChancesDoNotAddUp(string sum) => $"The probabilities must add up to 1, but their sum is {sum}";
+    public const string ImpossibleObservation = "What was observed has the probability 0 for each cause, so it cannot happen";
+    public const string NeverSucceeds = "With the probability 0, no trial ever succeeds";
+    public static string MoreThanTotal(int total) => $"There are only {total} items, so there cannot be more good or drawn ones";
+    public const string InfiniteSum = "Only distributions with a last value can be added";
+    public static string NothingBetween(string from, string to) => $"There is nothing from {from} to {to}: write the smaller one first";
     public const string ZeroWeights = "At least one weight must be different from 0";
     public static string EqualValues(string function) => $"In {function}, each list needs at least two different values";
     public const string VerticalLine = "All the values of x are equal, so the line would be vertical";

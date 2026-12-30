@@ -7,8 +7,9 @@ Each function has the first version where it is available. **Work in progress...
 - **Printing, help and checks**: [`print`](#print), [`printTable`](#printtable), [`help`](#help), [`readDocs`](#readdocs), [`showSteps`](#showsteps), [`hideSteps`](#hidesteps), [`assert`](#assert), [`timeInSeconds`](#timeinseconds), [`clearScreen`](#clearscreen)
 - **Reading data**: [`readInt`](#readint), [`readInts`](#readints), [`readRational`](#readrational), [`readDouble`](#readdouble), [`readWord`](#readword), [`readLine`](#readline), [`readKey`](#readkey), [`hasInput`](#hasinput)
 - **Files**: [`readFrom`](#readfrom), [`readLines`](#readlines), [`fileExists`](#fileexists), [`printTo`](#printto)
-- **Numbers**: [`div`](#div), [`intdiv`](#intdiv), [`mod`](#mod), [`abs`](#abs), [`floor`](#floor), [`ceil`](#ceil), [`round`](#round), [`decimals`](#decimals), [`min`](#min), [`max`](#max), [`sum`](#sum), [`product`](#product), [`int`](#int), [`rational`](#rational), [`double`](#double), [`complex`](#complex), [`expr`](#expr)
+- **Numbers**: [`div`](#div), [`percent`](#percent), [`intdiv`](#intdiv), [`mod`](#mod), [`abs`](#abs), [`floor`](#floor), [`ceil`](#ceil), [`round`](#round), [`decimals`](#decimals), [`min`](#min), [`max`](#max), [`sum`](#sum), [`product`](#product), [`int`](#int), [`rational`](#rational), [`double`](#double), [`complex`](#complex), [`expr`](#expr)
 - **Statistics**: [`mean`](#mean), [`weightedMean`](#weightedmean), [`geometricMean`](#geometricmean), [`harmonicMean`](#harmonicmean), [`median`](#median), [`quartiles`](#quartiles), [`quantile`](#quantile), [`modes`](#modes), [`frequencies`](#frequencies), [`variance`](#variance), [`standardDeviation`](#standarddeviation), [`sampleVariance`](#samplevariance), [`sampleStandardDeviation`](#samplestandarddeviation), [`covariance`](#covariance), [`correlation`](#correlation), [`linearRegression`](#linearregression)
+- **Probability**: [`bayes`](#bayes), [`distribution`](#distribution), [`uniformDistribution`](#uniformdistribution), [`binomialDistribution`](#binomialdistribution), [`geometricDistribution`](#geometricdistribution), [`hypergeometricDistribution`](#hypergeometricdistribution), [`probability`](#probability), [`randomFrom`](#randomfrom)
 - **Exact functions**: [`sqrt`](#sqrt), [`exp`](#exp), [`ln`](#ln), [`log`](#log), [`sin`](#sin), [`cos`](#cos), [`tan`](#tan), [`arcsin`](#arcsin), [`arccos`](#arccos), [`arctan`](#arctan)
 - **Number theory**: [`gcd`](#gcd), [`lcm`](#lcm), [`extendedGcd`](#extendedgcd), [`isPrime`](#isprime), [`primes`](#primes), [`primesRange`](#primesrange), [`factorize`](#factorize), [`showFactors`](#showfactors), [`divisors`](#divisors), [`divisorCount`](#divisorcount), [`divisorSum`](#divisorsum), [`totient`](#totient), [`powMod`](#powmod), [`modInverse`](#modinverse), [`chineseRemainder`](#chineseremainder), [`fibonacci`](#fibonacci)
 - **Numeral systems**: [`toBase`](#tobase), [`fromBase`](#frombase), [`fractionFromBase`](#fractionfrombase), [`convertBase`](#convertbase)
@@ -480,7 +481,7 @@ print(readLines("result.txt"));
 
 *Since 0.1.0*
 
-Divides two numbers exactly. It is a function, and not an operator as in Pascal, where 7 div 2 is 3: for the integer quotient there is intdiv.
+Divides two numbers exactly. It is a function, and not an operator as in Pascal, where 7 div 2 is 3: for the integer quotient there is intdiv, and for percentages there is percent.
 
 ```moi
 print(div(7, 2), div(1, 3));
@@ -488,6 +489,22 @@ print(div(7, 2), div(1, 3));
 
 ```
 3.5 1/3
+```
+
+### percent
+
+`percent(value): rational, or the type of the value if it is wider`
+
+*Work in progress...*
+
+A percentage: 19% is percent(19). Use it for everything that you would say with "percent", like a discount or a chance. For any other division use div, even if it is by 100, like changing 250 centimeters into meters: div(250, 100). Both calculate the same thing, so the choice only shows what you mean.
+
+```moi
+print(percent(25), percent(12.5), 200 * percent(19));
+```
+
+```
+0.25 0.125 38
 ```
 
 ### intdiv
@@ -750,18 +767,18 @@ sqrt(2)
 
 ### mean
 
-`mean(T[] v): rational, or double for doubles`
+`mean(T[] v): rational, or double for doubles, or mean(distribution d): rational`
 
 *Work in progress...*
 
-The arithmetic mean: the sum of the numbers, divided by how many they are. In other languages it is often called average.
+The arithmetic mean: the sum of the numbers, divided by how many they are. In other languages it is often called average. For a distribution, it is the expected value.
 
 ```moi
-print(mean([7, 9, 10, 4, 10]), mean([1, 2, 4]));
+print(mean([7, 9, 10, 4, 10]), mean([1, 2, 4]), mean(uniformDistribution(1, 6)));
 ```
 
 ```
-8 7/3
+8 7/3 3.5
 ```
 
 ### weightedMean
@@ -894,7 +911,7 @@ print(frequencies([7, 9, 10, 4, 10]), frequencies(["a", "b", "a"]));
 
 ### variance
 
-`variance(T[] v): rational, or double for doubles`
+`variance(T[] v): rational, or double for doubles, or variance(distribution d): rational`
 
 *Work in progress...*
 
@@ -910,7 +927,7 @@ print(variance([7, 9, 10, 4, 10]));
 
 ### standardDeviation
 
-`standardDeviation(T[] v): expr, or double for doubles`
+`standardDeviation(T[] v): expr, or double for doubles, or standardDeviation(distribution d): expr`
 
 *Work in progress...*
 
@@ -1003,6 +1020,147 @@ print(linearRegression([1, 2, 3], [2, 4, 5], x));
 
 ```
 3 * x / 2 + 2/3
+```
+
+## Probability
+
+### bayes
+
+`bayes(T[] before, T[] observed): rational[]`
+
+*Work in progress...*
+
+The chance of each cause, after something was observed. The first list has the chance of each cause without knowing that, and the second one how likely the observation is for each cause. In the example, 1% of the people are ill, and a test finds 99% of them, but it is also wrong for 5% of the healthy ones. After a positive test, the chance to be ill is only 1/6.
+
+```moi
+print(bayes([percent(1), percent(99)], [percent(99), percent(5)]));
+```
+
+```
+[1/6, 5/6]
+```
+
+### distribution
+
+`distribution(T[] values, T[] probabilities): distribution`
+
+*Work in progress...*
+
+A random variable from its table: the possible values, and the probability of each. The probabilities add up to 1.
+
+```moi
+distribution d = distribution([0, 10, 100], [percent(90), percent(9), percent(1)]);
+print(d);
+print(mean(d));
+```
+
+```
+{0: 0.9, 10: 0.09, 100: 0.01}
+1.9
+```
+
+### uniformDistribution
+
+`uniformDistribution(int from, int to): distribution`
+
+*Work in progress...*
+
+A random variable whose values are all the integers between two others, equally likely, like a die.
+
+```moi
+distribution die = uniformDistribution(1, 6);
+print(die);
+print(die + die);
+```
+
+```
+{1: 1/6, 2: 1/6, 3: 1/6, 4: 1/6, 5: 1/6, 6: 1/6}
+{2: 1/36, 3: 1/18, 4: 1/12, 5: 1/9, 6: 5/36, 7: 1/6, 8: 5/36, 9: 1/9, 10: 1/12, 11: 1/18, 12: 1/36}
+```
+
+### binomialDistribution
+
+`binomialDistribution(int trials, rational p): distribution`
+
+*Work in progress...*
+
+How many trials succeed, if there are some independent ones with the same chance p, like the heads in 10 throws of a coin.
+
+```moi
+var heads = binomialDistribution(10, percent(50));
+print(probability(heads, 3), mean(heads), variance(heads));
+```
+
+```
+15/128 5 2.5
+```
+
+### geometricDistribution
+
+`geometricDistribution(rational p): distribution`
+
+*Work in progress...*
+
+Which trial is the first that succeeds, if each has the chance p: 1, 2, 3 and so on, without an end.
+
+```moi
+var first = geometricDistribution(div(1, 6));
+print(probability(first, 1), probability(first, 4, infinity), mean(first));
+```
+
+```
+1/6 125/216 6
+```
+
+### hypergeometricDistribution
+
+`hypergeometricDistribution(int total, int good, int drawn): distribution`
+
+*Work in progress...*
+
+How many good items are among those drawn, if none is put back. The example is a lottery with 49 numbers, where 6 are drawn.
+
+```moi
+print(probability(hypergeometricDistribution(49, 6, 6), 6));
+```
+
+```
+1/13983816
+```
+
+### probability
+
+`probability(distribution d, value): expr, or probability(distribution d, from, to): expr, where both ends count`
+
+*Work in progress...*
+
+The chance of a value of a distribution, or of a value between two others, which count too. The ends can also be infinity and -infinity.
+
+```moi
+var die = uniformDistribution(1, 6);
+print(probability(die, 6), probability(die, 2, 4), probability(die + die, 10, infinity));
+```
+
+```
+1/6 1/2 1/6
+```
+
+### randomFrom
+
+`randomFrom(distribution d): rational`
+
+*Work in progress...*
+
+A random value of a distribution, where the likely ones come more often. After randomSeed, the same values come again.
+
+```moi
+randomSeed(1);
+var die = uniformDistribution(1, 6);
+print([randomFrom(die) for (i in range(0, 10))]);
+```
+
+```
+[5, 6, 4, 4, 5, 3, 4, 5, 4, 5]
 ```
 
 ## Exact functions

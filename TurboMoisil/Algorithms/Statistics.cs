@@ -80,8 +80,7 @@ public static class Statistics
     /// </summary>
     public static object Quantile(List<object?> values, object part, Action<string>? step)
     {
-        // 0.9 is taken as it looks, and not as the nearest double
-        var p = part is double shown ? Rational.FromDecimal(shown) : (Rational)part;
+        var p = Distribution.Exact(part);
         if (p.CompareTo(new Rational(0, 1)) < 0 || p.CompareTo(new Rational(1, 1)) > 0) throw new RuntimeException(Messages.PartOutside);
         return Quantiles("quantile", values, [p], step)[0]!;
     }

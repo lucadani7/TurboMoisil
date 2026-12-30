@@ -19,13 +19,18 @@ public static partial class FunctionHelp
         ]),
         ("Numbers",
         [
-            "div", "intdiv", "mod", "abs", "floor", "ceil", "round", "decimals", "min", "max", "sum", "product", "int", "rational", "double",
+            "div", "percent", "intdiv", "mod", "abs", "floor", "ceil", "round", "decimals", "min", "max", "sum", "product", "int", "rational", "double",
             "complex", "expr"
         ]),
         ("Statistics",
         [
             "mean", "weightedMean", "geometricMean", "harmonicMean", "median", "quartiles", "quantile", "modes", "frequencies", "variance",
             "standardDeviation", "sampleVariance", "sampleStandardDeviation", "covariance", "correlation", "linearRegression"
+        ]),
+        ("Probability",
+        [
+            "bayes", "distribution", "uniformDistribution", "binomialDistribution", "geometricDistribution", "hypergeometricDistribution",
+            "probability", "randomFrom"
         ]),
         ("Exact functions",
         [

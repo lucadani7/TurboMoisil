@@ -377,6 +377,7 @@ public sealed partial class TypeChecker
         if (left == MoiType.String && right == MoiType.String) return left;
         if (left == MoiType.String || right == MoiType.String) throw Error(e, Messages.CannotAddText(left, right));
         if (left is ArrayType && right is ArrayType) return MoiType.Common(left, right);
+        if (left == MoiType.Distribution && right == MoiType.Distribution) return left;
         return ArithmeticType(left, right);
     }
 

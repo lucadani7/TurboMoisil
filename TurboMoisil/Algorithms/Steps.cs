@@ -65,8 +65,19 @@ internal static class Steps
     public static string PassesThroughMeans(object x, object y, object slope, object constant) =>
         $"the line passes through the means, so the constant is {Part(y)} - {Part(slope)} * {Part(x)} = {Values.Format(constant)}";
 
+    public static string MeanOfValues(string terms, Rational mean) => $"each value multiplied by its chance: {terms} = {Values.Format(mean)}";
+    public static string MeanOfSquares(string terms, Rational mean) => $"the same with the squares of the values: {terms} = {Values.Format(mean)}";
+    public static string VarianceFromSquares(Rational squares, Rational mean, Rational variance) =>
+        $"without the square of the mean: {Part(squares)} - {Part(mean)} ** 2 = {Values.Format(variance)}";
+    public static string GeometricMeanValue(Rational chance, Rational mean) => $"1 divided by the chance: 1 / {Part(chance)} = {Values.Format(mean)}";
+    public static string GeometricVariance(Rational chance, Rational variance) =>
+        $"the chance of a failure divided by the square of the chance: (1 - {Part(chance)}) / {Part(chance)} ** 2 = {Values.Format(variance)}";
+    public static string CausesAndObservation(List<object?> both) => $"the chance of each cause together with what was observed: {Values.Format(both)}";
+    public static string TotalChance(Rational total) => $"their sum, the chance of what was observed, is {Values.Format(total)}";
+    public static string DividedByTotal(List<object?> after) => $"each of them divided by the sum: {Values.Format(after)}";
+
     // Without parentheses, 1 / 2/3 could be read in two ways
-    private static string Part(object number)
+    internal static string Part(object number)
     {
         var text = Values.Format(number);
         return text.Contains('/') || text.StartsWith('-') ? $"({text})" : text;

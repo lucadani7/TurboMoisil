@@ -54,6 +54,8 @@ public sealed class Expression
     }
 
     private bool IsInfinite => Formula.Contains(Constant.Infinity.Equals);
+    public bool IsPositiveInfinity => Formula.Equals(Constant.Infinity);
+    public bool IsNegativeInfinity => Algebra.Negate(Formula).Equals(Constant.Infinity);
 
     // ---------- Operations ----------
 

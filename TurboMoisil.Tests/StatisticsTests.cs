@@ -97,4 +97,18 @@ public class StatisticsTests
     [InlineData("print(stdev([1]));", "Unknown function stdev. In Turbo Moisil, use standardDeviation, or sampleStandardDeviation for a sample")]
     public void Mistakes_are_explained(string body, string message) =>
         Assert.Equal(message, Assert.Throws<LanguageException>(() => Moi.Run(body)).Message);
+
+    // Everything that div takes
+    [Theory]
+    [InlineData("percent(25)", "0.25")]
+    [InlineData("percent(-250)", "-2.5")]
+    [InlineData("percent(div(1, 3))", "1/300")]
+    [InlineData("percent(12.5)", "0.125")]
+    [InlineData("percent(complex(1, 2))", "0.01+0.02i")]
+    [InlineData("percent(sqrt(2))", "sqrt(2) / 100")]
+    [InlineData("quantile([1, 2, 3, 4, 5, 6], percent(90))", "5.5")]
+    public void Percent_is_div_by_100(string expression, string expected) => Assert.Equal(expected, Moi.Eval(expression));
+
+    [Fact]
+    public void Percent_of_a_symbol() => Assert.Equal("x / 100", Moi.Run("symbol x; expr f = percent(x); print(f);"));
 }

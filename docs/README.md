@@ -24,6 +24,7 @@
   [classes](#classes) ·
   [exact mathematics](#exact-mathematics) ·
   [statistics](#statistics) ·
+  [probability](#probability) ·
   [nondeterministic algorithms](#nondeterministic-algorithms) ·
   [reading data](#reading-data) ·
   [help and errors](#help-and-errors)
@@ -95,7 +96,7 @@ function main(): void {
 | `symbol` | an unknown, like `x` |
 | `bool` | `true` or `false` |
 | `string` | a text |
-| `point`, `graph`, `matrix`, `bitset`, `trie`, `date` | what their names say |
+| `point`, `graph`, `matrix`, `bitset`, `trie`, `date`, `distribution` | what their names say |
 | `int[]`, `string[][]` | a list, and a list of lists |
 | `stack<int>`, `queue<int>`, `priorityQueue<int>`, `set<int>`, `map<string, int>` | collections |
 | `segmentTree<int>`, `fenwickTree<int>` | trees over a list of numbers |
@@ -1001,6 +1002,85 @@ The variance is the mean of the squares of the differences from the mean. For th
 - **Use `sampleVariance` when you have only a part of the data,** like 5 pupils from a large school, and want to estimate the variance of all of it. The mean of the sample is closer to its own numbers than the real mean, so dividing by `n` would give too little.
 
 `standardDeviation` and `sampleStandardDeviation` are the square roots of the two.
+
+## Probability
+
+***Work in progress...***
+
+A `distribution` is a random variable: something whose result is not known, like a die, but where each result has a known chance. You describe it once, and then ask what you want about it:
+
+```moi
+function main(): void {
+    // A test with 10 questions and 4 answers for each, where somebody only guesses
+    distribution test = binomialDistribution(10, percent(25));
+    var chance = probability(test, 5, 10);
+    print(chance, decimals(100 * chance, 1));
+    print(mean(test));
+
+    // Two dice
+    var die = uniformDistribution(1, 6);
+    print(probability(die + die, 7));
+}
+```
+
+```
+40961/524288 7.8
+2.5
+1/6
+```
+
+| Distribution | What it counts |
+|---|---|
+| `uniformDistribution(1, 6)` | integers that are equally likely, like for a die |
+| `binomialDistribution(10, p)` | how many of 10 trials succeed, where each has the chance `p` |
+| `geometricDistribution(p)` | which trial is the first that succeeds |
+| `hypergeometricDistribution(49, 6, 6)` | how many good items are among 6 drawn from 49, where 6 are good and none is put back |
+| `distribution([0, 10], [percent(90), percent(10)])` | any table with values and their probabilities |
+
+- `probability(d, 3)` is the chance of one value, and `probability(d, 3, 5)` the chance of a value from 3 to 5, with both ends. They can also be `infinity` and `-infinity`.
+- `mean`, `variance` and `standardDeviation` are the same functions as for [lists](#statistics). For a die they give what they give for the list `[1, 2, 3, 4, 5, 6]`, because `variance` divides by `n`.
+- **`die + die` means two different dice**, which do not depend on each other. It is not the same die counted twice.
+- **Results are exact.** A chance written as a `double` is taken as it looks, so `0.25` is 1/4.
+- `probability` gives an `expr`. To compare it with `<`, write `rational(probability(d, 3))`.
+
+### An experiment
+
+`randomFrom` gives a random value, so an experiment can be compared with the theory:
+
+```moi
+function main(): void {
+    randomSeed(5);
+    var dice = uniformDistribution(1, 6) + uniformDistribution(1, 6);
+    rational[] throws = [randomFrom(dice) for (i in range(0, 10000))];
+    print("theory:", decimals(mean(dice), 2), decimals(variance(dice), 2));
+    print("experiment:", decimals(mean(throws), 2), decimals(variance(throws), 2));
+}
+```
+
+```
+theory: 7.00 5.83
+experiment: 6.99 5.82
+```
+
+### A test that is almost always right
+
+An illness has 1% of the people. A test finds 99% of those who are ill, but it is also positive for 5% of the healthy ones. If the test is positive, what is the chance to be ill?
+
+```moi
+function main(): void {
+    showSteps();
+    print(bayes([percent(1), percent(99)], [percent(99), percent(5)]));
+}
+```
+
+```
+  bayes: the chance of each cause together with what was observed: [0.0099, 0.0495]
+  bayes: their sum, the chance of what was observed, is 0.0594
+  bayes: each of them divided by the sum: [1/6, 5/6]
+[1/6, 5/6]
+```
+
+Only 1 in 6. There are 99 times more healthy people, so even a few mistakes among them are more than all the ill ones. This is the rule of Bayes: the first list has the chances before the test, and the second one how likely a positive test is in each case.
 
 ## Nondeterministic algorithms
 

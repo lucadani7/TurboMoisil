@@ -1,4 +1,5 @@
 using System.Numerics;
+using TurboMoisil.Algorithms;
 using TurboMoisil.Language;
 using TurboMoisil.Symbolic;
 
@@ -107,6 +108,7 @@ public static class Arithmetic
         {
             case (TokenType.Plus, string x, string y): return x + y;
             case (TokenType.Plus, List<object?> x, List<object?> y): return new List<object?>([.. x, .. y]);
+            case (TokenType.Plus, Distribution x, Distribution y): return x + y;
             case (TokenType.Ampersand, BitSet x, BitSet y): return x & y;
             case (TokenType.Pipe, BitSet x, BitSet y): return x | y;
             case (TokenType.Caret, BitSet x, BitSet y): return x ^ y;

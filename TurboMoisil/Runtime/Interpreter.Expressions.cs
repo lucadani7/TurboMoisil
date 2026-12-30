@@ -316,6 +316,12 @@ public sealed partial class Interpreter
                 return frame => Evaluate(values, frame) is [BigInteger from, BigInteger to]
                     ? Operations.At(e, object () => _random.Next(from, to))
                     : _random.NextDouble();
+            case "randomFrom":
+                return frame =>
+                {
+                    var distribution = (Distribution)values[0](frame)!;
+                    return Operations.At(e, () => distribution.Pick(_random));
+                };
             case "randomSeed":
                 return frame =>
                 {

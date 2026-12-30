@@ -160,6 +160,7 @@ public static class Builtins
 
             // Numbers
             case "div": return Arithmetic.Divide(args[0]!, args[1]!, step);
+            case "percent": return Arithmetic.Divide(args[0]!, (BigInteger)100);
             case "intdiv": return Arithmetic.DivideIntegers(Int(args[0]), Int(args[1]));
             case "mod": return NumberTheory.Mod(Int(args[0]), Int(args[1]));
             case "gcd": return NumberTheory.Gcd(Int(args[0]), Int(args[1]), step);
@@ -177,6 +178,17 @@ public static class Builtins
             case "round" when args.Length == 2: return Round(args[0]!, Int(args[1]));
             case "floor" or "ceil" or "round": return Arithmetic.ToInteger(function, args[0]!);
             case "sum": return Arithmetic.Combine(TokenType.Plus, List(args[0]), 0);
+            case "bayes": return Distribution.Bayes(List(args[0]), List(args[1]), step);
+            case "distribution": return FiniteDistribution.Of(List(args[0]), List(args[1]));
+            case "uniformDistribution": return FiniteDistribution.Uniform(Int(args[0]), Int(args[1]));
+            case "binomialDistribution": return FiniteDistribution.Binomial(Int(args[0]), Distribution.Chance(args[1]!));
+            case "geometricDistribution": return new GeometricDistribution(Distribution.Chance(args[0]!));
+            case "hypergeometricDistribution": return FiniteDistribution.Hypergeometric(Int(args[0]), Int(args[1]), Int(args[2]));
+            case "probability" when args.Length == 2: return ((Distribution)args[0]!).Probability(Distribution.Exact(args[1]!));
+            case "probability": return ProbabilityBetween((Distribution)args[0]!, args[1]!, args[2]!);
+            case "mean" when args[0] is Distribution variable: return variable.Mean(step);
+            case "variance" when args[0] is Distribution variable: return variable.Variance(step);
+            case "standardDeviation" when args[0] is Distribution variable: return variable.StandardDeviation(step);
             case "mean": return Statistics.Mean(List(args[0]), step);
             case "weightedMean":
                 var (weighted, weights) = SameNumbers(args[0], args[1]);
@@ -499,6 +511,14 @@ public static class Builtins
     private static RangeTree Tree(object? value) => (RangeTree)value!;
     private static string Text(object? value) => (string)value!;
     private static Graph GraphOf(object? value) => (Graph)value!;
+    private static Expression ProbabilityBetween(Distribution distribution, object from, object to)
+    {
+        Rational? least = from is Expression { IsNegativeInfinity: true } ? null : Distribution.Exact(from);
+        Rational? most = to is Expression { IsPositiveInfinity: true } ? null : Distribution.Exact(to);
+        if (least is { } a && most is { } b && a.CompareTo(b) > 0) throw new RuntimeException(Messages.NothingBetween(Values.Format(a), Values.Format(b)));
+        return distribution.Probability(least, most);
+    }
+
     // If one of the lists has doubles, both do
     private static (List<object?>, List<object?>) SameNumbers(object? a, object? b)
     {

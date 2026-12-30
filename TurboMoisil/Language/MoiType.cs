@@ -15,6 +15,7 @@ public abstract record MoiType
     public static readonly MoiType Point = new SimpleType("point");
     public static readonly MoiType Date = new SimpleType("date");
     public static readonly MoiType NumberSet = new SimpleType("set of numbers");
+    public static readonly MoiType Distribution = new SimpleType("distribution");
     public static readonly MoiType Trie = new SimpleType("trie");
     public static readonly MoiType Matrix = new SimpleType("matrix");
     public static readonly MoiType String = new SimpleType("string");

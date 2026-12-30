@@ -97,6 +97,7 @@ A variable can also have one of these names, and then it comes first: after `int
 | `trie` | words, found by how they start | `trie t = trie(["car", "card"]);` | 0.1.0 |
 | `matrix` | a matrix | `matrix m = matrix([[1, 2], [3, 4]]);` | 0.1.0 |
 | `date` | a day | `date d = date(2024, 2, 29);` | 0.4.0 |
+| `distribution` | a random variable, like the result of a die | `distribution die = uniformDistribution(1, 6);` | *Work in progress...* |
 
 ### Mathematics
 

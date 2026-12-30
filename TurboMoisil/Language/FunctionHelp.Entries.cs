@@ -69,6 +69,10 @@ public static partial class FunctionHelp
             print("fine");
             """,
             "fine"),
+        ["bayes"] = new(
+            "The chance of each cause, after something was observed. The first list has the chance of each cause without knowing that, and the second one how likely the observation is for each cause. In the example, 1% of the people are ill, and a test finds 99% of them, but it is also wrong for 5% of the healthy ones. After a positive test, the chance to be ill is only 1/6.",
+            "print(bayes([percent(1), percent(99)], [percent(99), percent(5)]));",
+            "[1/6, 5/6]"),
         ["bell"] = new(
             "The Bell number: in how many ways n elements can be put in groups.",
             "print(bell(4));",
@@ -109,6 +113,13 @@ public static partial class FunctionHelp
             "In how many ways k elements can be chosen from n, without order.",
             "print(binomial(5, 2));",
             "10"),
+        ["binomialDistribution"] = new(
+            "How many trials succeed, if there are some independent ones with the same chance p, like the heads in 10 throws of a coin.",
+            """
+            var heads = binomialDistribution(10, percent(50));
+            print(probability(heads, 3), mean(heads), variance(heads));
+            """,
+            "15/128 5 2.5"),
         ["binomialMod"] = new(
             "The binomial coefficient modulo a prime, by the theorem of Lucas. It works even for very large n.",
             "print(binomialMod(10, 3, 7));",
@@ -513,8 +524,19 @@ public static partial class FunctionHelp
             "All the different orders of a list that can have equal elements.",
             "print(distinctPermutations([1, 1, 2]));",
             "[[1, 1, 2], [1, 2, 1], [2, 1, 1]]"),
+        ["distribution"] = new(
+            "A random variable from its table: the possible values, and the probability of each. The probabilities add up to 1.",
+            """
+            distribution d = distribution([0, 10, 100], [percent(90), percent(9), percent(1)]);
+            print(d);
+            print(mean(d));
+            """,
+            """
+            {0: 0.9, 10: 0.09, 100: 0.01}
+            1.9
+            """),
         ["div"] = new(
-            "Divides two numbers exactly. It is a function, and not an operator as in Pascal, where 7 div 2 is 3: for the integer quotient there is intdiv.",
+            "Divides two numbers exactly. It is a function, and not an operator as in Pascal, where 7 div 2 is 3: for the integer quotient there is intdiv, and for percentages there is percent.",
             "print(div(7, 2), div(1, 3));",
             "3.5 1/3"),
         ["divisorCount"] = new(
@@ -763,6 +785,13 @@ public static partial class FunctionHelp
             print(geneticSearch((x - 7) ** 2, [x], 0, 20));
             """,
             "[7]"),
+        ["geometricDistribution"] = new(
+            "Which trial is the first that succeeds, if each has the chance p: 1, 2, 3 and so on, without an end.",
+            """
+            var first = geometricDistribution(div(1, 6));
+            print(probability(first, 1), probability(first, 4, infinity), mean(first));
+            """,
+            "1/6 125/216 6"),
         ["geometricMean"] = new(
             "For n positive numbers, the root of order n of their product. It is the right mean for things that multiply, like growth.",
             "print(geometricMean([2, 8]), geometricMean([1, 2, 3]));",
@@ -879,6 +908,10 @@ public static partial class FunctionHelp
             "A code of 0 and 1 for each character of a text, shorter for those that appear often.",
             "print(huffman(\"aaabbc\"));",
             "{\"a\": \"0\", \"b\": \"11\", \"c\": \"10\"}"),
+        ["hypergeometricDistribution"] = new(
+            "How many good items are among those drawn, if none is put back. The example is a lottery with 49 numbers, where 6 are drawn.",
+            "print(probability(hypergeometricDistribution(49, 6, 6), 6));",
+            "1/13983816"),
         ["identity"] = new(
             "The identity matrix, with 1 on its diagonal and 0 elsewhere.",
             "print(identity(2));",
@@ -1243,9 +1276,9 @@ public static partial class FunctionHelp
             """,
             "4"),
         ["mean"] = new(
-            "The arithmetic mean: the sum of the numbers, divided by how many they are. In other languages it is often called average.",
-            "print(mean([7, 9, 10, 4, 10]), mean([1, 2, 4]));",
-            "8 7/3"),
+            "The arithmetic mean: the sum of the numbers, divided by how many they are. In other languages it is often called average. For a distribution, it is the expected value.",
+            "print(mean([7, 9, 10, 4, 10]), mean([1, 2, 4]), mean(uniformDistribution(1, 6)));",
+            "8 7/3 3.5"),
         ["median"] = new(
             "The number in the middle, after sorting. If there are two in the middle, it is their mean. The list itself does not change.",
             "print(median([7, 9, 10, 4, 10]), median([4, 1, 3, 2]));",
@@ -1369,6 +1402,10 @@ public static partial class FunctionHelp
             print(peek(s), s);
             """,
             "2 [1, 2]"),
+        ["percent"] = new(
+            "A percentage: 19% is percent(19). Use it for everything that you would say with \"percent\", like a discount or a chance. For any other division use div, even if it is by 100, like changing 250 centimeters into meters: div(250, 100). Both calculate the same thing, so the choice only shows what you mean.",
+            "print(percent(25), percent(12.5), 200 * percent(19));",
+            "0.25 0.125 38"),
         ["permutationAt"] = new(
             "The permutation of 0..n-1 at a position of the dictionary order, where the first position is 0.",
             "print(permutationAt(3, 4));",
@@ -1482,6 +1519,13 @@ public static partial class FunctionHelp
             print(dequeue(q), dequeue(q));
             """,
             "1 3"),
+        ["probability"] = new(
+            "The chance of a value of a distribution, or of a value between two others, which count too. The ends can also be infinity and -infinity.",
+            """
+            var die = uniformDistribution(1, 6);
+            print(probability(die, 6), probability(die, 2, 4), probability(die + die, 10, infinity));
+            """,
+            "1/6 1/2 1/6"),
         ["product"] = new(
             "The product of the elements of a list.",
             "print(product([2, 3, 4]));",
@@ -1551,6 +1595,14 @@ public static partial class FunctionHelp
             print(random(1, 6), random(1, 6));
             """,
             "4 2"),
+        ["randomFrom"] = new(
+            "A random value of a distribution, where the likely ones come more often. After randomSeed, the same values come again.",
+            """
+            randomSeed(1);
+            var die = uniformDistribution(1, 6);
+            print([randomFrom(die) for (i in range(0, 10))]);
+            """,
+            "[5, 6, 4, 4, 5, 3, 4, 5, 4, 5]"),
         ["randomSeed"] = new(
             "After the same seed, the same random numbers follow. It helps to repeat a run.",
             """
@@ -2068,6 +2120,17 @@ public static partial class FunctionHelp
             "Takes out the spaces at the start and at the end of a text.",
             "print(concat(\"[\", trim(\"  moi  \"), \"]\"));",
             "[moi]"),
+        ["uniformDistribution"] = new(
+            "A random variable whose values are all the integers between two others, equally likely, like a die.",
+            """
+            distribution die = uniformDistribution(1, 6);
+            print(die);
+            print(die + die);
+            """,
+            """
+            {1: 1/6, 2: 1/6, 3: 1/6, 4: 1/6, 5: 1/6, 6: 1/6}
+            {2: 1/36, 3: 1/18, 4: 1/12, 5: 1/9, 6: 5/36, 7: 1/6, 8: 5/36, 9: 1/9, 10: 1/12, 11: 1/18, 12: 1/36}
+            """),
         ["unique"] = new(
             "Makes a new list where each value appears only once.",
             "print(unique([3, 1, 3, 2, 1]));",

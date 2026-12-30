@@ -86,7 +86,8 @@ public static class Words
             new("fenwickTree", "sums of parts of a list that changes", "fenwickTree<int> t = fenwickTree([1, 2, 3]);", "0.1.0"),
             new("trie", "words, found by how they start", "trie t = trie([\"car\", \"card\"]);", "0.1.0"),
             new("matrix", "a matrix", "matrix m = matrix([[1, 2], [3, 4]]);", "0.1.0"),
-            new("date", "a day", "date d = date(2024, 2, 29);", "0.4.0")
+            new("date", "a day", "date d = date(2024, 2, 29);", "0.4.0"),
+            new("distribution", "a random variable, like the result of a die", "distribution die = uniformDistribution(1, 6);")
         ]),
         ("Mathematics",
         [
