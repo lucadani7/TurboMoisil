@@ -241,6 +241,7 @@ Contributions are welcome. You need the .NET 11 SDK or newer, and any editor tha
 
 - Laslo E. Eugen, Ionescu Vlad-Sebastian. *Algoritmică* (in Romanian). The authors are from the University of Oradea. The classic algorithms were chosen from this book and written again in C#. The work with texts, symbolic mathematics and transforms was added.
 - A.-I. Lungu, V. Teodorescu, A. Zaborilă, O. Andrei, D. Lucanu. *Alk: A Formal-Methods-based Educational Platform for Enhancing Algorithmic Thinking*. Scientific Annals of Computer Science, 2024. [doi:10.47743/SACS.2024.1.39](https://doi.org/10.47743/SACS.2024.1.39)
+- A. Arusoaie, Șt. Ciobâcă, R. Condurache. *[Logică pentru informatică](https://logicincs.github.io/)* (lecture notes, [in Romanian](https://logicincs.github.io/note_curs_lp.pdf) and [in English](https://logicincs.github.io/notes_pl.pdf)). Alexandru Ioan Cuza University of Iași, 2026-2027. The page about [logic](docs/logic.md) follows them.
 
 ## License
 
