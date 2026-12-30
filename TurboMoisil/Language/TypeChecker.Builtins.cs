@@ -323,6 +323,7 @@ public sealed partial class TypeChecker
         // Logic
         ["implies"] = ("implies(a, b): bool, lukamoi or formula, like a and b", 2, 2),
         ["iff"] = ("iff(a, b): bool, lukamoi or formula, like a and b", 2, 2),
+        ["checkProof"] = ("checkProof(string[] lines): bool, or checkProof(string[] lines, formula[] premises, formula conclusion): bool, also with what had to be proved", 1, 3),
         ["truthTable"] = ("truthTable(formula f, formula g...): void", 1, int.MaxValue),
         ["lukamoiTable"] = ("lukamoiTable(formula f, formula g...): void", 1, int.MaxValue),
 
@@ -621,6 +622,16 @@ public sealed partial class TypeChecker
                 var logic = sides.Exists(IsFormula) ? MoiType.Formula : sides.Contains(MoiType.Lukamoi) ? MoiType.Lukamoi : MoiType.Bool;
                 foreach (var side in args) Expect(side, logic);
                 return logic;
+
+            case "checkProof":
+                if (args.Count == 2) throw Error(call, Messages.Usage(builtin.Signature));
+                Expect(args[0], new ArrayType(MoiType.String));
+                if (args.Count == 3)
+                {
+                    Expect(args[1], new ArrayType(MoiType.Formula));
+                    Expect(args[2], MoiType.Formula);
+                }
+                return MoiType.Bool;
 
             case "truthTable" or "lukamoiTable":
                 foreach (var argument in args) Expect(argument, MoiType.Formula);

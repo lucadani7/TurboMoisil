@@ -206,6 +206,22 @@ public static class Messages
     public const string PossibleInFormula = "A formula contains only symbols, true and false. To see what happens when a symbol is possible, use lukamoiTable";
     public static string NormalFormTooLong(int max) => $"This normal form has more than {max} parts. isSatisfiable and the other questions do not need it";
     public static string TooManyClauses(int max) => $"This proof needs more than {max} clauses. isConsequence can answer without a proof";
+    public const string ExpressionTooDeep = "This expression has too many others inside it";
+    public static string WrongProofLine(string found) => $"A line of a proof looks like [p, q] |- p && q by andI(1, 2), so {found} does not fit here";
+    public const string EmptyProof = "A proof needs at least one line, like [p] |- p by premise";
+    public const string NotInProof = "The formulas of a proof are written only with symbols, true, false, !, &&, ||, implies and iff";
+    public static string UnknownRule(string name, IReadOnlyList<string> similar) =>
+        $"There is no rule {name}{(similar.Count == 0 ? "" : $". Did you mean {string.Join(" or ", similar)}?")}";
+    public static string LineNotBefore(int number, int line) => $"Line {line} of the proof can use only the lines before it, and {number} is not one of them";
+    public static string RuleNeedsLines(string rule, int count, string meaning) => count == 0
+        ? $"{rule} does not use other lines: {meaning}"
+        : $"{rule} needs {count} {(count == 1 ? "line" : "lines")}: {meaning}";
+    public static string RuleDoesNotFit(string rule, string meaning, string advice) => $"{rule} does not fit here: {meaning}. {advice}";
+    public static string RuleInOtherOrder(string rule) => $"With the lines in another order it does: {rule}";
+    public const string RuleOtherPremises = "The formulas are right, but the premises before |- are not those that the rule needs. New premises can be added with extend";
+    public static string OtherRuleFits(string rule) => $"Another rule gives this line: {rule}";
+    public const string LineIsTrueAnyway = "The line is true, but it needs another rule, or more steps";
+    public static string LineIsFalse(string values) => $"The line cannot be proved at all: for {values}, the premises are true and the conclusion is false";
     public const string UseIff = "== asks only if two formulas are written in the same way, and it comes before && and ||. In a formula, write iff(p, q)";
     public const string FormulaTooDeep = "This formula has too many parts inside each other";
     public static string TableTooLong(int letters, int max) => $"A table for {letters} symbols has more than {max} rows. isTautology and the other questions do not need a table";

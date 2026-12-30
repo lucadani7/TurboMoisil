@@ -219,6 +219,18 @@ public static partial class FunctionHelp
             print(characteristicPolynomial([[2, 1], [1, 2]], x));
             """,
             "x ** 2 - 4 * x + 3"),
+        ["checkProof"] = new(
+            "Whether a proof by natural deduction from texts is correct, for example one from a file. For a proof of your own, write proof { ... } in the program, which is checked before it runs. Each text is a line, written as inside proof { ... }. After showSteps(), it explains each wrong line. With the premises and the conclusion of an exercise, the last line must be exactly that.",
+            """
+            symbol p;
+            symbol q;
+            var lines = [
+                "[p && q] |- p && q by premise",
+                "[p && q] |- p by andE1(1)"
+            ];
+            print(checkProof(lines), checkProof(lines, [p && q], q));
+            """,
+            "true false"),
         ["chineseRemainder"] = new(
             "The smallest number with the given remainders, or null if there is none. Here it gives 2 when divided by 3, and 3 when divided by 5.",
             "print(chineseRemainder([2, 3], [3, 5]));",

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using System.Runtime.CompilerServices;
 
 namespace TurboMoisil.Language;
 
@@ -42,6 +43,7 @@ public sealed class Parser
     private int _loopDepth;
     private int _searchDepth;
     private int _searchAllDepth;
+    private string _end = "the end of the file";
 
     // The names after class, found before parsing, so that a class can be used before it is declared
     private readonly HashSet<string> _classes;
@@ -267,6 +269,7 @@ public sealed class Parser
     {
         if (IsClassStart) throw ErrorHere(Messages.NestedClass);
         if (IsSearchStart) return ParseSearch();
+        if (Current is { Type: TokenType.Identifier, Text: "proof" } && Next.Type == TokenType.LeftBrace) return ParseProof();
         switch (Current.Type)
         {
             case TokenType.If: return ParseIf();
@@ -320,6 +323,67 @@ public sealed class Parser
         }
         return new SearchStmt(isAll, body, otherwise, start.Line, start.Column);
     }
+
+    // proof and by are not reserved either
+    private ProofStmt ParseProof()
+    {
+        var start = Advance();
+        Expect(TokenType.LeftBrace, "{");
+        var lines = new List<ProofLineNode>();
+        while (Current.Type is not (TokenType.RightBrace or TokenType.EndOfFile))
+        {
+            lines.Add(ParseProofLine());
+            Expect(TokenType.Semicolon, ";");
+        }
+        Expect(TokenType.RightBrace, "}");
+        return new ProofStmt(lines, start.Line, start.Column);
+    }
+
+    /// <summary>A line of a proof from a text, or null if there is nothing in it. The ; at the end may be missing.</summary>
+    public static ProofLineNode? ParseProofLine(string text)
+    {
+        var parser = new Parser(Lexer.Tokenize(text)) { _end = "the end of the line" };
+        if (parser.Current.Type == TokenType.EndOfFile) return null;
+
+        var line = parser.ParseProofLine();
+        if (parser.Current.Type == TokenType.Semicolon) parser.Advance();
+        return parser.Current.Type == TokenType.EndOfFile ? line : throw parser.WrongProofLine();
+    }
+
+    // [p, implies(p, q)] |- q by impliesE(2, 1)
+    private ProofLineNode ParseProofLine()
+    {
+        if (Current.Type != TokenType.LeftBracket) throw WrongProofLine();
+        Advance();
+        var premises = ParseItemsUntil(TokenType.RightBracket, "]", ParseExpression);
+
+        // |- is two tokens, because x |-1 is an operation between two numbers
+        if (Current.Type != TokenType.Pipe || Next.Type != TokenType.Minus) throw WrongProofLine();
+        Advance();
+        Advance();
+        var conclusion = ParseExpression();
+
+        if (Current is not { Type: TokenType.Identifier, Text: "by" }) throw WrongProofLine();
+        Advance();
+        var rule = Current.Type == TokenType.Identifier ? Advance() : throw WrongProofLine();
+        List<int> uses = [];
+        if (Current.Type == TokenType.LeftParen)
+        {
+            Advance();
+            uses = ParseItemsUntil(TokenType.RightParen, ")", ParseLineNumber);
+        }
+        return new ProofLineNode(premises, conclusion, rule.Text, uses, rule.Line, rule.Column);
+    }
+
+    // A number that is too large is of a line that does not exist
+    private int ParseLineNumber()
+    {
+        if (Current.Type != TokenType.IntegerLiteral) throw WrongProofLine();
+        var token = Advance();
+        return (int)BigInteger.Min(ParseInteger(token.Text, token).Value, int.MaxValue);
+    }
+
+    private LanguageException WrongProofLine() => ErrorHere(Messages.WrongProofLine(Describe(Current)));
 
     private Stmt ParseSuccessOrFailure()
     {
@@ -645,6 +709,8 @@ public sealed class Parser
 
     private Expr ParseUnary()
     {
+        // Everything that can be inside something else passes through here
+        if (!RuntimeHelpers.TryEnsureSufficientExecutionStack()) throw ErrorHere(Messages.ExpressionTooDeep);
         if (Current.Type is TokenType.Minus or TokenType.Bang or TokenType.Tilde)
         {
             var op = Advance();
@@ -921,9 +987,9 @@ public sealed class Parser
             ? Advance()
             : throw ErrorHere(Messages.ExpectedName(Describe(Current)));
 
-    private static string Describe(Token token) => token.Type switch
+    private string Describe(Token token) => token.Type switch
     {
-        TokenType.EndOfFile => "the end of the file",
+        TokenType.EndOfFile => _end,
         TokenType.StringLiteral => $"\"{token.Text}\"",
         _ => $"'{token.Text}'"
     };

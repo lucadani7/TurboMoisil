@@ -194,6 +194,9 @@ public static class Builtins
                 return new List<object?>(NormalForms.Groups((Proposition)args[0]!, Connective.And, step)
                     .Select(object? (clause) => new List<object?>(clause.Select(literal => literal.ToProposition()))));
             case "resolution": return Resolution.Prove([.. List(args[0]).Select(premise => Proposition.From(premise!))], (Proposition)args[1]!, step);
+            case "checkProof":
+                var task = args.Length == 1 ? null : new ProofReader.Task([.. List(args[1]).Select(premise => Proposition.From(premise!))], (Proposition)args[2]!);
+                return ProofReader.Check(List(args[0]).Select(line => Text(line)), task, step);
             case "findModel": return TruthSearch.FindModel((Proposition)args[0]!);
             case "substitute" when args[0] is Proposition formula: return formula.Substitute(Text(args[1]!.ToString()), (Proposition)args[2]!);
             case "bayes": return Distribution.Bayes(List(args[0]), List(args[1]), step);

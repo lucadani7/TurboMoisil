@@ -1,3 +1,5 @@
+using TurboMoisil.Logic;
+
 namespace TurboMoisil.Language;
 
 /// <summary>The own members are names and calls that belong to the object whose function runs. The conversions are expressions whose number must be widened, for example the 5 in double x = 5; The integers are the expressions of type int, and the integer names are what declares a variable of this type. The three-valued ones are ! && || with a lukamoi, and the formulas are the same operators with symbols.</summary>
@@ -239,6 +241,7 @@ public sealed partial class TypeChecker
             case ForStmt s: CheckFor(s); break;
             case ForEachStmt s: CheckForEach(s); break;
             case SearchStmt s: CheckSearch(s); break;
+            case ProofStmt s: CheckProof(s); break;
             case SuccessStmt:
                 _successes.Push(_successes.Pop().Join(_state));
                 _state = FlowState.Unreachable;
@@ -420,6 +423,28 @@ public sealed partial class TypeChecker
         _state = before;
         if (s.Default is not null) CheckBlock(s.Default);
         _state = _state.Join(after);
+    }
+
+    // All the wrong lines are reported, each at its rule
+    private void CheckProof(ProofStmt s)
+    {
+        if (s.Lines.Count == 0) throw new LanguageException(Messages.EmptyProof, s.Line, s.Column);
+
+        var lines = new List<NaturalDeduction.Line>();
+        foreach (var node in s.Lines)
+        {
+            Attempt(() =>
+            {
+                foreach (var formula in node.Premises.Append(node.Conclusion)) Expect(formula, MoiType.Formula);
+                lines.Add(ProofReader.ToLine(node, name => FindVariable(name)?.Type == MoiType.Symbol));
+            });
+        }
+        if (lines.Count < s.Lines.Count) return; // the other lines would have wrong numbers
+
+        for (var i = 0; i < lines.Count; i++)
+        {
+            if (NaturalDeduction.MistakeAt(lines, i) is { } message) Report(new LanguageException(message, s.Lines[i].Line, s.Lines[i].Column));
+        }
     }
 
     private void CheckSearch(SearchStmt s)

@@ -35,7 +35,7 @@ public static partial class FunctionHelp
         ("Logic",
         [
             "implies", "iff", "truthTable", "isTautology", "isSatisfiable", "isContradiction", "isContingent", "areEquivalent", "isConsequence", "findModel",
-            "toCnf", "toDnf", "clauses", "resolution",
+            "toCnf", "toDnf", "clauses", "resolution", "checkProof",
             "isPossible", "isCertain", "lukamoiTable"
         ]),
         ("Exact functions",

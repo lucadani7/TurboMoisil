@@ -10,7 +10,7 @@ Each function has the first version where it is available. **Work in progress...
 - **Numbers**: [`div`](#div), [`percent`](#percent), [`intdiv`](#intdiv), [`mod`](#mod), [`abs`](#abs), [`floor`](#floor), [`ceil`](#ceil), [`round`](#round), [`decimals`](#decimals), [`min`](#min), [`max`](#max), [`sum`](#sum), [`product`](#product), [`int`](#int), [`rational`](#rational), [`double`](#double), [`complex`](#complex), [`expr`](#expr)
 - **Statistics**: [`mean`](#mean), [`weightedMean`](#weightedmean), [`geometricMean`](#geometricmean), [`harmonicMean`](#harmonicmean), [`median`](#median), [`quartiles`](#quartiles), [`quantile`](#quantile), [`modes`](#modes), [`frequencies`](#frequencies), [`variance`](#variance), [`standardDeviation`](#standarddeviation), [`sampleVariance`](#samplevariance), [`sampleStandardDeviation`](#samplestandarddeviation), [`covariance`](#covariance), [`correlation`](#correlation), [`linearRegression`](#linearregression)
 - **Probability**: [`bayes`](#bayes), [`distribution`](#distribution), [`uniformDistribution`](#uniformdistribution), [`binomialDistribution`](#binomialdistribution), [`geometricDistribution`](#geometricdistribution), [`hypergeometricDistribution`](#hypergeometricdistribution), [`poissonDistribution`](#poissondistribution), [`normalDistribution`](#normaldistribution), [`exponentialDistribution`](#exponentialdistribution), [`probability`](#probability), [`randomFrom`](#randomfrom)
-- **Logic**: [`implies`](#implies), [`iff`](#iff), [`truthTable`](#truthtable), [`isTautology`](#istautology), [`isSatisfiable`](#issatisfiable), [`isContradiction`](#iscontradiction), [`isContingent`](#iscontingent), [`areEquivalent`](#areequivalent), [`isConsequence`](#isconsequence), [`findModel`](#findmodel), [`toCnf`](#tocnf), [`toDnf`](#todnf), [`clauses`](#clauses), [`resolution`](#resolution), [`isPossible`](#ispossible), [`isCertain`](#iscertain), [`lukamoiTable`](#lukamoitable)
+- **Logic**: [`implies`](#implies), [`iff`](#iff), [`truthTable`](#truthtable), [`isTautology`](#istautology), [`isSatisfiable`](#issatisfiable), [`isContradiction`](#iscontradiction), [`isContingent`](#iscontingent), [`areEquivalent`](#areequivalent), [`isConsequence`](#isconsequence), [`findModel`](#findmodel), [`toCnf`](#tocnf), [`toDnf`](#todnf), [`clauses`](#clauses), [`resolution`](#resolution), [`checkProof`](#checkproof), [`isPossible`](#ispossible), [`isCertain`](#iscertain), [`lukamoiTable`](#lukamoitable)
 - **Exact functions**: [`sqrt`](#sqrt), [`exp`](#exp), [`ln`](#ln), [`log`](#log), [`sin`](#sin), [`cos`](#cos), [`tan`](#tan), [`arcsin`](#arcsin), [`arccos`](#arccos), [`arctan`](#arctan)
 - **Number theory**: [`gcd`](#gcd), [`lcm`](#lcm), [`extendedGcd`](#extendedgcd), [`isPrime`](#isprime), [`primes`](#primes), [`primesRange`](#primesrange), [`factorize`](#factorize), [`showFactors`](#showfactors), [`divisors`](#divisors), [`divisorCount`](#divisorcount), [`divisorSum`](#divisorsum), [`totient`](#totient), [`powMod`](#powmod), [`modInverse`](#modinverse), [`chineseRemainder`](#chineseremainder), [`fibonacci`](#fibonacci)
 - **Numeral systems**: [`toBase`](#tobase), [`fromBase`](#frombase), [`fractionFromBase`](#fractionfrombase), [`convertBase`](#convertbase)
@@ -1486,6 +1486,28 @@ print(resolution([p, implies(p, q)], q));
   resolution: 5. {}  resolution of 4 and 3, for q
   resolution: the empty clause {} is always false, so the conclusion follows
 true
+```
+
+### checkProof
+
+`checkProof(string[] lines): bool, or checkProof(string[] lines, formula[] premises, formula conclusion): bool, also with what had to be proved`
+
+*Work in progress...*
+
+Whether a proof by natural deduction from texts is correct, for example one from a file. For a proof of your own, write proof { ... } in the program, which is checked before it runs. Each text is a line, written as inside proof { ... }. After showSteps(), it explains each wrong line. With the premises and the conclusion of an exercise, the last line must be exactly that.
+
+```moi
+symbol p;
+symbol q;
+var lines = [
+    "[p && q] |- p && q by premise",
+    "[p && q] |- p by andE1(1)"
+];
+print(checkProof(lines), checkProof(lines, [p && q], q));
+```
+
+```
+true false
 ```
 
 ### isPossible

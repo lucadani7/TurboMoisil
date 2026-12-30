@@ -36,11 +36,14 @@ public static class PropositionalLogic
     /// <summary>Whether a formula is true each time when all the others are.</summary>
     public static bool IsConsequence(IReadOnlyList<Proposition> premises, Proposition conclusion, Action<string>? step)
     {
-        var all = premises.Append(new Proposition.Not(conclusion)).Aggregate((a, b) => new Proposition.Pair(Connective.And, a, b));
-        var counterexample = TruthSearch.FindModel(all);
+        var counterexample = Counterexample(premises, conclusion);
         step?.Invoke(counterexample is null ? Steps.Follows : Steps.DoesNotFollow(counterexample));
         return counterexample is null;
     }
+
+    /// <summary>Values for which all the premises are true and the conclusion is false, or null if there are none.</summary>
+    public static SortedDictionary<object, object?>? Counterexample(IReadOnlyList<Proposition> premises, Proposition conclusion) =>
+        TruthSearch.FindModel(premises.Append(new Proposition.Not(conclusion)).Aggregate((a, b) => new Proposition.Pair(Connective.And, a, b)));
 
     /// <summary>The values of some formulas for all the values of their letters. With possible, there are three for each letter.</summary>
     public static List<string> Table(IReadOnlyList<Proposition> formulas, bool hasPossible)

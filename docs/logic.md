@@ -11,6 +11,7 @@ This page is for a course of propositional logic: formulas, truth tables, and wh
 - [What follows from what](#what-follows-from-what)
 - [Normal forms](#normal-forms)
 - [Resolution](#resolution)
+- [Natural deduction](#natural-deduction): [writing a proof](#writing-a-proof), and [checking the proofs of others](#checking-the-proofs-of-others)
 - [With a third value](#with-a-third-value)
 
 ## Formulas
@@ -225,6 +226,110 @@ function main(): void {
   resolution: all the premises are true, but the conclusion is false, for p = false, q = true
 false
 ```
+
+## Natural deduction
+
+Here you write the proof, and the language only checks it. There are two ways, with the same lines and the same rules, because a proof can be a part of the program, or data for it:
+
+| | [`proof { ... }`](#writing-a-proof) | [`checkProof(lines)`](#checking-the-proofs-of-others) |
+|---|---|---|
+| The proof is | written in the program, by you | a list of texts, for example from a file |
+| Use it | to learn, to solve an exercise, in a laboratory | to check the answers to a test, or many proofs at once |
+| It is checked | before the program runs, like the types | while the program runs |
+| If it is wrong | the program does not start, and each mistake is shown at its place | the result is `false`, and the program goes on |
+| Compared with an exercise | no | yes, if you also give the premises and the conclusion |
+
+In short: **for your own proof, use `proof`. For the proofs of others, use `checkProof`.** With only one of them, either a student would find the mistakes later and without their place, or the first wrong answer would stop the program of the teacher.
+
+### Writing a proof
+
+The proof is checked together with the types. Each line has some premises, what follows from them, and the rule, with the numbers of the earlier lines that it uses:
+
+```moi
+function main(): void {
+    symbol p;
+    symbol q;
+    proof {
+        [p || q] |- p || q by premise;
+        [p || q, p] |- p by premise;
+        [p || q, p] |- q || p by orI2(2);
+        [p || q, q] |- q by premise;
+        [p || q, q] |- q || p by orI1(4);
+        [p || q] |- q || p by orE(1, 3, 5);
+    }
+    print("The proof is correct");
+}
+```
+
+```
+The proof is correct
+```
+
+These are the rules, where `G` stands for any premises. The last four can be proved from the others:
+
+| Rule | In a course | From | It gives |
+|---|---|---|---|
+| `premise` |  | nothing | `G \|- a`, if `a` is in `G` |
+| `extend` |  | `G \|- a` | `G, b \|- a` |
+| `andI` | ∧i | `G \|- a` and `G \|- b` | `G \|- a && b` |
+| `andE1` | ∧e₁ | `G \|- a && b` | `G \|- a` |
+| `andE2` | ∧e₂ | `G \|- a && b` | `G \|- b` |
+| `orI1` | ∨i₁ | `G \|- a` | `G \|- a \|\| b` |
+| `orI2` | ∨i₂ | `G \|- b` | `G \|- a \|\| b` |
+| `orE` | ∨e | `G \|- a \|\| b`, `G, a \|- c` and `G, b \|- c` | `G \|- c` |
+| `impliesI` | →i | `G, a \|- b` | `G \|- implies(a, b)` |
+| `impliesE` | →e | `G \|- implies(a, b)` and `G \|- a` | `G \|- b` |
+| `notI` | ¬i | `G, a \|- false` | `G \|- !a` |
+| `notE` | ¬e | `G \|- a` and `G \|- !a` | `G \|- false` |
+| `falseE` | ⊥e | `G \|- false` | `G \|- a`, for any `a` |
+| `notNotE` | ¬¬e | `G \|- !!a` | `G \|- a` |
+| `notNotI` | ¬¬i | `G \|- a` | `G \|- !!a` |
+| `excludedMiddle` | LEM | nothing | `G \|- a \|\| !a`, for any `a` |
+| `contradiction` | PBC | `G, !a \|- false` | `G \|- a` |
+| `modusTollens` | MT | `G \|- implies(a, b)` and `G \|- !b` | `G \|- !a` |
+
+- `|-` is the sign ⊢ from a course, and `false` is ⊥.
+- The lines are numbered from 1, and the order of the premises does not matter.
+- Two formulas are the same only if they are written in the same way: `p || q` is not `q || p`.
+- After a mistake, the program does not start. The message tells whether the line has another rule, the lines are in another order, other premises are needed, or the line is false, and for what values.
+
+### Checking the proofs of others
+
+`checkProof` takes the same lines as texts, for example from a file with `readLines`. A wrong proof does not stop the program: the result is `false`, and after `showSteps()` each wrong line is explained:
+
+```moi
+function main(): void {
+    showSteps();
+    print(checkProof([
+        "[p && q] |- p && q by premise;",
+        "[p && q] |- q by andE1(1);"
+    ]));
+}
+```
+
+```
+  checkProof: line 2: andE1 does not fit here: from G |- a && b, it gives G |- a. Another rule gives this line: andE2(1)
+false
+```
+
+A correct proof can still be of something else. With the premises and the conclusion of the exercise, the last line must be exactly that:
+
+```moi
+function main(): void {
+    symbol p;
+    symbol q;
+    showSteps();
+    print(checkProof(["[p] |- p by premise"], [p || q], q || p));
+}
+```
+
+```
+  checkProof: the last line is [p] |- p, but it had to be [p || q] |- q || p
+false
+```
+
+- The symbols in the texts do not need to be declared, and the `;` may be missing.
+- Empty lines and comments are not counted.
 
 ## With a third value
 

@@ -61,7 +61,14 @@ internal static class Steps
     public const string EmptyClause = "the empty clause {} is always false, so the conclusion follows";
     public const string NoEmptyClause = "no new clause can be made, and none is empty, so the conclusion does not follow";
 
-    private static string Assignment(SortedDictionary<object, object?> values) => values.Count == 0
+    public static string ProofMistake(int line, string message) => $"line {line}: {message}";
+    public static string CorrectProof(IEnumerable<Proposition> premises, Proposition conclusion) =>
+        $"every line follows from those before it, so the proof of {Sequent(premises, conclusion)} is correct";
+    public static string OtherTask(IEnumerable<Proposition> premises, Proposition conclusion, IEnumerable<Proposition> taskPremises, Proposition taskConclusion) =>
+        $"the last line is {Sequent(premises, conclusion)}, but it had to be {Sequent(taskPremises, taskConclusion)}";
+    private static string Sequent(IEnumerable<Proposition> premises, Proposition conclusion) => $"[{string.Join(", ", premises)}] |- {conclusion}";
+
+    internal static string Assignment(SortedDictionary<object, object?> values) => values.Count == 0
         ? "no symbols at all"
         : string.Join(", ", values.Select(pair => $"{pair.Key} = {Values.Format(pair.Value)}"));
 

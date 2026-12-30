@@ -51,6 +51,7 @@ public sealed partial class Interpreter
             case ForEachStmt s: return PrepareForEach(s);
 
             case SearchStmt s: return PrepareSearch(s);
+            case ProofStmt: return _ => Signal.None; // checked before the program runs
             case SuccessStmt: return _ => Signal.Success;
             case FailureStmt s:
                 return _ => _search is null ? throw new LanguageException(Messages.FailureOutsideSearch, s.Line, s.Column) : Signal.Failure;

@@ -62,6 +62,7 @@ public static class TreePrinter
         SearchStmt { Else: { } otherwise } s =>
             new Node(s.IsAll ? "search all" : "search", new Node("do", Body(s.Body)), new Node("else", Body(otherwise))),
         SearchStmt s => new Node(s.IsAll ? "search all" : "search", new Node("do", Body(s.Body))),
+        ProofStmt s => new Node("proof", [.. s.Lines.Select(Describe)]),
         SuccessStmt => new Node("success"),
         FailureStmt => new Node("failure"),
         WhileStmt s => new Node("while", Describe(s.Condition), new Node("do", Body(s.Body))),
@@ -74,6 +75,10 @@ public static class TreePrinter
         ReturnStmt => new Node("return"),
         _ => throw new ArgumentException($"Unknown statement {stmt.GetType().Name}")
     };
+
+    private static Node Describe(ProofLineNode line) => new(
+        line.Uses.Count == 0 ? line.Rule : $"{line.Rule}({string.Join(", ", line.Uses)})",
+        new Node("premises", [.. line.Premises.Select(Describe)]), Describe(line.Conclusion));
 
     private static Node DescribeIf(IfStmt s)
     {

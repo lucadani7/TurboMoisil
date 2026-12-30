@@ -22,6 +22,13 @@ public partial class DocumentationTests
     private static string Read(string page) => File.ReadAllText(Path.Combine(Folder, page)).ReplaceLineEndings("\n");
 
     [Fact]
+    public void The_page_about_logic_has_every_rule()
+    {
+        var page = Read("logic.md");
+        Assert.Equal("", string.Join(", ", Logic.NaturalDeduction.RuleNames.Where(rule => !page.Contains($"| `{rule}` |"))));
+    }
+
+    [Fact]
     public void The_page_of_the_functions_is_up_to_date() => Assert.Equal(FunctionHelp.ToMarkdown(), Read("functions.md"));
 
     [Fact]
@@ -58,7 +65,7 @@ public partial class DocumentationTests
     [InlineData("README.md", 14)]
     [InlineData("comparisons.md", 1)]
     [InlineData("lukamoi.md", 4)]
-    [InlineData("logic.md", 9)]
+    [InlineData("logic.md", 12)]
     [InlineData("../README.md", 4)]
     public void The_programs_of_the_documentation_print_what_it_says(string page, int least)
     {

@@ -78,6 +78,11 @@ public static class Words
             new("success", "the choices are good", "success;", "0.2.0"),
             new("failure", "the choices are bad, so others are tried", "failure;", "0.2.0")
         ]),
+        ("Proofs",
+        [
+            new("proof", "a proof by natural deduction, checked before the program runs", "proof { ... }"),
+            new("by", "in a line of a proof, before its rule", "[p] |- p by premise;")
+        ]),
         ("Types of collections, and others",
         [
             new("stack", "the last value added comes out first", "stack<int> s = stack();", "0.1.0"),
@@ -132,7 +137,7 @@ public static class Words
         foreach (var (title, words) in kinds)
         {
             text.Append($"\n### {title}\n\n| Word | What it is | Example | Since |\n|---|---|---|---|\n");
-            foreach (var word in words) text.Append($"| `{word.Name}` | {word.Meaning} | `{word.Example}` | {word.Since ?? $"*{FunctionHelp.InProgress}*"} |\n");
+            foreach (var word in words) text.Append($"| `{word.Name}` | {word.Meaning} | `{word.Example.Replace("|", "\\|")}` | {word.Since ?? $"*{FunctionHelp.InProgress}*"} |\n");
         }
     }
 }
