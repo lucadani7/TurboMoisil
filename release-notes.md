@@ -1,13 +1,17 @@
 ## What is new
 
-- **Statistics.** `mean`, `median`, `quartiles`, `variance`, `correlation`, `linearRegression` and others, with exact results: the standard deviation of `[7, 9, 10, 4, 10]` is `sqrt(130) / 5`. After `showSteps()`, most of them explain what they calculate. [More about statistics](https://github.com/lucadani7/TurboMoisil/blob/main/docs/README.md#statistics)
-- **Probability.** The new type `distribution` is a random variable, like a die: `probability(die + die, 7)` is `1/6`. There are binomial, geometric, hypergeometric, Poisson, normal and exponential distributions, and also your own tables. `bayes` tells how sure a test really is. [More about probability](https://github.com/lucadani7/TurboMoisil/blob/main/docs/README.md#probability)
-- **`percent`.** 19% is `percent(19)`, exactly.
-- **`lukamoi`: a `bool` with a third value, `possible`.** The name comes from Łukasiewicz, who proposed the third value, and Moisil, who made an algebra for it. [Who they were, and what happens to the laws of logic](https://github.com/lucadani7/TurboMoisil/blob/main/docs/lukamoi.md)
+This version is about **logic for computer science**, for a course of propositional logic. [The whole page, with examples](https://github.com/lucadani7/TurboMoisil/blob/main/docs/logic.md)
+
+- **Formulas.** The new type `formula` is made from symbols: `implies(p && !q, r)`. `truthTable` writes the truth table, `isTautology`, `isSatisfiable` and `isConsequence` answer the usual questions, and `syntaxTree` draws the formula as a tree.
+- **Normal forms and resolution.** `toCnf` and `toDnf` show each transformation after `showSteps()`, and `resolution` writes a proof in numbered lines, or tells for what values the conclusion is false.
+- **Natural deduction.** Write your own proof inside `proof { ... }`, and it is checked before the program runs. A wrong line tells what is wrong with it: another rule, another order, or something that cannot be proved at all.
+- **`checkProof`, for teachers.** It checks proofs from texts or files, and a wrong one does not stop the program. [When to use each](https://github.com/lucadani7/TurboMoisil/blob/main/docs/logic.md#natural-deduction)
+
+The page follows the lecture notes of the course [Logic for Computer Science](https://logicincs.github.io/) from Alexandru Ioan Cuza University of Iași.
 
 ## What may need a change in your programs
 
-Nothing. The new names, like `mean` and `possible`, can still be names in your programs, and then yours are used.
+Almost nothing. The new names, like `proof` and `complement`, can still be names in your programs, and then yours are used. Only `implies` changed: from two `bool` values it now gives a `bool`, not a `lukamoi`. If a variable made with `var x = implies(a, b);` must become `possible` later, write `lukamoi x = implies(a, b);`.
 
 ## Installing, or updating
 

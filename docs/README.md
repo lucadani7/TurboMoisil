@@ -6,7 +6,7 @@
 
 - **[All the functions](functions.md)**, by domain, each with an example
 - **[All the words of the language](keywords.md)**, like `for` and `switch`, with those that cannot be names
-- **[Logic for computer science](logic.md)**: formulas, truth tables, and what follows from what
+- **[Logic for computer science](logic.md)**: formulas, truth tables, normal forms, and proofs by resolution and natural deduction
 - **[`lukamoi`: true, false and possible](lukamoi.md)**, the third value of logic
 - **[Turbo Moisil and other languages](comparisons.md)**: Alk, JavaScript and PHP
 - **[A short history of programming languages](history.md)**, with their creators, and what we have in common

@@ -1225,7 +1225,7 @@ print([randomFrom(die) for (i in range(0, 10))]);
 
 `implies(a, b): bool, lukamoi or formula, like a and b`
 
-*Since 0.7.0. For formulas, and a bool from two bool values: Work in progress...*
+*Since 0.7.0. In 0.7.0, only for lukamoi values*
 
 If a, then b. For bool values it is false only if a is true and b is false. With possible, it follows the rule of Lukasiewicz: true if b is at least as true as a. With symbols, it is a formula.
 
@@ -1243,7 +1243,7 @@ false true implies(p, q)
 
 `iff(a, b): bool, lukamoi or formula, like a and b`
 
-*Work in progress...*
+*Since 0.8.0*
 
 a if and only if b: true if both have the same value. With symbols, it is a formula.
 
@@ -1261,7 +1261,7 @@ false iff(p, !q)
 
 `truthTable(formula f, formula g...): void`
 
-*Work in progress...*
+*Since 0.8.0*
 
 Prints the values of some formulas for all the values of their symbols.
 
@@ -1284,7 +1284,7 @@ true  | true  | true   | true
 
 `isTautology(formula f): bool`
 
-*Work in progress...*
+*Since 0.8.0*
 
 Whether a formula is true for all the values of its symbols.
 
@@ -1302,7 +1302,7 @@ true false
 
 `isSatisfiable(formula f): bool`
 
-*Work in progress...*
+*Since 0.8.0*
 
 Whether a formula is true for some values of its symbols.
 
@@ -1320,7 +1320,7 @@ true false
 
 `isContradiction(formula f): bool`
 
-*Work in progress...*
+*Since 0.8.0*
 
 Whether a formula is false for all the values of its symbols.
 
@@ -1338,7 +1338,7 @@ true false
 
 `isContingent(formula f): bool`
 
-*Work in progress...*
+*Since 0.8.0*
 
 Whether a formula is true for some values of its symbols, and false for others.
 
@@ -1356,7 +1356,7 @@ true false
 
 `areEquivalent(formula f, formula g): bool`
 
-*Work in progress...*
+*Since 0.8.0*
 
 Whether two formulas have the same value for all the values of their symbols. The operator == only asks if they are written in the same way.
 
@@ -1374,7 +1374,7 @@ true false
 
 `isConsequence(formula[] premises, formula f): bool`
 
-*Work in progress...*
+*Since 0.8.0*
 
 Whether a formula is true each time when all the premises are true.
 
@@ -1392,7 +1392,7 @@ true false
 
 `findModel(formula f): map<string, bool>?`
 
-*Work in progress...*
+*Since 0.8.0*
 
 Values of the symbols that make a formula true, or null if there are none.
 
@@ -1410,7 +1410,7 @@ print(findModel(p && !q), findModel(p && !p));
 
 `syntaxTree(formula f): void`
 
-*Work in progress...*
+*Since 0.8.0*
 
 Draws a formula as a tree, with the root at the top, to see what was joined first.
 
@@ -1435,7 +1435,7 @@ p    !
 
 `subformulas(formula f): formula[]`
 
-*Work in progress...*
+*Since 0.8.0*
 
 The formula itself and all the smaller formulas inside it, each only once.
 
@@ -1453,7 +1453,7 @@ print(subformulas(!(p && q)));
 
 `formulaHeight(formula f): int`
 
-*Work in progress...*
+*Since 0.8.0*
 
 The number of levels of the syntax tree of a formula. For a symbol it is 1.
 
@@ -1471,7 +1471,7 @@ print(formulaHeight(!(p && q)));
 
 `formulaSize(formula f): int`
 
-*Work in progress...*
+*Since 0.8.0*
 
 The number of nodes of the syntax tree of a formula. The parentheses are not counted.
 
@@ -1489,7 +1489,7 @@ print(formulaSize(!(p && q)));
 
 `toCnf(formula f): formula`
 
-*Work in progress...*
+*Since 0.8.0*
 
 The conjunctive normal form of a formula: clauses joined by &&. After showSteps(), it shows each transformation.
 
@@ -1508,7 +1508,7 @@ print(toCnf(implies(p, q && r)));
 
 `toDnf(formula f): formula`
 
-*Work in progress...*
+*Since 0.8.0*
 
 The disjunctive normal form of a formula: conjunctions like p && q, with "or" between them. After showSteps(), it shows each transformation.
 
@@ -1527,7 +1527,7 @@ p && !r || q && !r
 
 `clauses(formula f): formula[][]`
 
-*Work in progress...*
+*Since 0.8.0*
 
 The clauses of the conjunctive normal form of a formula, each as a list of symbols and negated symbols.
 
@@ -1546,7 +1546,7 @@ print(clauses(implies(p, q) && r));
 
 `complement(formula f): formula`
 
-*Work in progress...*
+*Since 0.8.0*
 
 Changes each symbol of a formula into its opposite, and exchanges "and" with "or". It is equivalent to the negation, and it changes a CNF into a DNF, and a DNF into a CNF.
 
@@ -1565,7 +1565,7 @@ print(complement((p && q) && !r));
 
 `resolution(formula[] premises, formula conclusion): bool`
 
-*Work in progress...*
+*Since 0.8.0*
 
 Proves by resolution that a conclusion follows from some premises. After showSteps(), it shows the proof, or for what values the conclusion is false. To prove a contradiction, the conclusion is false.
 
@@ -1590,7 +1590,7 @@ true
 
 `checkProof(string[] lines): bool, or checkProof(string[] lines, formula[] premises, formula conclusion): bool, also with what had to be proved`
 
-*Work in progress...*
+*Since 0.8.0*
 
 Whether a proof by natural deduction from texts is correct, for example one from a file. For a proof of your own, write proof { ... } in the program, which is checked before it runs. Each text is a line, written as inside proof { ... }. After showSteps(), it explains each wrong line. With the premises and the conclusion of an exercise, the last line must be exactly that.
 
@@ -1646,7 +1646,7 @@ false true
 
 `lukamoiTable(formula f, formula g...): void`
 
-*Work in progress...*
+*Since 0.8.0*
 
 Like truthTable, but the symbols can also be possible.
 
@@ -5924,7 +5924,7 @@ print(factor(x ** 2 - 5 * x + 6));
 
 `substitute(expr f, symbol x, expr value): expr, or substitute(formula f, symbol p, formula g): formula`
 
-*Since 0.1.0*
+*Since 0.1.0. For formulas of logic, since 0.8.0*
 
 Puts a value in place of a symbol.
 

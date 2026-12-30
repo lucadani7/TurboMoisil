@@ -1,6 +1,6 @@
 # Logic for computer science
 
-***Work in progress...***
+*Since 0.8.0*
 
 This page is for a course of propositional logic: formulas, truth tables, and proofs. It follows the lecture notes from the [references](#references), but it does not replace them.
 

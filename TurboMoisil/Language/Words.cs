@@ -80,8 +80,8 @@ public static class Words
         ]),
         ("Proofs",
         [
-            new("proof", "a proof by natural deduction, checked before the program runs", "proof { ... }"),
-            new("by", "in a line of a proof, before its rule", "[p] |- p by premise;")
+            new("proof", "a proof by natural deduction, checked before the program runs", "proof { ... }", "0.8.0"),
+            new("by", "in a line of a proof, before its rule", "[p] |- p by premise;", "0.8.0")
         ]),
         ("Types of collections, and others",
         [
@@ -97,7 +97,7 @@ public static class Words
             new("date", "a day", "date d = date(2024, 2, 29);", "0.4.0"),
             new("distribution", "a random variable: uniform, binomial, geometric, hypergeometric, Poisson, normal, exponential, or from a table", "distribution die = uniformDistribution(1, 6);", "0.7.0"),
             new("lukamoi", "like `bool`, but it can also be `possible`", "lukamoi rain = possible;", "0.7.0"),
-            new("formula", "a formula of logic, whose symbols have no values yet", "formula f = p || !p;")
+            new("formula", "a formula of logic, whose symbols have no values yet", "formula f = p || !p;", "0.8.0")
         ]),
         ("Mathematics and logic",
         [

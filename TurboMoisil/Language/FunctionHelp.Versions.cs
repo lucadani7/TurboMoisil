@@ -47,13 +47,18 @@ public static partial class FunctionHelp
             bayes binomialDistribution correlation covariance distribution exponentialDistribution frequencies geometricDistribution geometricMean harmonicMean
             hypergeometricDistribution implies isCertain isPossible linearRegression mean median modes normalDistribution percent poissonDistribution probability
             quantile quartiles randomFrom sampleStandardDeviation sampleVariance standardDeviation uniformDistribution variance weightedMean
+            """),
+        ("0.8.0", """
+            areEquivalent checkProof clauses complement findModel formulaHeight formulaSize iff isConsequence isContingent isContradiction
+            isSatisfiable isTautology lukamoiTable resolution subformulas syntaxTree toCnf toDnf truthTable
             """));
 
     // Functions that changed after their first version. A change that no release has yet ends with InProgress.
     private static readonly Dictionary<string, string> Changes = new()
     {
         ["factorize"] = "Until 0.5.1, it gave a list, like [2, 2, 3] for 12",
-        ["implies"] = $"For formulas, and a bool from two bool values: {InProgress}"
+        ["implies"] = "In 0.7.0, only for lukamoi values",
+        ["substitute"] = "For formulas of logic, since 0.8.0"
     };
 
     /// <summary>All the functions named here, for the tests.</summary>

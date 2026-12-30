@@ -87,8 +87,8 @@ A variable can also have one of these names, and then it comes first: after `int
 
 | Word | What it is | Example | Since |
 |---|---|---|---|
-| `proof` | a proof by natural deduction, checked before the program runs | `proof { ... }` | *Work in progress...* |
-| `by` | in a line of a proof, before its rule | `[p] \|- p by premise;` | *Work in progress...* |
+| `proof` | a proof by natural deduction, checked before the program runs | `proof { ... }` | 0.8.0 |
+| `by` | in a line of a proof, before its rule | `[p] \|- p by premise;` | 0.8.0 |
 
 ### Types of collections, and others
 
@@ -106,7 +106,7 @@ A variable can also have one of these names, and then it comes first: after `int
 | `date` | a day | `date d = date(2024, 2, 29);` | 0.4.0 |
 | `distribution` | a random variable: uniform, binomial, geometric, hypergeometric, Poisson, normal, exponential, or from a table | `distribution die = uniformDistribution(1, 6);` | 0.7.0 |
 | `lukamoi` | like `bool`, but it can also be `possible` | `lukamoi rain = possible;` | 0.7.0 |
-| `formula` | a formula of logic, whose symbols have no values yet | `formula f = p \|\| !p;` | *Work in progress...* |
+| `formula` | a formula of logic, whose symbols have no values yet | `formula f = p \|\| !p;` | 0.8.0 |
 
 ### Mathematics and logic
 
