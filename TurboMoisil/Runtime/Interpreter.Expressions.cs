@@ -349,6 +349,13 @@ public sealed partial class Interpreter
                     foreach (var line in Operations.At(e, () => PropositionalLogic.Table(formulas, function == "lukamoiTable"))) Show(() => _print(line));
                     return null;
                 };
+            case "syntaxTree":
+                return frame =>
+                {
+                    var formula = (Proposition)values[0](frame)!;
+                    foreach (var line in Operations.At(e, () => FormulaStructure.Draw(formula))) Show(() => _print(line));
+                    return null;
+                };
             case "showFactors":
                 return frame =>
                 {

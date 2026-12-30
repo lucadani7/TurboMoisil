@@ -10,7 +10,7 @@ Each function has the first version where it is available. **Work in progress...
 - **Numbers**: [`div`](#div), [`percent`](#percent), [`intdiv`](#intdiv), [`mod`](#mod), [`abs`](#abs), [`floor`](#floor), [`ceil`](#ceil), [`round`](#round), [`decimals`](#decimals), [`min`](#min), [`max`](#max), [`sum`](#sum), [`product`](#product), [`int`](#int), [`rational`](#rational), [`double`](#double), [`complex`](#complex), [`expr`](#expr)
 - **Statistics**: [`mean`](#mean), [`weightedMean`](#weightedmean), [`geometricMean`](#geometricmean), [`harmonicMean`](#harmonicmean), [`median`](#median), [`quartiles`](#quartiles), [`quantile`](#quantile), [`modes`](#modes), [`frequencies`](#frequencies), [`variance`](#variance), [`standardDeviation`](#standarddeviation), [`sampleVariance`](#samplevariance), [`sampleStandardDeviation`](#samplestandarddeviation), [`covariance`](#covariance), [`correlation`](#correlation), [`linearRegression`](#linearregression)
 - **Probability**: [`bayes`](#bayes), [`distribution`](#distribution), [`uniformDistribution`](#uniformdistribution), [`binomialDistribution`](#binomialdistribution), [`geometricDistribution`](#geometricdistribution), [`hypergeometricDistribution`](#hypergeometricdistribution), [`poissonDistribution`](#poissondistribution), [`normalDistribution`](#normaldistribution), [`exponentialDistribution`](#exponentialdistribution), [`probability`](#probability), [`randomFrom`](#randomfrom)
-- **Logic**: [`implies`](#implies), [`iff`](#iff), [`truthTable`](#truthtable), [`isTautology`](#istautology), [`isSatisfiable`](#issatisfiable), [`isContradiction`](#iscontradiction), [`isContingent`](#iscontingent), [`areEquivalent`](#areequivalent), [`isConsequence`](#isconsequence), [`findModel`](#findmodel), [`toCnf`](#tocnf), [`toDnf`](#todnf), [`clauses`](#clauses), [`resolution`](#resolution), [`checkProof`](#checkproof), [`isPossible`](#ispossible), [`isCertain`](#iscertain), [`lukamoiTable`](#lukamoitable)
+- **Logic**: [`implies`](#implies), [`iff`](#iff), [`truthTable`](#truthtable), [`isTautology`](#istautology), [`isSatisfiable`](#issatisfiable), [`isContradiction`](#iscontradiction), [`isContingent`](#iscontingent), [`areEquivalent`](#areequivalent), [`isConsequence`](#isconsequence), [`findModel`](#findmodel), [`syntaxTree`](#syntaxtree), [`subformulas`](#subformulas), [`formulaHeight`](#formulaheight), [`formulaSize`](#formulasize), [`toCnf`](#tocnf), [`toDnf`](#todnf), [`clauses`](#clauses), [`complement`](#complement), [`resolution`](#resolution), [`checkProof`](#checkproof), [`isPossible`](#ispossible), [`isCertain`](#iscertain), [`lukamoiTable`](#lukamoitable)
 - **Exact functions**: [`sqrt`](#sqrt), [`exp`](#exp), [`ln`](#ln), [`log`](#log), [`sin`](#sin), [`cos`](#cos), [`tan`](#tan), [`arcsin`](#arcsin), [`arccos`](#arccos), [`arctan`](#arctan)
 - **Number theory**: [`gcd`](#gcd), [`lcm`](#lcm), [`extendedGcd`](#extendedgcd), [`isPrime`](#isprime), [`primes`](#primes), [`primesRange`](#primesrange), [`factorize`](#factorize), [`showFactors`](#showfactors), [`divisors`](#divisors), [`divisorCount`](#divisorcount), [`divisorSum`](#divisorsum), [`totient`](#totient), [`powMod`](#powmod), [`modInverse`](#modinverse), [`chineseRemainder`](#chineseremainder), [`fibonacci`](#fibonacci)
 - **Numeral systems**: [`toBase`](#tobase), [`fromBase`](#frombase), [`fractionFromBase`](#fractionfrombase), [`convertBase`](#convertbase)
@@ -1406,6 +1406,85 @@ print(findModel(p && !q), findModel(p && !p));
 {"p": true, "q": false} null
 ```
 
+### syntaxTree
+
+`syntaxTree(formula f): void`
+
+*Work in progress...*
+
+Draws a formula as a tree, with the root at the top, to see what was joined first.
+
+```moi
+symbol p;
+symbol q;
+symbol r;
+syntaxTree(p && !q && r);
+```
+
+```
+    _&&_
+   /    \
+  &&     r
+ /  \
+p    !
+     |
+     q
+```
+
+### subformulas
+
+`subformulas(formula f): formula[]`
+
+*Work in progress...*
+
+The formula itself and all the smaller formulas inside it, each only once.
+
+```moi
+symbol p;
+symbol q;
+print(subformulas(!(p && q)));
+```
+
+```
+[!(p && q), p && q, p, q]
+```
+
+### formulaHeight
+
+`formulaHeight(formula f): int`
+
+*Work in progress...*
+
+The number of levels of the syntax tree of a formula. For a symbol it is 1.
+
+```moi
+symbol p;
+symbol q;
+print(formulaHeight(!(p && q)));
+```
+
+```
+3
+```
+
+### formulaSize
+
+`formulaSize(formula f): int`
+
+*Work in progress...*
+
+The number of nodes of the syntax tree of a formula. The parentheses are not counted.
+
+```moi
+symbol p;
+symbol q;
+print(formulaSize(!(p && q)));
+```
+
+```
+4
+```
+
 ### toCnf
 
 `toCnf(formula f): formula`
@@ -1461,6 +1540,25 @@ print(clauses(implies(p, q) && r));
 
 ```
 [[!p, q], [r]]
+```
+
+### complement
+
+`complement(formula f): formula`
+
+*Work in progress...*
+
+Changes each symbol of a formula into its opposite, and exchanges "and" with "or". It is equivalent to the negation, and it changes a CNF into a DNF, and a DNF into a CNF.
+
+```moi
+symbol p;
+symbol q;
+symbol r;
+print(complement((p && q) && !r));
+```
+
+```
+!p || !q || r
 ```
 
 ### resolution

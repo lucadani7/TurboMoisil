@@ -194,6 +194,10 @@ public static class Builtins
                 return new List<object?>(NormalForms.Groups((Proposition)args[0]!, Connective.And, step)
                     .Select(object? (clause) => new List<object?>(clause.Select(literal => literal.ToProposition()))));
             case "resolution": return Resolution.Prove([.. List(args[0]).Select(premise => Proposition.From(premise!))], (Proposition)args[1]!, step);
+            case "subformulas": return new List<object?>(FormulaStructure.Subformulas((Proposition)args[0]!));
+            case "formulaHeight": return (BigInteger)FormulaStructure.Height((Proposition)args[0]!);
+            case "formulaSize": return (BigInteger)FormulaStructure.Size((Proposition)args[0]!);
+            case "complement": return FormulaStructure.Complement((Proposition)args[0]!);
             case "checkProof":
                 var task = args.Length == 1 ? null : new ProofReader.Task([.. List(args[1]).Select(premise => Proposition.From(premise!))], (Proposition)args[2]!);
                 return ProofReader.Check(List(args[0]).Select(line => Text(line)), task, step);

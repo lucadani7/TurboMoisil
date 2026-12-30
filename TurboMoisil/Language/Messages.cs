@@ -206,6 +206,7 @@ public static class Messages
     public const string PossibleInFormula = "A formula contains only symbols, true and false. To see what happens when a symbol is possible, use lukamoiTable";
     public static string NormalFormTooLong(int max) => $"This normal form has more than {max} parts. isSatisfiable and the other questions do not need it";
     public static string TooManyClauses(int max) => $"This proof needs more than {max} clauses. isConsequence can answer without a proof";
+    public const string NoComplement = "The complement is only for formulas with !, && and ||. toCnf and toDnf write a formula without implies and iff";
     public const string ExpressionTooDeep = "This expression has too many others inside it";
     public static string WrongProofLine(string found) => $"A line of a proof looks like [p, q] |- p && q by andI(1, 2), so {found} does not fit here";
     public const string EmptyProof = "A proof needs at least one line, like [p] |- p by premise";

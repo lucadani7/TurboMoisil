@@ -317,6 +317,15 @@ public static partial class FunctionHelp
             "Compares two lists like words in a dictionary. The result is negative, 0 or positive, for before, equal or after.",
             "print(compare([1, 2], [1, 3]), compare([2], [1, 9]), compare([1], [1]));",
             "-1 1 0"),
+        ["complement"] = new(
+            "Changes each symbol of a formula into its opposite, and exchanges \"and\" with \"or\". It is equivalent to the negation, and it changes a CNF into a DNF, and a DNF into a CNF.",
+            """
+            symbol p;
+            symbol q;
+            symbol r;
+            print(complement((p && q) && !r));
+            """,
+            "!p || !q || r"),
         ["complex"] = new(
             "Makes a complex number from its real and imaginary parts.",
             "print(complex(2, 3) * complex(0, 1));",
@@ -782,6 +791,22 @@ public static partial class FunctionHelp
             print(floydWarshall(g));
             """,
             "[[0, 1, 1], [1, 0, 1], [1, 1, 0]]"),
+        ["formulaHeight"] = new(
+            "The number of levels of the syntax tree of a formula. For a symbol it is 1.",
+            """
+            symbol p;
+            symbol q;
+            print(formulaHeight(!(p && q)));
+            """,
+            "3"),
+        ["formulaSize"] = new(
+            "The number of nodes of the syntax tree of a formula. The parentheses are not counted.",
+            """
+            symbol p;
+            symbol q;
+            print(formulaSize(!(p && q)));
+            """,
+            "4"),
         ["fourierCoefficients"] = new(
             "The coefficients a0, ak and bk of the Fourier series of a function.",
             """
@@ -2154,6 +2179,14 @@ public static partial class FunctionHelp
             print(strongComponents(g));
             """,
             "[[0, 1], [2]]"),
+        ["subformulas"] = new(
+            "The formula itself and all the smaller formulas inside it, each only once.",
+            """
+            symbol p;
+            symbol q;
+            print(subformulas(!(p && q)));
+            """,
+            "[!(p && q), p && q, p, q]"),
         ["subsetSum"] = new(
             "Chooses numbers from a list that have a given sum. The result has their positions, or is null if this is not possible.",
             "print(subsetSum([3, 34, 4, 12, 5, 2], 9));",
@@ -2185,6 +2218,23 @@ public static partial class FunctionHelp
             print(query(t, 0, 2));
             """,
             "12"),
+        ["syntaxTree"] = new(
+            "Draws a formula as a tree, with the root at the top, to see what was joined first.",
+            """
+            symbol p;
+            symbol q;
+            symbol r;
+            syntaxTree(p && !q && r);
+            """,
+            """
+                _&&_
+               /    \
+              &&     r
+             /  \
+            p    !
+                 |
+                 q
+            """),
         ["tan"] = new(
             "The tangent of an angle in radians. The result is exact when the angle is.",
             "print(tan(div(pi, 4)));",

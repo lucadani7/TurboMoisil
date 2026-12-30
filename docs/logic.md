@@ -5,6 +5,7 @@
 This page is for a course of propositional logic: formulas, truth tables, and what follows from what.
 
 - [Formulas](#formulas)
+- [How a formula is made](#how-a-formula-is-made)
 - [Truth tables](#truth-tables)
 - [Always, sometimes, never](#always-sometimes-never)
 - [Equivalent formulas](#equivalent-formulas)
@@ -45,6 +46,40 @@ implies(p && implies(p, p || !p), p || !p)
 - `!` binds the tightest, then `&&`, then `||`. When a formula is printed, it has parentheses only where they are needed.
 - `if (p && q)` is an error, because nobody knows yet if `p` and `q` are true. You can ask something about the formula, as below.
 - With `bool` values, `implies` and `iff` calculate a `bool`: `implies(x > 2, x > 1)` can be a condition.
+
+## How a formula is made
+
+`syntaxTree` draws a formula as a tree, so you see what was joined first. The parentheses are not in the tree, because its shape already tells the order:
+
+```moi
+function main(): void {
+    symbol p;
+    symbol q;
+    symbol r;
+    formula f = p && !q && r;
+    syntaxTree(f);
+    print(formulaHeight(f), formulaSize(f));
+    print(subformulas(f));
+}
+```
+
+```
+    _&&_
+   /    \
+  &&     r
+ /  \
+p    !
+     |
+     q
+4 6
+[p && !q && r, p && !q, p, !q, q, r]
+```
+
+| In a course | Here | What it is |
+|---|---|---|
+| h(φ) | `formulaHeight(f)` | the number of levels of the tree, 1 for a symbol |
+| size(φ) | `formulaSize(f)` | the number of nodes of the tree |
+| subf(φ) | `subformulas(f)` | the formula itself and all the smaller ones, each once |
 
 ## Truth tables
 
@@ -177,6 +212,26 @@ function main(): void {
 - If nothing is left, the formula was always `true` or always `false`, and this is the result.
 - `clauses(f)` gives the clauses as lists: for `(p || q) && !r` they are `[[p, q], [!r]]`.
 - A normal form can be much longer than the formula. The other questions do not need one, so they also work when it would be too long.
+
+The **complement** of a formula changes each symbol into its opposite, `&&` into `||`, and `||` into `&&`. It is equivalent to the negation, and it changes a CNF into a DNF, and a DNF into a CNF:
+
+```moi
+function main(): void {
+    symbol p;
+    symbol q;
+    symbol r;
+    formula f = (!p || q) && (p || !r);
+    print(complement(f));
+    print(areEquivalent(complement(f), !f));
+}
+```
+
+```
+p && !q || !p && r
+true
+```
+
+It is only for formulas with `!`, `&&` and `||`, so write the others first with `toCnf` or `toDnf`.
 
 ## Resolution
 
