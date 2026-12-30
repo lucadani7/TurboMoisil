@@ -525,7 +525,7 @@ public static partial class FunctionHelp
             "print(distinctPermutations([1, 1, 2]));",
             "[[1, 1, 2], [1, 2, 1], [2, 1, 1]]"),
         ["distribution"] = new(
-            "A random variable from its table: the possible values, and the probability of each. The probabilities add up to 1.",
+            "A random variable from its table: the possible values, and the probability of each. The probabilities add up to 1. For the usual kinds there is no need for a table: uniformDistribution, binomialDistribution, geometricDistribution, hypergeometricDistribution, poissonDistribution, normalDistribution and exponentialDistribution.",
             """
             distribution d = distribution([0, 10, 100], [percent(90), percent(9), percent(1)]);
             print(d);

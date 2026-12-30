@@ -98,9 +98,15 @@ function main(): void {
 | `bool` | `true` or `false` |
 | `lukamoi` | `true`, `false` or [`possible`](lukamoi.md) |
 | `string` | a text |
-| `point`, `graph`, `matrix`, `bitset`, `trie`, `date`, `distribution` | what their names say |
+| `point` | a point in the plane, like `point(3, 4)` |
+| `date` | a day, in any of [9 calendars](#dates) |
+| `matrix` | a matrix for [exact mathematics](#exact-mathematics), like `matrix([[1, 2], [3, 4]])` |
+| `graph` | a graph: `graph(5)` if the edges go both ways, and `digraph(5)` if they have a direction. The type is `graph` for both |
+| `bitset` | many values that are only 0 or 1 |
+| `trie` | words, found by how they start |
+| `distribution` | a [random variable](#probability): uniform, binomial, geometric, hypergeometric, Poisson, normal, exponential, or from your own table |
 | `int[]`, `string[][]` | a list, and a list of lists |
-| `stack<int>`, `queue<int>`, `priorityQueue<int>`, `set<int>`, `map<string, int>` | collections |
+| `stack<int>`, `queue<int>`, `priorityQueue<int>`, `set<int>`, `map<string, int>` | [collections](#collections) |
 | `segmentTree<int>`, `fenwickTree<int>` | trees over a list of numbers |
 | `int?` | an `int` or `null` |
 
@@ -1032,7 +1038,7 @@ The variance is the mean of the squares of the differences from the mean. For th
 
 *Since 0.7.0*
 
-A `distribution` is a random variable: something whose result is not known, like a die, but where each result has a known chance. You describe it once, and then ask what you want about it:
+A `distribution` is a random variable: something whose result is not known, like a die, but where each result has a known chance. You describe it once, and then ask what you want about it. There are [eight kinds](#the-kinds-of-distributions).
 
 ```moi
 function main(): void {
@@ -1054,6 +1060,8 @@ function main(): void {
 1/6
 ```
 
+### The kinds of distributions
+
 | Distribution | What it counts |
 |---|---|
 | `uniformDistribution(1, 6)` | integers that are equally likely, like for a die |
@@ -1064,6 +1072,8 @@ function main(): void {
 | `poissonDistribution(2)` | how many times something happens, at random moments, if the mean is 2 |
 | `normalDistribution(100, 15)` | the bell curve, with the mean 100 and the standard deviation 15 |
 | `exponentialDistribution(2)` | the time until something happens, if it happens 2 times in a unit of time |
+
+### Questions about a distribution
 
 - `probability(d, 3)` is the chance of one value, and `probability(d, 3, 5)` the chance of a value from 3 to 5, with both ends. They can also be `infinity` and `-infinity`.
 - `mean`, `variance` and `standardDeviation` are the same functions as for [lists](#statistics). For a die they give what they give for the list `[1, 2, 3, 4, 5, 6]`, because `variance` divides by `n`.

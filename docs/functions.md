@@ -1047,7 +1047,7 @@ print(bayes([percent(1), percent(99)], [percent(99), percent(5)]));
 
 *Since 0.7.0*
 
-A random variable from its table: the possible values, and the probability of each. The probabilities add up to 1.
+A random variable from its table: the possible values, and the probability of each. The probabilities add up to 1. For the usual kinds there is no need for a table: uniformDistribution, binomialDistribution, geometricDistribution, hypergeometricDistribution, poissonDistribution, normalDistribution and exponentialDistribution.
 
 ```moi
 distribution d = distribution([0, 10, 100], [percent(90), percent(9), percent(1)]);
