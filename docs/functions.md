@@ -6,6 +6,7 @@ Each function has the first version where it is available. **Work in progress...
 
 - **Printing, help and checks**: [`print`](#print), [`printTable`](#printtable), [`help`](#help), [`readDocs`](#readdocs), [`showSteps`](#showsteps), [`hideSteps`](#hidesteps), [`assert`](#assert), [`timeInSeconds`](#timeinseconds), [`clearScreen`](#clearscreen)
 - **Reading data**: [`readInt`](#readint), [`readInts`](#readints), [`readRational`](#readrational), [`readDouble`](#readdouble), [`readWord`](#readword), [`readLine`](#readline), [`readKey`](#readkey), [`hasInput`](#hasinput)
+- **Files**: [`readFrom`](#readfrom), [`readLines`](#readlines), [`fileExists`](#fileexists), [`printTo`](#printto)
 - **Numbers**: [`div`](#div), [`intdiv`](#intdiv), [`mod`](#mod), [`abs`](#abs), [`floor`](#floor), [`ceil`](#ceil), [`round`](#round), [`decimals`](#decimals), [`min`](#min), [`max`](#max), [`sum`](#sum), [`product`](#product), [`int`](#int), [`rational`](#rational), [`double`](#double), [`complex`](#complex), [`expr`](#expr)
 - **Exact functions**: [`sqrt`](#sqrt), [`exp`](#exp), [`ln`](#ln), [`log`](#log), [`sin`](#sin), [`cos`](#cos), [`tan`](#tan), [`arcsin`](#arcsin), [`arccos`](#arccos), [`arctan`](#arctan)
 - **Number theory**: [`gcd`](#gcd), [`lcm`](#lcm), [`extendedGcd`](#extendedgcd), [`isPrime`](#isprime), [`primes`](#primes), [`primesRange`](#primesrange), [`factorize`](#factorize), [`showFactors`](#showfactors), [`divisors`](#divisors), [`divisorCount`](#divisorcount), [`divisorSum`](#divisorsum), [`totient`](#totient), [`powMod`](#powmod), [`modInverse`](#modinverse), [`chineseRemainder`](#chineseremainder), [`fibonacci`](#fibonacci)
@@ -391,6 +392,83 @@ With the data:
 
 ```
 6
+```
+
+## Files
+
+### readFrom
+
+`readFrom(string name): void, or readFrom(): void`
+
+*Work in progress...*
+
+After it, readInt, readWord and all the others read from this file, which is in the folder of the program. Without a name, they read again from the keyboard. The file is closed by itself.
+
+```moi
+printTo("numbers.txt", 3);
+printTo("numbers.txt", 10, 20, 30);
+readFrom("numbers.txt");
+int n = readInt();
+print(readInts(n));
+```
+
+```
+[10, 20, 30]
+```
+
+### readLines
+
+`readLines(string name): string[]`
+
+*Work in progress...*
+
+All the lines of a file from the folder of the program.
+
+```moi
+printTo("names.txt", "Ana");
+printTo("names.txt", "Dan");
+print(readLines("names.txt"));
+```
+
+```
+["Ana", "Dan"]
+```
+
+### fileExists
+
+`fileExists(string name): bool`
+
+*Work in progress...*
+
+Tells if a file is in the folder of the program.
+
+```moi
+print(fileExists("missing.txt"));
+printTo("score.txt", 100);
+print(fileExists("score.txt"));
+```
+
+```
+false
+true
+```
+
+### printTo
+
+`printTo(string name, values...): void`
+
+*Work in progress...*
+
+Like print, but in a file from the folder of the program. The file is created if it does not exist. Each time the program runs, the first printTo starts the file again, and the next ones add lines to it.
+
+```moi
+printTo("result.txt", "The sum is", 2 + 3);
+printTo("result.txt", "The end");
+print(readLines("result.txt"));
+```
+
+```
+["The sum is 5", "The end"]
 ```
 
 ## Numbers

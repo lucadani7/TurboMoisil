@@ -189,14 +189,6 @@ public static partial class FunctionHelp
             "Rounds a number up to an integer.",
             "print(ceil(2.1), ceil(-2.9));",
             "3 -2"),
-        ["clear"] = new(
-            "Takes everything out of a list or another collection. Other names of the same collection see it empty too.",
-            """
-            int[] v = [1, 2, 3];
-            clear(v);
-            print(v, isEmpty(v));
-            """,
-            "[] true"),
         ["char"] = new(
             "The character with a given Unicode code.",
             "print(char(65));",
@@ -224,6 +216,14 @@ public static partial class FunctionHelp
             }
             """,
             "7"),
+        ["clear"] = new(
+            "Takes everything out of a list or another collection. Other names of the same collection see it empty too.",
+            """
+            int[] v = [1, 2, 3];
+            clear(v);
+            print(v, isEmpty(v));
+            """,
+            "[] true"),
         ["clearScreen"] = new(
             "Clears the terminal. It does nothing when the output goes to a file.",
             """
@@ -656,6 +656,17 @@ public static partial class FunctionHelp
             "The Fibonacci number at a position, where the first two are 0 and 1.",
             "print(fibonacci(10));",
             "55"),
+        ["fileExists"] = new(
+            "Tells if a file is in the folder of the program.",
+            """
+            print(fileExists("missing.txt"));
+            printTo("score.txt", 100);
+            print(fileExists("score.txt"));
+            """,
+            """
+            false
+            true
+            """),
         ["fill"] = new(
             "Changes all the elements of a list to one value.",
             """
@@ -1417,6 +1428,14 @@ public static partial class FunctionHelp
               1 | 20
             300 |  4
             """),
+        ["printTo"] = new(
+            "Like print, but in a file from the folder of the program. The file is created if it does not exist. Each time the program runs, the first printTo starts the file again, and the next ones add lines to it.",
+            """
+            printTo("result.txt", "The sum is", 2 + 3);
+            printTo("result.txt", "The end");
+            print(readLines("result.txt"));
+            """,
+            "[\"The sum is 5\", \"The end\"]"),
         ["priorityQueue"] = new(
             "Creates a queue from which the smallest element always comes out first.",
             """
@@ -1518,6 +1537,16 @@ public static partial class FunctionHelp
             """,
             "5.0",
             "2.5"),
+        ["readFrom"] = new(
+            "After it, readInt, readWord and all the others read from this file, which is in the folder of the program. Without a name, they read again from the keyboard. The file is closed by itself.",
+            """
+            printTo("numbers.txt", 3);
+            printTo("numbers.txt", 10, 20, 30);
+            readFrom("numbers.txt");
+            int n = readInt();
+            print(readInts(n));
+            """,
+            "[10, 20, 30]"),
         ["readInt"] = new(
             "Reads an integer from the data. The question is optional, and is shown only at the keyboard.",
             """
@@ -1550,6 +1579,14 @@ public static partial class FunctionHelp
             """,
             "Grigore Moisil",
             "Grigore Moisil"),
+        ["readLines"] = new(
+            "All the lines of a file from the folder of the program.",
+            """
+            printTo("names.txt", "Ana");
+            printTo("names.txt", "Dan");
+            print(readLines("names.txt"));
+            """,
+            "[\"Ana\", \"Dan\"]"),
         ["readRational"] = new(
             "Reads an exact number from the data, written like 1/3 or like 0.25.",
             """
@@ -1882,10 +1919,6 @@ public static partial class FunctionHelp
             print(taylor(exp(x), x, 0, 3));
             """,
             "x ** 3 / 6 + x ** 2 / 2 + x + 1"),
-        ["toBase"] = new(
-            "Writes a number in another base. The digits that repeat forever are between parentheses.",
-            "print(toBase(2026, 16), toBase(0.1, 2));",
-            "7EA 0.0(0011)"),
         ["timeInSeconds"] = new(
             "The same as System.currentTimeMillis() in Java, but the result is directly in seconds. To measure how long something takes, read it before and after, and subtract.",
             """
@@ -1896,6 +1929,10 @@ public static partial class FunctionHelp
             print(time < 5);
             """,
             "true"),
+        ["toBase"] = new(
+            "Writes a number in another base. The digits that repeat forever are between parentheses.",
+            "print(toBase(2026, 16), toBase(0.1, 2));",
+            "7EA 0.0(0011)"),
         ["today"] = new(
             "The date on the clock of the computer.",
             """

@@ -10,8 +10,9 @@ namespace TurboMoisil.Runtime;
 /// </summary>
 /// <param name="reader">Where the data comes from.</param>
 /// <param name="readKey">Waits for a key and returns its name, or null when the data comes from a file.</param>
+/// <param name="source">How the messages call the place where the data comes from: the name of a file, for example.</param>
 /// <param name="ask">Shows a question to somebody at the keyboard, or null when the data comes from a file.</param>
-public sealed partial class InputReader(TextReader reader, Action<string>? ask = null, Func<string>? readKey = null)
+public sealed partial class InputReader(TextReader reader, Action<string>? ask = null, Func<string>? readKey = null, string source = "The data")
 {
     // Lines seen by HasInput, but not used yet
     private readonly Queue<string> _next = new();
@@ -149,7 +150,7 @@ public sealed partial class InputReader(TextReader reader, Action<string>? ask =
     private void NextLine(string expected)
     {
         _line = _next.TryDequeue(out var line) ? line : reader.ReadLine();
-        if (_line is null) throw new RuntimeException(Messages.EndOfInput(expected));
+        if (_line is null) throw new RuntimeException(Messages.EndOfInput(source, expected));
         _position = 0;
         _lineNumber++;
     }
@@ -163,7 +164,7 @@ public sealed partial class InputReader(TextReader reader, Action<string>? ask =
     }
 
     private string Unexpected(string expected, string word) =>
-        Messages.UnexpectedInput(_lineNumber, _position - word.Length + 1, expected, word);
+        Messages.UnexpectedInput(source, _lineNumber, _position - word.Length + 1, expected, word);
 
     private RuntimeException NotNumber(string word)
     {

@@ -78,6 +78,10 @@ public static class OtherNames
         ("random", "rand mt_rand randint randrange"),
         ("randomSeed", "seed srand"),
         ("printTable", "table console_table disp"),
+        ("readFrom", "fopen open ifstream freopen"),
+        ("readLines", "readAllLines readlines file file_get_contents readFile"),
+        ("printTo", "fprintf fwrite file_put_contents writeFile writeAllText ofstream"),
+        ("fileExists", "file_exists isfile exists"),
         ("timeInSeconds", "currentTimeMillis nanoTime clock time microtime hrtime perf_counter tic toc"),
         ("binomial", "nCr comb nchoosek"),
 

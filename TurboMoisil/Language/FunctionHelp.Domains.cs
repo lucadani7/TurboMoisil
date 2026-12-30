@@ -13,6 +13,10 @@ public static partial class FunctionHelp
         [
             "readInt", "readInts", "readRational", "readDouble", "readWord", "readLine", "readKey", "hasInput"
         ]),
+        ("Files",
+        [
+            "readFrom", "readLines", "fileExists", "printTo"
+        ]),
         ("Numbers",
         [
             "div", "intdiv", "mod", "abs", "floor", "ceil", "round", "decimals", "min", "max", "sum", "product", "int", "rational", "double",

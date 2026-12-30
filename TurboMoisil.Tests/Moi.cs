@@ -16,7 +16,8 @@ internal static class Moi
     {
         var output = new List<string>();
         var program = TypeChecker.Check(Parser.Parse(source));
-        Interpreter.Run(program, output.Add, (_, _) => { }, new InputReader(new StringReader(data)));
+        using var folder = new TemporaryFolder();
+        Interpreter.Run(program, output.Add, (_, _) => { }, new InputReader(new StringReader(data)), files: folder.Files);
         return string.Join("\n", output);
     }
 

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using TurboMoisil.Algorithms;
@@ -34,7 +35,9 @@ public sealed partial class Interpreter
     private readonly Dictionary<string, Dictionary<string, PreparedFunction>> _classFunctions; // for the name of each class
     private readonly Action<string> _print;
     private readonly Action<string, string> _onStep;
-    private readonly InputReader _input;
+    private readonly InputReader _firstInput; // the keyboard, or the file from the command
+    private readonly ProgramFiles _files;
+    private InputReader _input;
     private readonly Func<string> _openDocumentation;
     private readonly Action _clearScreen;
     private readonly Dictionary<string, object?> _constants = []; // those outside functions
@@ -47,7 +50,7 @@ public sealed partial class Interpreter
     private Dictionary<string, int> _places = [];
     private string _prepared = ""; // the name of that function
 
-    private Interpreter(CheckedProgram program, Action<string> print, Action<string, string> onStep, InputReader input, Func<string> openDocumentation, Action clearScreen)
+    private Interpreter(CheckedProgram program, Action<string> print, Action<string, string> onStep, InputReader input, Func<string> openDocumentation, Action clearScreen, ProgramFiles files)
     {
         _program = program;
         _functions = program.Program.Functions.ToDictionary(function => function.Name, function => new PreparedFunction(function));
@@ -57,8 +60,9 @@ public sealed partial class Interpreter
             type => type.Functions.ToDictionary(function => function.Name, function => new PreparedFunction(function)));
         _print = print;
         _onStep = onStep;
-        _input = input;
-        _input.OnlyNumbers = !program.ReadsTexts;
+        _firstInput = input;
+        _files = files;
+        ReadFrom(input);
         _openDocumentation = openDocumentation;
         _clearScreen = clearScreen;
     }
@@ -70,9 +74,9 @@ public sealed partial class Interpreter
     /// </summary>
     public static void Run(
         CheckedProgram program, Action<string> print, Action<string, string> onStep,
-        InputReader? input = null, Func<string>? openDocumentation = null, Action? clearScreen = null)
+        InputReader? input = null, Func<string>? openDocumentation = null, Action? clearScreen = null, ProgramFiles? files = null)
     {
-        var interpreter = new Interpreter(program, print, onStep, input ?? InputReader.Empty, openDocumentation ?? Documentation.Open, clearScreen ?? (() => { }));
+        var interpreter = new Interpreter(program, print, onStep, input ?? InputReader.Empty, openDocumentation ?? Documentation.Open, clearScreen ?? (() => { }), files ?? ProgramFiles.None);
         interpreter.CreateConstants();
         var main = interpreter._functions["main"];
         interpreter.Prepare(main);
@@ -192,6 +196,19 @@ public sealed partial class Interpreter
         var today = Date.Today();
         var start = arguments is [BigInteger year, BigInteger month] ? new Date(year, month, 1) : today;
         new MonthCalendar(today, _input, _print, _clearScreen).Open(start);
+    }
+
+    [MemberNotNull(nameof(_input))]
+    private void ReadFrom(InputReader input)
+    {
+        _input = input;
+        _input.OnlyNumbers = !_program.ReadsTexts;
+    }
+
+    private void ReadFromFile(string? name)
+    {
+        if (_search is not null) throw new RuntimeException(Messages.NoReadingInSearch);
+        ReadFrom(name is null ? _firstInput : _files.Open(name));
     }
 
     private object? Read(string function, object?[] arguments)

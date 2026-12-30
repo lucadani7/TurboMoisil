@@ -990,9 +990,50 @@ function main(): void {
 
 For `2 ** 64 + 1`, it prints `18446744073709551617 = 274177 * 67280421310721`. `evaluate` can also give a fraction, and `int` cuts its decimals.
 
-There are also `readRational`, `readDouble`, `readWord` and `readLine`, and `hasInput()` tells if anything is left. A program cannot open files by itself: only you choose the file, in the command.
+There are also `readRational`, `readDouble`, `readWord` and `readLine`, and `hasInput()` tells if anything is left.
 
 For interactive programs, `readKey()` waits for a key without Enter, and `clearScreen()` clears the terminal. [calendar.moi](../TurboMoisil/Examples/calendar.moi) shows how to make a calendar with them.
+
+### Files
+
+***Work in progress...***
+
+A program can also open files by itself. Here `bac.txt` has a number `n`, and then `n` integers:
+
+```moi
+function main(): void {
+    readFrom("bac.txt");
+    int n = readInt();
+    int[] v = readInts(n);
+    printTo("bac.out", "The sum is", sum(v));
+}
+```
+
+| Function | What it does | In Java |
+|---|---|---|
+| `readFrom("bac.txt");` | from here on, `readInt`, `readWord`, `hasInput` and the others read from this file | `new Scanner(new File("bac.txt"))` |
+| `readFrom();` | they read from the keyboard again | `new Scanner(System.in)` |
+| `readLines("poem.txt")` | gives all the lines, as a `string[]` | `Files.readAllLines(...)` |
+| `printTo("bac.out", a, b);` | like `print(a, b);`, but in this file | `PrintWriter.println(...)` |
+| `fileExists("score.txt")` | tells if there is such a file | `Files.exists(...)` |
+
+- **Nothing has to be closed.** Files are closed when the program ends, also after an error. In Java, this needs `AutoCloseable` and a `try` with parentheses.
+- **`printTo` creates the file** if it does not exist. Each time the program runs, the first `printTo` starts the file again, and the next ones add lines. So when the input changes, run the program again, and the output is the right one for it.
+- **Only in the folder of the program**, or in folders inside it, like `"data/bac.txt"`. This way, a program from somebody else cannot look at your documents, or change them.
+- `printTo` writes only data: the name ends in `.txt`, `.out`, `.in`, `.ok`, `.dat`, `.csv`, `.tsv`, `.log` or `.md`. It cannot write over a program.
+- A mistake stops the program and tells what is wrong: `There is no file bac.txt in the folder ... Did you mean bac.txt.txt?` There is no `try` and `catch`. When it is normal that a file is missing, ask first:
+
+```moi
+function main(): void {
+    int best = 0;
+    if (fileExists("score.txt")) {
+        readFrom("score.txt");
+        best = readInt();
+        readFrom();
+    }
+    print("The best score is", best);
+}
+```
 
 ## Help and errors
 

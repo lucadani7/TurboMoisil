@@ -18,8 +18,9 @@ public class HelpTests
         var entry = FunctionHelp.BuiltIn[name];
         var source = entry.Example.Contains("function main") ? entry.Example : Moi.InMain($"\n{entry.Example}\n");
         var output = new List<string>();
+        using var folder = new TemporaryFolder();
         Runtime.Interpreter.Run(TypeChecker.Check(Parser.Parse(source)), output.Add,
-            (algorithm, step) => output.Add($"  {algorithm}: {step}"), new Runtime.InputReader(new StringReader(entry.Data ?? "")));
+            (algorithm, step) => output.Add($"  {algorithm}: {step}"), new Runtime.InputReader(new StringReader(entry.Data ?? "")), files: folder.Files);
         Assert.Equal(entry.Result.ReplaceLineEndings("\n"), string.Join("\n", output));
         Assert.Contains($"{name}(", entry.Example);
     }

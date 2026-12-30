@@ -22,6 +22,8 @@ public sealed partial class TypeChecker
             new("geneticSearch(expr f, symbol[] unknowns, int from, int to): int[], the integers found that make f small",
                 [MoiType.Expr, new ArrayType(MoiType.Symbol), MoiType.Int, MoiType.Int], IntList),
         ["randomSeed"] = new("randomSeed(int seed): void, so that the same random numbers come each time", [MoiType.Int], MoiType.Void),
+        ["fileExists"] = new("fileExists(string name): bool", [MoiType.String], MoiType.Bool),
+        ["readLines"] = new("readLines(string name): string[]", [MoiType.String], new ArrayType(MoiType.String)),
         ["hasInput"] = new("hasInput(): bool, true if there is anything left to read", [], MoiType.Bool),
         ["readKey"] = new("readKey(): string, without waiting for Enter", [], MoiType.String),
         ["clearScreen"] = new("clearScreen(): void", [], MoiType.Void),
@@ -267,6 +269,8 @@ public sealed partial class TypeChecker
         ["help"] = ("help(function): void, with the name of a function, without quotes", 1, 1),
         ["readDocs"] = ("readDocs(): void", 0, int.MaxValue),
         ["print"] = ("print(values...): void", 0, int.MaxValue),
+        ["readFrom"] = ("readFrom(string name): void, or readFrom(): void", 0, 1),
+        ["printTo"] = ("printTo(string name, values...): void", 1, int.MaxValue),
         ["printTable"] = ("printTable(string[] titles, T[][] rows): void, or printTable(T[][] rows): void", 1, 2),
         ["concat"] = ("concat(values...): string", 0, int.MaxValue),
         ["date"] = ("date(int year, int month, int day, string calendar): date, where the calendar is optional", 3, 4),
@@ -458,6 +462,15 @@ public sealed partial class TypeChecker
 
             case "print":
                 foreach (var argument in args) CheckValue(argument);
+                return MoiType.Void;
+
+            case "readFrom":
+                if (args.Count == 1) Expect(args[0], MoiType.String);
+                return MoiType.Void;
+
+            case "printTo":
+                Expect(args[0], MoiType.String);
+                foreach (var argument in args.Skip(1)) CheckValue(argument);
                 return MoiType.Void;
 
             case "printTable":

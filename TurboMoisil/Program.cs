@@ -71,7 +71,7 @@ class Program
         return commit.Length < commitLetters ? "(built from the source code)" : $"(built from the source code, commit {commit[..commitLetters]})";
     }
 
-    // The program cannot choose files by itself: only the user gives one, in the command
+    // The program can read other files later, but only from its own folder
     private static TextReader OpenData(string? path)
     {
         const int bufferSize = 1 << 16;
@@ -100,7 +100,8 @@ class Program
             using var reader = OpenData(data);
             var isKeyboard = data is null && !Console.IsInputRedirected;
             var input = isKeyboard ? new InputReader(reader, Console.Write, Keyboard.ReadKey) : new InputReader(reader);
-            Interpreter.Run(program, Console.WriteLine, ShowStep, input, clearScreen: Keyboard.ClearScreen);
+            using var files = new ProgramFiles(Path.GetDirectoryName(Path.GetFullPath(path)));
+            Interpreter.Run(program, Console.WriteLine, ShowStep, input, clearScreen: Keyboard.ClearScreen, files: files);
             return 0;
         }
         catch (LanguageException error)

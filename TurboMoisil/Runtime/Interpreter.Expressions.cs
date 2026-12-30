@@ -319,6 +319,40 @@ public sealed partial class Interpreter
                     Show(_clearScreen);
                     return null;
                 };
+            case "readFrom":
+                return frame =>
+                {
+                    var name = values.Length == 0 ? null : (string)values[0](frame)!;
+                    return Operations.At<object?>(e, () =>
+                    {
+                        ReadFromFile(name);
+                        return null;
+                    });
+                };
+            case "readLines":
+                return frame =>
+                {
+                    var name = (string)values[0](frame)!;
+                    return Operations.At(e, () => _files.ReadLines(name));
+                };
+            case "fileExists":
+                return frame =>
+                {
+                    var name = (string)values[0](frame)!;
+                    return Operations.At(e, () => Operations.Box(_files.Exists(name)));
+                };
+            case "printTo":
+                return frame =>
+                {
+                    var arguments = Evaluate(values, frame);
+                    var line = string.Join(" ", arguments.Skip(1).Select(Values.Format));
+                    Show(() => Operations.At<object?>(e, () =>
+                    {
+                        _files.Write((string)arguments[0]!, line);
+                        return null;
+                    }));
+                    return null;
+                };
             case "hasInput":
                 return _ => Operations.Box(_input.HasInput());
             case "readInt" or "readRational" or "readDouble" or "readWord" or "readLine" or "readInts" or "readKey":

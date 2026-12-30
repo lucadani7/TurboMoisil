@@ -412,14 +412,27 @@ public static class Messages
     public static string TriangleRow(int row, int count) => $"Row {row} of the triangle must have {row + 1} numbers, not {count}";
     public const string DialNegativeCost = "Dial needs costs that are not negative: use bellmanFord";
     public static string DialLargeCost(int max) => $"Dial needs costs of at most {max}: use dijkstra";
-    public static string EndOfInput(string expected) => $"The data ended, but the program needs {expected}";
-    public static string UnexpectedInput(int line, int column, string expected, string found) =>
-        $"The data has \"{Shorten(found)}\" at line {line}, column {column}, but the program needs {expected}";
+    public static string EndOfInput(string source, string expected) => $"{source} ended, but the program needs {expected}";
+    public static string UnexpectedInput(string source, int line, int column, string expected, string found) =>
+        $"{source} has \"{Shorten(found)}\" at line {line}, column {column}, but the program needs {expected}";
     public static string CalculationInInput(string number, string rest) =>
         $"Only a number can be read here, but after {Shorten(number)} there is \"{Shorten(rest)}\". To type a calculation, read it as a text: evaluate(readLine())";
     public static string FractionWithSpaces(string fraction) => $"Write the fraction without spaces: {Shorten(fraction)}";
     public const string TableNeedsRows = "A table needs a list of rows, where each row is a list: [[1, 2], [3, 4]]";
     public static string TableRow(int row, int count, int expected) => $"Row {row} of the table has length {count}, but it needs {expected}";
+    public const string NoProgramFolder = "This program was not started from a file, so it has no folder with files";
+    public const string EmptyFileName = "The name of the file is empty";
+    public static string NoFile(string name, string folder, IReadOnlyList<string> similar) =>
+        $"There is no file {name} in the folder {folder}{(similar.Count == 0 ? "" : $". Did you mean {string.Join(" or ", similar)}?")}";
+    public static string IsFolder(string name) => $"{name} is a folder, not a file";
+    public static string OutsideFolder(string name) => $"A program can use only files from its own folder, and {name} is not there. Write only the name, like bac.txt";
+    public static string HiddenFile(string name) => $"{name} is hidden, because it starts with a point, and a program cannot use such files";
+    public static string InvalidFileName(string name) => $"{name} cannot be the name of a file";
+    public static string NotTextFile(string name) => $"{name} is not a text file in UTF-8, so it cannot be read. If it is a text, save it again as UTF-8";
+    public static string FileTooLarge(string name) => $"{name} is too large";
+    public static string CannotRead(string name) => $"The system does not allow reading {name}. Maybe another program uses it";
+    public static string CannotWrite(string name) => $"The system does not allow writing in {name}. Maybe another program uses it, or the disk is full";
+    public static string NotWritable(string name, IEnumerable<string> endings) => $"printTo writes only data, and not {name}. The name must end in one of {string.Join(" ", endings)}";
     public const string DecimalPoint = ". Decimals are written with a point, like 2.5";
     private static string Shorten(string text) => text.Length <= 30 ? text : text[..30] + "...";
     public const string EmptyPattern = "The pattern cannot be empty";
