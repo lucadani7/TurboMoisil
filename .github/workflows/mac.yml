@@ -19,12 +19,23 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Install from the release
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           cat get.sh | sh
-          "$HOME/.local/bin/moisil" --version
+          latest=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)
+          installed=$("$HOME/.local/bin/moisil" --version)
+          echo "$installed, and the latest release is $latest"
+          test "$installed" = "Turbo Moisil ${latest#v}"
           for example in texts graphs equations constants; do
             "$HOME/.local/bin/moisil" "TurboMoisil/Examples/$example.moi"
           done
+      - name: Read and write files
+        run: |
+          mkdir files
+          printf '%s\n' 'function main(): void {' '    printTo("in.txt", 20, 22);' '    readFrom("in.txt");' \
+            '    printTo("results/sum.out", readInt() + readInt());' '    print(readLines("results/sum.out"));' '}' > files/files.moi
+          test "$("$HOME/.local/bin/moisil" files/files.moi)" = '["42"]'
       - name: Uninstall
         run: |
           cat uninstall.sh | sh

@@ -39,12 +39,15 @@ public static partial class FunctionHelp
             """),
         ("0.5.0", """
             clear makeList mod
+            """),
+        ("0.6.0", """
+            fileExists primesRange printTable printTo readFrom readLines showFactors timeInSeconds
             """));
 
-    // Functions that a release has, but which work differently in the source code
-    private static readonly Dictionary<string, (string Released, string New)> Changes = new()
+    // Functions that changed after their first version. A change that no release has yet ends with InProgress.
+    private static readonly Dictionary<string, string> Changes = new()
     {
-        ["factorize"] = ("with a list, like [2, 2, 3] for 12", "The map")
+        ["factorize"] = "Until 0.5.1, it gave a list, like [2, 2, 3] for 12"
     };
 
     /// <summary>All the functions named here, for the tests.</summary>
@@ -53,7 +56,7 @@ public static partial class FunctionHelp
     private static string VersionOf(string name)
     {
         if (!FirstVersions.TryGetValue(name, out var version)) return InProgress;
-        return Changes.TryGetValue(name, out var change) ? $"Since {version}, {change.Released}. {change.New}: {InProgress}" : $"Since {version}";
+        return Changes.TryGetValue(name, out var change) ? $"Since {version}. {change}" : $"Since {version}";
     }
 
     private static Dictionary<string, string> Collect(params (string Version, string Functions)[] rows) =>

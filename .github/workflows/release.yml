@@ -117,6 +117,16 @@ jobs:
           for example in texts graphs equations constants; do
             "release/$NAME" "TurboMoisil/Examples/$example.moi"
           done
+      # Each system has its own rules for the names of the files
+      - name: Read and write files
+        run: |
+          mkdir files
+          printf '%s\n' 'function main(): void {' '    printTo("in.txt", 20, 22);' '    readFrom("in.txt");' \
+            '    printTo("results/sum.out", readInt() + readInt());' '    printTo("results/sum.out", "ș");' \
+            '    print(readLines("results/sum.out"), fileExists("missing.txt"));' '}' > files/files.moi
+          test "$("release/$NAME" files/files.moi | tr -d '\r')" = '["42", "ș"] false'
+          printf 'function main(): void { readFrom("../LICENSE"); }' > files/outside.moi
+          if "release/$NAME" files/outside.moi; then echo "A program could leave its folder"; exit 1; fi
 
   extension:
     needs: test

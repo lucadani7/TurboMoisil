@@ -53,7 +53,7 @@ sum: 5 [1, 2]
 
 `printTable(string[] titles, T[][] rows): void, or printTable(T[][] rows): void`
 
-*Work in progress...*
+*Since 0.6.0*
 
 Prints rows as a table, with lines between the columns. Each column is as wide as it needs. Numbers are aligned to the right, with zeros added so that all those in a column have as many decimals. The titles of the columns can be missing.
 
@@ -172,7 +172,7 @@ fine
 
 `timeInSeconds(): rational`
 
-*Work in progress...*
+*Since 0.6.0*
 
 The same as System.currentTimeMillis() in Java, but the result is directly in seconds. To measure how long something takes, read it before and after, and subtract.
 
@@ -400,7 +400,7 @@ With the data:
 
 `readFrom(string name): void, or readFrom(): void`
 
-*Work in progress...*
+*Since 0.6.0*
 
 After it, readInt, readWord and all the others read from this file, which is in the folder of the program. Without a name, they read again from the keyboard. The file is closed by itself.
 
@@ -420,7 +420,7 @@ print(readInts(n));
 
 `readLines(string name): string[]`
 
-*Work in progress...*
+*Since 0.6.0*
 
 All the lines of a file from the folder of the program.
 
@@ -438,7 +438,7 @@ print(readLines("names.txt"));
 
 `fileExists(string name): bool`
 
-*Work in progress...*
+*Since 0.6.0*
 
 Tells if a file is in the folder of the program.
 
@@ -457,7 +457,7 @@ true
 
 `printTo(string name, values...): void`
 
-*Work in progress...*
+*Since 0.6.0*
 
 Like print, but in a file from the folder of the program. The file is created if it does not exist. Each time the program runs, the first printTo starts the file again, and the next ones add lines to it.
 
@@ -994,7 +994,7 @@ print(primes(20));
 
 `primesRange(int from, int to): int[]`
 
-*Work in progress...*
+*Since 0.6.0*
 
 All the prime numbers between two numbers, including both. If the first number is larger, they are in descending order. The numbers can be large, as long as they are not too far from each other.
 
@@ -1014,7 +1014,7 @@ print(primesRange(1000000000, 1000000100));
 
 `factorize(int n): map<int, int>`
 
-*Since 0.1.0, with a list, like [2, 2, 3] for 12. The map: Work in progress...*
+*Since 0.1.0. Until 0.5.1, it gave a list, like [2, 2, 3] for 12*
 
 The prime factors of n, each with its exponent. To see them written as on paper, use showFactors.
 
@@ -1037,7 +1037,7 @@ print(divisors, divisorCount(360));
 
 `showFactors(int n): void`
 
-*Work in progress...*
+*Since 0.6.0*
 
 Prints n as a product of prime numbers, as on paper, or tells that it is prime. For computing with the factors, use factorize.
 

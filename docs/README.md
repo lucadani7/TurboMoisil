@@ -979,7 +979,7 @@ function main(): void {
 
 `moisil program.moi` reads from the keyboard, and `moisil program.moi data.in` from a file. A question is shown only at the keyboard. Wrong data stops the program, with the line and the column where it is. A number is never guessed.
 
-***Work in progress...*** Only numbers are read, not calculations. If you write `7 * 3` when the program needs an integer, it stops with an error, because reading only the `7` would be a guess (the released versions do read only the `7`). To type calculations, read the line as a text and use `evaluate`:
+Only numbers are read, not calculations. If you write `7 * 3` when the program needs an integer, it stops with an error, because reading only the `7` would be a guess (until 0.5.1, only the `7` was read). To type calculations, read the line as a text and use `evaluate`:
 
 ```moi
 function main(): void {
@@ -996,7 +996,7 @@ For interactive programs, `readKey()` waits for a key without Enter, and `clearS
 
 ### Files
 
-***Work in progress...***
+*Since 0.6.0*
 
 A program can also open files by itself. Here `bac.txt` has a number `n`, and then `n` integers:
 
@@ -1108,7 +1108,7 @@ function main(): void {
 
 ### How long does it take?
 
-***Work in progress...***
+*Since 0.6.0*
 
 `timeInSeconds()` does exactly what `System.currentTimeMillis()` does in Java, but the result is directly in seconds. Read it before and after, and subtract:
 
