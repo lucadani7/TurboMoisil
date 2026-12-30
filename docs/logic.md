@@ -2,7 +2,7 @@
 
 ***Work in progress...***
 
-This page is for a course of propositional logic: formulas, truth tables, and proofs. It follows the lecture notes from the [bibliography](#bibliography), but it does not replace them.
+This page is for a course of propositional logic: formulas, truth tables, and proofs. It follows the lecture notes from the [references](#references), but it does not replace them.
 
 - [Formulas](#formulas)
 - [How a formula is made](#how-a-formula-is-made)
@@ -14,7 +14,7 @@ This page is for a course of propositional logic: formulas, truth tables, and pr
 - [Resolution](#resolution)
 - [Natural deduction](#natural-deduction): [writing a proof](#writing-a-proof), and [checking the proofs of others](#checking-the-proofs-of-others)
 - [With a third value](#with-a-third-value)
-- [Bibliography](#bibliography)
+- [References](#references)
 
 ## Formulas
 
@@ -408,7 +408,7 @@ true     | true     | true          | true
 
 The other questions on this page are about the usual logic, with two values.
 
-## Bibliography
+## References
 
 Andrei Arusoaie, Ștefan Ciobâcă and Rodica Condurache, lecture notes for the course [Logic for Computer Science](https://logicincs.github.io/) (*Logică pentru informatică*), 2026-2027, Faculty of Computer Science, Alexandru Ioan Cuza University of Iași: [in Romanian](https://logicincs.github.io/note_curs_lp.pdf), [in English](https://logicincs.github.io/notes_pl.pdf).
 
