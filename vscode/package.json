@@ -15,6 +15,7 @@
   "engines": { "vscode": "^1.90.0" },
   "categories": ["Programming Languages", "Snippets"],
   "main": "./extension.js",
+  "files": ["LICENSE", "README.md", "extension.js", "source.js", "language-configuration.json", "icon.png", "snippets", "syntaxes"],
   "capabilities": {
     "untrustedWorkspaces": { "supported": true },
     "virtualWorkspaces": false

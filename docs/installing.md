@@ -1,6 +1,6 @@
 # Installing Turbo Moisil
 
-The [main page](../README.md#installing) has the short way: one line in a terminal. This page tells what that line does, how to undo it, and how to install without it.
+The [main page](../README.md#installing) has the short way: one line in a terminal. It also tells how to [update](../README.md#updating) and how to [uninstall](../README.md#uninstalling). This page tells what that line does, and how to install without it.
 
 ## What the installer does
 
@@ -21,22 +21,6 @@ Turbo Moisil is not signed: a signature that Windows and macOS trust is made wit
 - **An antivirus, or the rules of a school or a company:** ask the person who takes care of the computer to allow `moisil`.
 
 We do not recommend turning off a protection only for Turbo Moisil. Please open an [issue](https://github.com/lucadani7/TurboMoisil/issues) instead: if this happens to many people, a signature becomes more important.
-
-## Uninstalling
-
-**Windows,** in PowerShell:
-
-```
-irm https://raw.githubusercontent.com/lucadani7/TurboMoisil/main/uninstall.ps1 | iex
-```
-
-**Mac and Linux:**
-
-```
-curl -fsSL https://raw.githubusercontent.com/lucadani7/TurboMoisil/main/uninstall.sh | sh
-```
-
-This removes the program, the extension, and the folder from `PATH`. Your own programs are not deleted.
 
 ## By hand
 

@@ -86,7 +86,41 @@ function main(): void {
 
 If you install VS Code later, open **Extensions** in it and search for **Turbo Moisil**.
 
-**To update,** use the same line again. VS Code tells you when there is a new version, and without it, you can see it on the page of the [releases](https://github.com/lucadani7/TurboMoisil/releases). Uninstalling, installing by hand and building from the source code are on [another page](docs/installing.md).
+Installing by hand and building from the source code are on [another page](docs/installing.md).
+
+## Updating
+
+Use the same line as for installing. It replaces the old version with the latest one.
+
+**Windows,** in PowerShell:
+
+```
+irm https://raw.githubusercontent.com/lucadani7/TurboMoisil/main/get.ps1 | iex
+```
+
+**Mac and Linux,** in a terminal:
+
+```
+curl -fsSL https://raw.githubusercontent.com/lucadani7/TurboMoisil/main/get.sh | sh
+```
+
+`moisil --version` tells which version you have. VS Code tells you when there is a new one, and without it, you can see it on the page of the [releases](https://github.com/lucadani7/TurboMoisil/releases).
+
+## Uninstalling
+
+**Windows,** in PowerShell:
+
+```
+irm https://raw.githubusercontent.com/lucadani7/TurboMoisil/main/uninstall.ps1 | iex
+```
+
+**Mac and Linux,** in a terminal:
+
+```
+curl -fsSL https://raw.githubusercontent.com/lucadani7/TurboMoisil/main/uninstall.sh | sh
+```
+
+This removes the program, the extension, and the folder from `PATH`. Your own programs are not deleted.
 
 ## The language in five minutes
 
