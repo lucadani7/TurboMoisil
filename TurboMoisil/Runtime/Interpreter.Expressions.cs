@@ -9,6 +9,14 @@ public sealed partial class Interpreter
 {
     private Value[] PrepareAll(IReadOnlyList<Expr> expressions) => [.. expressions.Select(PrepareValue)];
 
+    private Argument[] PrepareArguments(IReadOnlyList<Expr> expressions) => [.. expressions.Select(PrepareArgument)];
+
+    private Argument PrepareArgument(Expr expr)
+    {
+        if (!IsInteger(expr) || TryPrepareInteger(expr) is not { } integer) return new Argument(PrepareValue(expr), null);
+        return new Argument(frame => integer(frame).ToObject(), integer);
+    }
+
     private Value PrepareValue(Expr expr)
     {
         var value = PrepareUnconverted(expr);
@@ -23,9 +31,10 @@ public sealed partial class Interpreter
 
     private Value PrepareUnconverted(Expr expr)
     {
+        if (expr is IntegerExpr number) return Always(Operations.Box(number.Value));
+        if (_program.Integers.Contains(expr) && TryPrepareInteger(expr) is { } integer) return frame => integer(frame).ToObject();
         switch (expr)
         {
-            case IntegerExpr e: return Always(Operations.Box(e.Value));
             case DoubleExpr e: return Always(e.Value);
             case StringExpr e: return Always(e.Value);
             case BoolExpr e: return Always(Operations.Box(e.Value));
@@ -56,7 +65,9 @@ public sealed partial class Interpreter
             case FieldExpr e:
                 var target = PrepareValue(e.Target);
                 return frame => ((MoiObject)target(frame)!)[e.Name];
-            case MethodCallExpr e: return PrepareMethodCall(e);
+            case MethodCallExpr e:
+                var method = PrepareMethodCall(e);
+                return frame => method(frame).Result;
             case IndexExpr e: return PrepareIndex(e);
 
             case UnaryExpr { Operator.Type: TokenType.Bang }: return PrepareBoxed(expr);
@@ -80,7 +91,9 @@ public sealed partial class Interpreter
         if (_program.OwnMembers.Contains(e)) return frame => frame.Self![e.Name];
 
         // A variable is declared before it is used, so a name without a place is a constant from outside functions
-        return _places.TryGetValue(e.Name, out var place) ? frame => frame.Variables[place] : PrepareConstantName(e);
+        if (!_places.TryGetValue(e.Name, out var place)) return PrepareConstantName(e);
+        var index = place.Index;
+        return frame => frame.Variables[index];
     }
 
     // While the constants are created, a function like toString() may need one that comes later
@@ -92,23 +105,33 @@ public sealed partial class Interpreter
 
     private Value PrepareIndex(IndexExpr e)
     {
-        var (target, index) = (PrepareValue(e.Target), PrepareValue(e.Index));
-        return frame =>
+        var target = PrepareValue(e.Target);
+        if (IsInteger(e.Index))
         {
-            var container = target(frame)!;
-            var position = index(frame)!;
-            if (container is List<object?> list && position is BigInteger { Sign: >= 0 } number && number < list.Count) return list[(int)number];
-            if (container is Matrix matrix) container = matrix.ToLists();
-            return container is string text
-                ? text[FindIndex(container, (BigInteger)position, e.Index)].ToString()
-                : Read(FindElement(container, position, e.Index));
-        };
+            var place = PrepareInteger(e.Index);
+            return frame =>
+            {
+                var container = target(frame)!;
+                var position = place(frame);
+                return container is List<object?> list && position.IsIndex(list.Count, out var i) ? list[i] : ElementOf(container, position.ToObject(), e.Index);
+            };
+        }
+        var index = PrepareValue(e.Index);
+        return frame => ElementOf(target(frame)!, index(frame)!, e.Index);
+    }
+
+    private static object? ElementOf(object container, object position, Expr place)
+    {
+        if (container is Matrix matrix) container = matrix.ToLists();
+        return container is string text
+            ? text[FindIndex(container, Integer.From(position), place)].ToString()
+            : Read(FindElement(container, position, place));
     }
 
     private Value PrepareListRule(ListRuleExpr e)
     {
         var source = PrepareValue(e.Source);
-        var place = PlaceOf(e.Name);
+        var place = Declare(e.Name, e);
         var condition = e.Condition is null ? null : PrepareTest(e.Condition);
         var value = PrepareValue(e.Value);
         return frame =>
@@ -116,7 +139,7 @@ public sealed partial class Interpreter
             var result = new List<object?>();
             foreach (var item in LoopItems(source(frame)!))
             {
-                frame.Variables[place] = item;
+                Assign(frame, place, item);
                 if (condition is null || condition(frame)) result.Add(value(frame));
             }
             return result;
@@ -159,6 +182,7 @@ public sealed partial class Interpreter
             case BinaryExpr { Operator.Type: TokenType.In } e:
                 var (item, collection) = (PrepareValue(e.Left), PrepareValue(e.Right));
                 return frame => IsIn(item(frame), collection(frame), e);
+            case BinaryExpr e when TryPrepareComparison(e) is { } integers: return integers;
             case BinaryExpr e when Operations.ComparisonFor(e.Operator.Type) is { } comparison:
                 var (left, right) = (PrepareValue(e.Left), PrepareValue(e.Right));
                 return frame => comparison(left(frame), right(frame), e);
@@ -176,10 +200,11 @@ public sealed partial class Interpreter
 
     // ---------- Calls ----------
 
-    private Value PrepareMethodCall(MethodCallExpr e)
+    // A call of a function of the program gives the frame of that function, with its result
+    private Func<Frame, Frame> PrepareMethodCall(MethodCallExpr e)
     {
         var target = PrepareValue(e.Target);
-        var values = PrepareAll(e.Arguments);
+        var values = PrepareArguments(e.Arguments);
         var caller = _prepared;
         return frame =>
         {
@@ -206,12 +231,12 @@ public sealed partial class Interpreter
                 return created;
             };
         }
-        if (_program.OwnMembers.Contains(e)) return PrepareOwnCall(e);
+        if (TryPrepareOwnFunction(e) is { } call) return frame => call(frame).Result;
 
         // f(n + 1), where f is an unknown function of n
         if (_program.Applications.TryGetValue(e, out var argument))
         {
-            var (place, value) = (PlaceOf(e.Function), PrepareValue(e.Arguments[0]));
+            var (place, value) = (_places[e.Function].Index, PrepareValue(e.Arguments[0]));
             return frame =>
             {
                 var actual = (Expression)value(frame)!;
@@ -219,18 +244,25 @@ public sealed partial class Interpreter
             };
         }
 
-        if (!_functions.TryGetValue(e.Function, out var function)) return PrepareBuiltin(e);
-        var values = PrepareAll(e.Arguments);
-        var caller = _prepared;
-        return frame => Call(function, values, frame, null, e, caller);
+        return PrepareBuiltin(e);
     }
 
-    // A function of a class, called from another one of the same class
-    private Value PrepareOwnCall(CallExpr e)
+    private bool IsBuiltin(CallExpr e) =>
+        !_classes.ContainsKey(e.Function) && !_program.OwnMembers.Contains(e) && !_program.Applications.ContainsKey(e) && !_functions.ContainsKey(e.Function);
+
+    // For a function written in the program, or null for the others
+    private Func<Frame, Frame>? TryPrepareOwnFunction(CallExpr e)
     {
-        PreparedFunction? function = null;
-        var values = PrepareAll(e.Arguments);
+        if (_classes.ContainsKey(e.Function) || _program.Applications.ContainsKey(e)) return null;
+        var isInClass = _program.OwnMembers.Contains(e);
+        if (!_functions.TryGetValue(e.Function, out var function) && !isInClass) return null;
+
+        var values = PrepareArguments(e.Arguments);
         var caller = _prepared;
+        if (!isInClass) return frame => Call(function!, values, frame, null, e, caller);
+
+        // Called from another function of the same class
+        function = null;
         return frame =>
         {
             function ??= _classFunctions[frame.Self!.Type.Name][e.Function];
@@ -345,13 +377,16 @@ public sealed partial class Interpreter
                 return frame =>
                 {
                     var arguments = Evaluate(values, frame);
-                    var line = string.Join(" ", arguments.Skip(1).Select(Values.Format));
-                    Show(() => Operations.At<object?>(e, () =>
+                    var line = arguments.Length == 2 ? Values.Format(arguments[1]) : string.Join(" ", arguments.Skip(1).Select(Values.Format));
+                    if (_search is null) Write();
+                    else Show(Write);
+                    return null;
+
+                    void Write() => Operations.At<object?>(e, () =>
                     {
                         _files.Write((string)arguments[0]!, line);
                         return null;
-                    }));
-                    return null;
+                    });
                 };
             case "hasInput":
                 return _ => Operations.Box(_input.HasInput());
@@ -360,6 +395,14 @@ public sealed partial class Interpreter
                 {
                     var arguments = Evaluate(values, frame);
                     return Operations.At(e, () => Read(function, arguments));
+                };
+            case "append" when values.Length == 2:
+                return frame =>
+                {
+                    var (list, item) = ((List<object?>)values[0](frame)!, values[1](frame));
+                    RequireChangeable(list, e);
+                    list.Add(item);
+                    return null;
                 };
             case "shuffle":
                 return frame =>
@@ -378,16 +421,10 @@ public sealed partial class Interpreter
         }
 
         var isChanging = ChangingFunctions.Contains(function);
-        var quick = QuickFunctions.Find(function);
         return frame =>
         {
             var arguments = Evaluate(values, frame);
             if (isChanging) RequireChangeable(arguments[0], e);
-            if (quick is not null)
-            {
-                var result = quick(arguments);
-                if (result != QuickFunctions.NotHandled) return result;
-            }
             try
             {
                 return Builtins.Call(function, arguments, StepsOf(function));

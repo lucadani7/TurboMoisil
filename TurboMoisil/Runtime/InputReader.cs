@@ -121,10 +121,18 @@ public sealed partial class InputReader(TextReader reader, Action<string>? ask =
     private void CheckRest(string number, bool isRational = false)
     {
         if (!OnlyNumbers) return;
-        var rest = _line![_position..].Trim();
-        var words = rest.Split(null as char[], StringSplitOptions.RemoveEmptyEntries);
-        var next = words.FirstOrDefault() ?? "";
+
+        // Only the next word is looked at, because a line can have a million numbers
+        var start = _position;
+        while (start < _line!.Length && char.IsWhiteSpace(_line[start])) start++;
+        if (start == _line.Length || char.IsAsciiDigit(_line[start])) return;
+        var end = start;
+        while (end < _line.Length && !char.IsWhiteSpace(_line[end])) end++;
+        var next = _line[start..end];
         if (!CalculationStart().IsMatch(next) || TextFunctions.ParseDouble(next) is not null || ToRational(next) is not null) return;
+
+        var rest = _line[start..].Trim();
+        var words = rest.Split(null as char[], StringSplitOptions.RemoveEmptyEntries);
         throw new RuntimeException(isRational && next == "/" && words.Length > 1
             ? Messages.FractionWithSpaces($"{number}/{words[1]}")
             : Messages.CalculationInInput(number, rest));

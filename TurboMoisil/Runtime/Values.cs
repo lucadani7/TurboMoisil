@@ -19,6 +19,7 @@ public static class Values
     public static string Format(object? value) => value switch
     {
         null => "null",
+        BigInteger n => n.ToString(CultureInfo.InvariantCulture),
         bool b => b ? "true" : "false",
         double d => FormatDouble(d),
         Rational r => r.ToShortText(),

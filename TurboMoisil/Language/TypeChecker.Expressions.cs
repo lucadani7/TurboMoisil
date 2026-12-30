@@ -62,8 +62,16 @@ public sealed partial class TypeChecker
 
     // ---------- Expressions ----------
 
+    // Also remembers the integers
+    private MoiType CheckExpr(Expr expr, MoiType? expected = null)
+    {
+        var type = FindType(expr, expected);
+        if (type == MoiType.Int) _integers.Add(expr);
+        return type;
+    }
+
     // The expected type only helps lists, conditionals and new sets: double[] v = [1, 2];
-    private MoiType CheckExpr(Expr expr, MoiType? expected = null) => expr switch
+    private MoiType FindType(Expr expr, MoiType? expected) => expr switch
     {
         ImaginaryExpr => MoiType.Expr,
         IntegerExpr => MoiType.Int,
@@ -112,6 +120,7 @@ public sealed partial class TypeChecker
         var before = _state;
         _scopes.Push([]); // the name exists only in the rule
         _state = _state.Assign(Declare(e.Name, element, e.Line, e.Column), notNull: false);
+        if (element == MoiType.Int) _integerNames.Add(e);
         if (e.Condition is not null) (_state, _) = CheckCondition(e.Condition);
 
         var wanted = expected?.WithoutNull as ArrayType;

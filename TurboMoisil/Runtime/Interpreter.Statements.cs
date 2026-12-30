@@ -7,7 +7,7 @@ namespace TurboMoisil.Runtime;
 public sealed partial class Interpreter
 {
     // A variable, an element of a list, bitset or map, or a field of an object. The container and index are evaluated only once.
-    private readonly record struct Place(string? Field, object? Container, int Index, object? Key = null);
+    private readonly record struct Place(string? Field, object? Container, int Index, object? Key = null); // variables have the container Frame.Variables or Frame.Integers
 
     private delegate Place PlaceFinder(Frame frame);
 
@@ -59,6 +59,15 @@ public sealed partial class Interpreter
             case ContinueStmt: return _ => Signal.Continue;
             case ReturnStmt { Value: null }: return _ => Signal.Return;
             case ReturnStmt s:
+                if (_returnsInteger)
+                {
+                    var number = PrepareInteger(s.Value!);
+                    return frame =>
+                    {
+                        frame.IntegerResult = number(frame);
+                        return Signal.Return;
+                    };
+                }
                 var result = PrepareValue(s.Value!);
                 return frame =>
                 {
@@ -72,8 +81,26 @@ public sealed partial class Interpreter
 
     // ---------- Variables ----------
 
+    private static void Assign(Frame frame, VariablePlace place, object? value)
+    {
+        if (place.IsInteger) frame.Integers[place.Index] = Integer.From(value);
+        else frame.Variables[place.Index] = value;
+    }
+
+    // An integer is not something that a constant has to protect, so const int is like int
     private Step PrepareVariable(VariableStmt s)
     {
+        if (s.Value is not null && _program.IntegerNames.Contains(s))
+        {
+            var number = PrepareInteger(s.Value);
+            var index = Declare(s.Name, s).Index;
+            return frame =>
+            {
+                frame.Integers[index] = number(frame);
+                return Signal.None;
+            };
+        }
+
         Value value;
         if (s.IsConstant)
         {
@@ -95,11 +122,11 @@ public sealed partial class Interpreter
         }
         else
         {
-            PlaceOf(s.Name);
+            Declare(s.Name, s);
             return _ => Signal.None;
         }
 
-        var place = PlaceOf(s.Name);
+        var place = Declare(s.Name, s).Index;
         return frame =>
         {
             frame.Variables[place] = value(frame);
@@ -109,53 +136,25 @@ public sealed partial class Interpreter
 
     private Step PrepareAssign(AssignStmt s)
     {
-        var value = PrepareValue(s.Value);
         var isSimple = s.Operator.Type == TokenType.Equal;
-        var operation = Operations.For(s.Operator.Type switch
+        var op = s.Operator.Type switch
         {
             TokenType.Equal or TokenType.PlusEqual => TokenType.Plus, // not used for =
             TokenType.MinusEqual => TokenType.Minus,
             TokenType.StarEqual => TokenType.Star,
             TokenType.PercentEqual => TokenType.Percent,
             _ => throw new ArgumentException($"Unknown operator {s.Operator.Text}")
-        });
+        };
 
-        if (s.Target is NameExpr name && !_program.OwnMembers.Contains(name))
+        if (s.Target is NameExpr name && !_program.OwnMembers.Contains(name)) return PrepareVariableAssign(_places[name.Name], s, op, isSimple);
+        if (s.Target is IndexExpr element && IsInteger(element.Index))
         {
-            var place = PlaceOf(name.Name);
-            if (isSimple)
-            {
-                return frame =>
-                {
-                    frame.Variables[place] = value(frame);
-                    return Signal.None;
-                };
-            }
-            return frame =>
-            {
-                var current = frame.Variables[place]!;
-                frame.Variables[place] = operation(current, value(frame)!, s.Value);
-                return Signal.None;
-            };
-        }
-
-        if (isSimple && s.Target is IndexExpr element)
-        {
-            // The most common case, v[i] = x;
-            var (container, position) = (PrepareValue(element.Target), PrepareValue(element.Index));
-            return frame =>
-            {
-                var found = container(frame)!;
-                var target = FindElement(found, position(frame)!, element.Index);
-                RequireChangeable(found, s.Target);
-                var result = value(frame);
-                if (found is List<object?> list && target.Index < list.Count) list[target.Index] = result;
-                else Write(target, result, s.Target);
-                return Signal.None;
-            };
+            if (isSimple) return PrepareElementAssign(element, s);
+            if (IsInteger(element) && IsInteger(s.Value)) return PrepareElementChange(element, s, op);
         }
 
         var find = PrepareChangeable(s.Target);
+        var (value, operation) = (PrepareValue(s.Value), Operations.For(op));
         if (isSimple)
         {
             return frame =>
@@ -174,12 +173,70 @@ public sealed partial class Interpreter
         };
     }
 
+    private Step PrepareVariableAssign(VariablePlace variable, AssignStmt s, TokenType op, bool isSimple)
+    {
+        var place = variable.Index;
+        if (variable.IsInteger)
+        {
+            if (!isSimple) return PrepareIntegerChange(place, s, op);
+            var number = PrepareInteger(s.Value);
+            return frame =>
+            {
+                frame.Integers[place] = number(frame);
+                return Signal.None;
+            };
+        }
+
+        var (value, operation) = (PrepareValue(s.Value), Operations.For(op));
+        if (isSimple)
+        {
+            return frame =>
+            {
+                frame.Variables[place] = value(frame);
+                return Signal.None;
+            };
+        }
+        return frame =>
+        {
+            var current = frame.Variables[place]!;
+            frame.Variables[place] = operation(current, value(frame)!, s.Value);
+            return Signal.None;
+        };
+    }
+
+    // The most common case, v[i] = x;
+    private Step PrepareElementAssign(IndexExpr element, AssignStmt s)
+    {
+        var (container, index, value) = (PrepareValue(element.Target), PrepareInteger(element.Index), PrepareValue(s.Value));
+        return frame =>
+        {
+            var found = container(frame)!;
+            var position = index(frame);
+            if (found is List<object?> list && position.IsIndex(list.Count, out var i))
+            {
+                RequireChangeable(found, element);
+                var result = value(frame);
+                if (i < list.Count) list[i] = result;
+                else Write(new Place(null, found, i), result, element);
+                return Signal.None;
+            }
+            var target = Changeable(FindElement(found, position, element.Index), element);
+            Write(target, value(frame), element);
+            return Signal.None;
+        };
+    }
+
     private Step PrepareSwap(SwapStmt s)
     {
         var (findLeft, findRight) = (PrepareChangeable(s.Left), PrepareChangeable(s.Right));
         return frame =>
         {
             var (left, right) = (findLeft(frame), findRight(frame));
+            if (left.Container is List<object?> list && right.Container is List<object?> other)
+            {
+                (list[left.Index], other[right.Index]) = (other[right.Index], list[left.Index]);
+                return Signal.None;
+            }
             var (a, b) = (Read(left), Read(right));
             Write(left, b, s.Left);
             Write(right, a, s.Right);
@@ -195,18 +252,18 @@ public sealed partial class Interpreter
             case NameExpr name when _program.OwnMembers.Contains(name):
                 return frame => Changeable(new Place(name.Name, frame.Self, 0), target);
             case NameExpr name:
-                var variable = PlaceOf(name.Name);
-                return frame => new Place(null, frame.Variables, variable);
+                var (isInteger, variable) = _places[name.Name];
+                return isInteger ? frame => new Place(null, frame.Integers, variable) : frame => new Place(null, frame.Variables, variable);
             case FieldExpr field:
                 var item = PrepareValue(field.Target);
                 return frame => Changeable(new Place(field.Name, item(frame), 0), target);
             default:
                 var index = (IndexExpr)target;
-                var (container, position) = (PrepareValue(index.Target), PrepareValue(index.Index));
+                var (container, position) = (PrepareValue(index.Target), PreparePosition(index));
                 return frame =>
                 {
                     var found = container(frame)!;
-                    return Changeable(FindElement(found, position(frame)!, index.Index), target);
+                    return Changeable(position(found, frame), target);
                 };
         }
     }
@@ -225,14 +282,31 @@ public sealed partial class Interpreter
         }
     }
 
+    // Finds an element in its container, which is already known
+    private Func<object, Frame, Place> PreparePosition(IndexExpr element)
+    {
+        if (IsInteger(element.Index))
+        {
+            var number = PrepareInteger(element.Index);
+            return (container, frame) => FindElement(container, number(frame), element.Index);
+        }
+        var position = PrepareValue(element.Index);
+        return (container, frame) => FindElement(container, position(frame)!, element.Index);
+    }
+
+    private static Place FindElement(object container, Integer position, Expr expr) => container is SortedDictionary<object, object?>
+        ? new Place(null, container, 0, position.ToObject())
+        : new Place(null, container, FindIndex(container, position, expr));
+
     private static Place FindElement(object container, object position, Expr expr) => container is SortedDictionary<object, object?>
         ? new Place(null, container, 0, position)
-        : new Place(null, container, FindIndex(container, (BigInteger)position, expr));
+        : new Place(null, container, FindIndex(container, Integer.From(position), expr));
 
     private static object? Read(Place place) => place.Container switch
     {
         List<object?> list => list[place.Index],
         object?[] variables => variables[place.Index],
+        Integer[] integers => integers[place.Index].ToObject(),
         MoiObject item => item[place.Field!],
         SortedDictionary<object, object?> map => map.GetValueOrDefault(place.Key!),
         var bits => Operations.Box(((BitSet)bits!)[place.Index])
@@ -248,20 +322,21 @@ public sealed partial class Interpreter
                 list[place.Index] = value;
                 break;
             case object?[] variables: variables[place.Index] = value; break;
+            case Integer[] integers: integers[place.Index] = Integer.From(value); break;
             case MoiObject item: item[place.Field!] = value; break;
             case SortedDictionary<object, object?> map: map[place.Key!] = value; break;
             case BitSet bits: bits[place.Index] = (bool)value!; break;
         }
     }
 
-    private static int FindIndex(object container, BigInteger index, Expr position)
+    private static int FindIndex(object container, Integer index, Expr position)
     {
-        if (container is BitSet) return Operations.At(position, () => Builtins.BitIndex(index));
+        if (container is BitSet) return Operations.At(position, () => Builtins.BitIndex(index.ToBigInteger()));
 
         var count = container is string text ? text.Length : ((List<object?>)container).Count;
-        return index.Sign >= 0 && index < count
-            ? (int)index
-            : throw new LanguageException(Messages.NoSuchIndex(index, count), position.Line, position.Column);
+        return index.IsIndex(count, out var place)
+            ? place
+            : throw new LanguageException(Messages.NoSuchIndex(index.ToBigInteger(), count), position.Line, position.Column);
     }
 
     // ---------- Choices ----------
@@ -406,13 +481,13 @@ public sealed partial class Interpreter
     private Step PrepareForEach(ForEachStmt s)
     {
         var source = PrepareValue(s.Source);
-        var place = PlaceOf(s.Name);
+        var place = Declare(s.Name, s);
         var body = PrepareBlock(s.Body);
         return frame =>
         {
             foreach (var item in LoopItems(source(frame)!))
             {
-                frame.Variables[place] = item;
+                Assign(frame, place, item);
                 var signal = body(frame);
                 if (signal == Signal.Break) break;
                 if (LeavesLoops(signal)) return signal;

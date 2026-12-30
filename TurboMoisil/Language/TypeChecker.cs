@@ -1,7 +1,7 @@
 namespace TurboMoisil.Language;
 
-/// <summary>The own members are names and calls that belong to the object whose function runs. The conversions are expressions whose number must be widened, for example the 5 in double x = 5;</summary>
-public sealed record CheckedProgram(ProgramNode Program, IReadOnlyDictionary<Expr, MoiType> Conversions, IReadOnlySet<Expr> Constants, IReadOnlyDictionary<Expr, string> Applications, IReadOnlySet<Expr> OwnMembers, bool ReadsTexts);
+/// <summary>The own members are names and calls that belong to the object whose function runs. The conversions are expressions whose number must be widened, for example the 5 in double x = 5; The integers are the expressions of type int, and the integer names are what declares a variable of this type.</summary>
+public sealed record CheckedProgram(ProgramNode Program, IReadOnlyDictionary<Expr, MoiType> Conversions, IReadOnlySet<Expr> Constants, IReadOnlyDictionary<Expr, string> Applications, IReadOnlySet<Expr> OwnMembers, IReadOnlySet<Expr> Integers, IReadOnlySet<object> IntegerNames, bool ReadsTexts);
 
 /// <summary>Finds type errors before the program runs. Stops at the first error.</summary>
 public sealed partial class TypeChecker
@@ -25,6 +25,8 @@ public sealed partial class TypeChecker
     // In a function of a class, its fields and its other functions, used without an object in front
     private bool _readsTexts; // besides numbers
     private readonly HashSet<Expr> _ownMembers = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<Expr> _integers = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<object> _integerNames = new(ReferenceEqualityComparer.Instance); // statements, rules of lists and parameters
     private readonly Stack<Dictionary<string, Variable>> _scopes = new();
     private readonly Stack<Loop> _loops = new();
 
@@ -43,7 +45,7 @@ public sealed partial class TypeChecker
         var checker = new TypeChecker();
         checker.CheckProgram(program);
         if (checker._problems.Find(problem => !problem.IsWarning) is { } first) throw Error(first.Line, first.Column, first.Message);
-        return new CheckedProgram(program, checker._conversions, checker._constants, checker._applications, checker._ownMembers, checker._readsTexts);
+        return new CheckedProgram(program, checker._conversions, checker._constants, checker._applications, checker._ownMembers, checker._integers, checker._integerNames, checker._readsTexts);
     }
 
     // ---------- Functions and classes ----------
@@ -147,6 +149,7 @@ public sealed partial class TypeChecker
         foreach (var parameter in function.Parameters)
         {
             var variable = Declare(parameter.Name, Resolve(parameter.Type), parameter.Line, parameter.Column);
+            if (variable.Type == MoiType.Int) _integerNames.Add(parameter);
             _state = _state.Assign(variable, notNull: false);
         }
         CheckBlock(function.Body);
@@ -263,6 +266,7 @@ public sealed partial class TypeChecker
             var type = CheckValue(value);
             if (type.HasUnknown) throw Error(value, Messages.CannotInferType(s.Name, type));
             _state = _state.Assign(Declare(s.Name, type, s.Line, s.Column, warnIfUnused: true), type is not OptionalType);
+            if (type == MoiType.Int) _integerNames.Add(s);
             return;
         }
 
@@ -284,6 +288,7 @@ public sealed partial class TypeChecker
         var actual = s.Value is null ? null : Expect(s.Value, declared);
         var variable = Declare(s.Name, declared, s.Line, s.Column, isConstant: s.IsConstant, warnIfUnused: true);
         if (actual is not null) _state = _state.Assign(variable, actual is not OptionalType);
+        if (declared == MoiType.Int) _integerNames.Add(s);
     }
 
     private void CheckAssign(AssignStmt s)
@@ -486,6 +491,7 @@ public sealed partial class TypeChecker
         var before = _state;
         _scopes.Push([]);
         _state = _state.Assign(Declare(s.Name, element, s.Line, s.Column), notNull: false);
+        if (element == MoiType.Int) _integerNames.Add(s);
         var loop = CheckLoopBody(s.Body);
         _scopes.Pop();
         _state = before.Join(loop.AfterBreak);

@@ -19,13 +19,22 @@ public sealed partial class Interpreter
     private delegate object? Value(Frame frame);
     private delegate bool Test(Frame frame);
 
+    /// <summary>A value for a parameter. Integer is null if the value comes as an object.</summary>
+    private readonly record struct Argument(Value Value, IntegerValue? Integer);
+
     /// <summary>A function of the program. The body is prepared at its first call.</summary>
     private sealed class PreparedFunction(FunctionNode node)
     {
         public FunctionNode Node { get; } = node;
         public Step? Body { get; set; }
+        public VariablePlace[] Parameters { get; set; } = [];
         public int VariableCount { get; set; }
+        public int IntegerCount { get; set; }
+        public bool ReturnsInteger { get; } = MoiType.From(node.ResultType) == MoiType.Int;
     }
+
+    /// <summary>Where a variable is in a frame.</summary>
+    private readonly record struct VariablePlace(bool IsInteger, int Index);
 
     private static bool LeavesLoops(Signal signal) => signal is Signal.Return or Signal.Success or Signal.Failure;
 
@@ -46,9 +55,12 @@ public sealed partial class Interpreter
     private bool _showSteps;
     private ChoiceSearch? _search; // the innermost one that is running
 
-    // The places of the variables of the function that is being prepared. Visible names are unique, so one place for each name is enough.
-    private Dictionary<string, int> _places = [];
+    // The places of the variables of the function that is being prepared. Visible names are unique, so the last variable with a name is the right one.
+    private Dictionary<string, VariablePlace> _places = [];
+    private int _variableCount;
+    private int _integerCount;
     private string _prepared = ""; // the name of that function
+    private bool _returnsInteger; // whether that function returns an int
 
     private Interpreter(CheckedProgram program, Action<string> print, Action<string, string> onStep, InputReader input, Func<string> openDocumentation, Action clearScreen, ProgramFiles files)
     {
@@ -80,17 +92,16 @@ public sealed partial class Interpreter
         interpreter.CreateConstants();
         var main = interpreter._functions["main"];
         interpreter.Prepare(main);
-        Run(main, new Frame(main.VariableCount, null));
+        Run(main, NewFrame(main, null));
     }
 
     private void CreateConstants()
     {
         foreach (var constant in _program.Program.Constants)
         {
-            _places = [];
-            _prepared = $"the constant {constant.Name}";
+            StartPreparing($"the constant {constant.Name}");
             var value = PrepareConstant(constant);
-            _constants[constant.Name] = value(new Frame(_places.Count, null));
+            _constants[constant.Name] = value(new Frame(_variableCount, _integerCount, null));
         }
     }
 
@@ -111,29 +122,46 @@ public sealed partial class Interpreter
     private void Prepare(PreparedFunction function)
     {
         if (function.Body is not null) return;
-        _places = [];
-        _prepared = function.Node.Name;
-        foreach (var parameter in function.Node.Parameters) PlaceOf(parameter.Name);
+        StartPreparing(function.Node.Name);
+        _returnsInteger = function.ReturnsInteger;
+        function.Parameters = [.. function.Node.Parameters.Select(parameter => Declare(parameter.Name, parameter))];
         function.Body = PrepareBlock(function.Node.Body);
-        function.VariableCount = _places.Count;
+        (function.VariableCount, function.IntegerCount) = (_variableCount, _integerCount);
     }
 
-    private int PlaceOf(string variable)
+    private void StartPreparing(string name)
     {
-        if (_places.TryGetValue(variable, out var place)) return place;
-        return _places[variable] = _places.Count;
+        _places = [];
+        (_variableCount, _integerCount) = (0, 0);
+        _prepared = name;
     }
 
-    // The values of the parameters have the first places
-    private object? Call(PreparedFunction function, Value[] arguments, Frame frame, MoiObject? self, Expr call, string caller)
+    private static Frame NewFrame(PreparedFunction function, MoiObject? self) => new(function.VariableCount, function.IntegerCount, self);
+
+    // A new variable. A name can appear again after its block ends, and then it can have another type.
+    private VariablePlace Declare(string name, object declaration)
+    {
+        var isInteger = _program.IntegerNames.Contains(declaration);
+        if (_places.TryGetValue(name, out var known) && known.IsInteger == isInteger) return known;
+        return _places[name] = new VariablePlace(isInteger, isInteger ? _integerCount++ : _variableCount++);
+    }
+
+    // The result is in the frame that is returned
+    private Frame Call(PreparedFunction function, Argument[] arguments, Frame frame, MoiObject? self, Expr call, string caller)
     {
         Prepare(function);
-        var inside = new Frame(function.VariableCount, self);
-        for (var i = 0; i < arguments.Length; i++) inside.Variables[i] = arguments[i](frame);
+        var inside = NewFrame(function, self);
+        for (var i = 0; i < arguments.Length; i++)
+        {
+            var ((isInteger, index), argument) = (function.Parameters[i], arguments[i]);
+            if (!isInteger) inside.Variables[index] = argument.Value(frame);
+            else inside.Integers[index] = argument.Integer is { } integer ? integer(frame) : Integer.From(argument.Value(frame));
+        }
         try
         {
             if (!RuntimeHelpers.TryEnsureSufficientExecutionStack()) throw new LanguageException(Messages.TooManyCalls, call.Line, call.Column);
-            return Run(function, inside);
+            Run(function, inside);
+            return inside;
         }
         catch (LanguageException error) when (Remember(error))
         {
@@ -147,28 +175,26 @@ public sealed partial class Interpreter
         }
     }
 
-    private static object? Run(PreparedFunction function, Frame frame)
+    private static void Run(PreparedFunction function, Frame frame)
     {
         if (function.Body!(frame) == Signal.Failure) throw new BranchFailedException();
-        return frame.Result;
     }
 
     // The value of a field that was not given. It has its own variables, because it is not a part of the function that creates the object.
     private Value PrepareDefault(ParameterNode field)
     {
         Value? value = null;
-        var count = 0;
+        var (variables, integers) = (0, 0);
         return _ =>
         {
             if (!RuntimeHelpers.TryEnsureSufficientExecutionStack()) throw new LanguageException(Messages.TooManyCalls, field.Line, field.Column);
             if (value is null)
             {
-                _places = [];
-                _prepared = $"the field {field.Name}";
+                StartPreparing($"the field {field.Name}");
                 value = PrepareValue(field.Default!);
-                count = _places.Count;
+                (variables, integers) = (_variableCount, _integerCount);
             }
-            return value(new Frame(count, null));
+            return value(new Frame(variables, integers, null));
         };
     }
 
@@ -178,7 +204,9 @@ public sealed partial class Interpreter
         var function = _classFunctions[item.Type.Name][item.Type.Text!.Name];
         if (!RuntimeHelpers.TryEnsureSufficientExecutionStack()) throw new LanguageException(Messages.TooManyCalls, function.Node.Line, function.Node.Column);
         Prepare(function);
-        return (string)Run(function, new Frame(function.VariableCount, item))!;
+        var frame = NewFrame(function, item);
+        Run(function, frame);
+        return (string)frame.Result!;
     }
 
     // ---------- Input and output ----------

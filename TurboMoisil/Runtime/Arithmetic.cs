@@ -10,6 +10,9 @@ public static class Arithmetic
     // Keeps a mistake like 9 ** 999999999 from using all the memory
     private const long MaxBits = 100_000_000;
 
+    // Up to here, every integer is also a double
+    private const long LargestExact = 1L << 53;
+
     // ---------- Conversions ----------
 
     // int, rational, double, complex: each fits in the next
@@ -67,8 +70,12 @@ public static class Arithmetic
         _ => Rational.FromDouble((double)number)
     };
 
-    private static double ToDouble(object number) =>
-        number is double d ? d : RequireFinite(ToRational(number).ToDouble());
+    private static double ToDouble(object number) => number switch
+    {
+        double d => d,
+        BigInteger n when n >= -LargestExact && n <= LargestExact => (double)n,
+        _ => RequireFinite(ToRational(number).ToDouble())
+    };
 
     private static Complex ToComplex(object number) => number is Complex c ? c : new Complex(ToDouble(number), 0);
 

@@ -89,4 +89,13 @@ public class InputTests
     [InlineData("print(readInt());", "7 (more)", "7")]
     public void Still_reads_what_is_after_a_number(string statements, string data, string expected) =>
         Assert.Equal(expected, Moi.Run(statements, data));
+
+    // It takes minutes if the rest of the line is looked at after each number
+    [Fact]
+    public void Reads_many_numbers_from_one_line()
+    {
+        const int count = 200_000;
+        var data = $"{count}\n{string.Join(" ", Enumerable.Range(0, count).Select(number => number % 2 == 0 ? number : -number))}";
+        Assert.Equal("200000 -100000", Moi.Run("var v = readInts(readInt()); print(len(v), sum(v));", data));
+    }
 }

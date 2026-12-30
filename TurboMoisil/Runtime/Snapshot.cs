@@ -11,11 +11,13 @@ public sealed class Snapshot
     private readonly List<Action> _undo = [];
     private readonly Frame _frame;
     private readonly object?[] _variables;
+    private readonly Integer[] _integers;
 
     public Snapshot(Frame frame)
     {
         _frame = frame;
         _variables = [.. frame.Variables];
+        _integers = [.. frame.Integers];
 
         // A queue and not recursion, because a linked list can be very long
         var visited = new HashSet<object>(ReferenceEqualityComparer.Instance);
@@ -36,6 +38,7 @@ public sealed class Snapshot
     {
         foreach (var undo in _undo) undo();
         _variables.CopyTo(_frame.Variables, 0);
+        _integers.CopyTo(_frame.Integers, 0);
     }
 
     /// <summary>The values inside a list, a collection or an object.</summary>
