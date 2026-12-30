@@ -2,7 +2,7 @@
 
 ***Work in progress...***
 
-This page is for a course of propositional logic: formulas, truth tables, and what follows from what.
+This page is for a course of propositional logic: formulas, truth tables, and proofs. It follows the lecture notes from the [bibliography](#bibliography), but it does not replace them.
 
 - [Formulas](#formulas)
 - [How a formula is made](#how-a-formula-is-made)
@@ -14,6 +14,7 @@ This page is for a course of propositional logic: formulas, truth tables, and wh
 - [Resolution](#resolution)
 - [Natural deduction](#natural-deduction): [writing a proof](#writing-a-proof), and [checking the proofs of others](#checking-the-proofs-of-others)
 - [With a third value](#with-a-third-value)
+- [Bibliography](#bibliography)
 
 ## Formulas
 
@@ -406,3 +407,9 @@ true     | true     | true          | true
 ```
 
 The other questions on this page are about the usual logic, with two values.
+
+## Bibliography
+
+Andrei Arusoaie, Ștefan Ciobâcă and Rodica Condurache, lecture notes for the course [Logic for Computer Science](https://logicincs.github.io/) (*Logică pentru informatică*), 2026-2027, Faculty of Computer Science, Alexandru Ioan Cuza University of Iași: [in Romanian](https://logicincs.github.io/note_curs_lp.pdf), [in English](https://logicincs.github.io/notes_pl.pdf).
+
+From these notes come the definitions of the height, the size, the subformulas and the complement of a formula, the rules of natural deduction, and the way a proof is written, in numbered lines. The notes also have the theory, the proofs of the theorems, and many exercises. They belong to their authors, who have no connection with Turbo Moisil, so any mistake on this page is ours.
