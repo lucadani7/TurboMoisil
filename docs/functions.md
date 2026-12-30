@@ -2,11 +2,13 @@
 
 This page is written by `moisil --docs` from the texts of `help`, so do not change it by hand. The examples are checked by the tests.
 
-- **Printing, help and checks**: [`print`](#print), [`help`](#help), [`readDocs`](#readdocs), [`showSteps`](#showsteps), [`hideSteps`](#hidesteps), [`assert`](#assert), [`clearScreen`](#clearscreen)
+Each function has the first version where it is available. **Work in progress...** means that no release has it yet, so there is nothing to try. `moisil --version` tells which version you have, and the latest one is on the page of the [releases](https://github.com/lucadani7/TurboMoisil/releases).
+
+- **Printing, help and checks**: [`print`](#print), [`printTable`](#printtable), [`help`](#help), [`readDocs`](#readdocs), [`showSteps`](#showsteps), [`hideSteps`](#hidesteps), [`assert`](#assert), [`timeInSeconds`](#timeinseconds), [`clearScreen`](#clearscreen)
 - **Reading data**: [`readInt`](#readint), [`readInts`](#readints), [`readRational`](#readrational), [`readDouble`](#readdouble), [`readWord`](#readword), [`readLine`](#readline), [`readKey`](#readkey), [`hasInput`](#hasinput)
 - **Numbers**: [`div`](#div), [`intdiv`](#intdiv), [`mod`](#mod), [`abs`](#abs), [`floor`](#floor), [`ceil`](#ceil), [`round`](#round), [`decimals`](#decimals), [`min`](#min), [`max`](#max), [`sum`](#sum), [`product`](#product), [`int`](#int), [`rational`](#rational), [`double`](#double), [`complex`](#complex), [`expr`](#expr)
 - **Exact functions**: [`sqrt`](#sqrt), [`exp`](#exp), [`ln`](#ln), [`log`](#log), [`sin`](#sin), [`cos`](#cos), [`tan`](#tan), [`arcsin`](#arcsin), [`arccos`](#arccos), [`arctan`](#arctan)
-- **Number theory**: [`gcd`](#gcd), [`lcm`](#lcm), [`extendedGcd`](#extendedgcd), [`isPrime`](#isprime), [`primes`](#primes), [`factorize`](#factorize), [`divisors`](#divisors), [`divisorCount`](#divisorcount), [`divisorSum`](#divisorsum), [`totient`](#totient), [`powMod`](#powmod), [`modInverse`](#modinverse), [`chineseRemainder`](#chineseremainder), [`fibonacci`](#fibonacci)
+- **Number theory**: [`gcd`](#gcd), [`lcm`](#lcm), [`extendedGcd`](#extendedgcd), [`isPrime`](#isprime), [`primes`](#primes), [`primesRange`](#primesrange), [`factorize`](#factorize), [`showFactors`](#showfactors), [`divisors`](#divisors), [`divisorCount`](#divisorcount), [`divisorSum`](#divisorsum), [`totient`](#totient), [`powMod`](#powmod), [`modInverse`](#modinverse), [`chineseRemainder`](#chineseremainder), [`fibonacci`](#fibonacci)
 - **Numeral systems**: [`toBase`](#tobase), [`fromBase`](#frombase), [`fractionFromBase`](#fractionfrombase), [`convertBase`](#convertbase)
 - **Random numbers**: [`random`](#random), [`randomSeed`](#randomseed), [`shuffle`](#shuffle), [`geneticSearch`](#geneticsearch)
 - **Lists**: [`makeList`](#makelist), [`len`](#len), [`isEmpty`](#isempty), [`append`](#append), [`insert`](#insert), [`remove`](#remove), [`removeAt`](#removeat), [`removeAll`](#removeall), [`clear`](#clear), [`contains`](#contains), [`count`](#count), [`indexOf`](#indexof), [`lastIndexOf`](#lastindexof), [`reverse`](#reverse), [`rotate`](#rotate), [`fill`](#fill), [`unique`](#unique), [`range`](#range), [`equals`](#equals), [`compare`](#compare), [`mismatch`](#mismatch), [`copyOf`](#copyof), [`copyOfRange`](#copyofrange), [`toList`](#tolist)
@@ -34,6 +36,8 @@ This page is written by `moisil --docs` from the texts of `help`, so do not chan
 
 `print(values...): void`
 
+*Since 0.1.0*
+
 Shows some values on one line, with spaces between them.
 
 ```moi
@@ -44,9 +48,37 @@ print("sum:", 2 + 3, [1, 2]);
 sum: 5 [1, 2]
 ```
 
+### printTable
+
+`printTable(string[] titles, T[][] rows): void, or printTable(T[][] rows): void`
+
+*Work in progress...*
+
+Prints rows as a table, with lines between the columns. Each column is as wide as it needs. Numbers are aligned to the right, with zeros added so that all those in a column have as many decimals. The titles of the columns can be missing.
+
+```moi
+printTable(["n", "square", "half"], [[n, n ** 2, div(n, 2)] for (n in range(8, 12))]);
+print();
+printTable([[1, 20], [300, 4]]);
+```
+
+```
+ n | square | half
+---+--------+-----
+ 8 |     64 |  4.0
+ 9 |     81 |  4.5
+10 |    100 |  5.0
+11 |    121 |  5.5
+
+  1 | 20
+300 |  4
+```
+
 ### help
 
 `help(function): void, with the name of a function, without quotes`
+
+*Since 0.2.0*
 
 Tells what a function does. It needs the name of the function, without quotes.
 
@@ -62,6 +94,8 @@ What gcd does, with its parameters and an example, as on this page
 
 `readDocs(): void`
 
+*Since 0.2.0*
+
 Opens the whole documentation in the browser. It takes no arguments and needs an Internet connection.
 
 ```moi
@@ -75,6 +109,8 @@ The documentation opens in the browser
 ### showSteps
 
 `showSteps(): void`
+
+*Since 0.1.0*
 
 After it, the built-in algorithms print the steps they make, until hideSteps() or the end of the program. Write it before the algorithm, usually in main.
 
@@ -93,6 +129,8 @@ print(gcd(48, 18));
 ### hideSteps
 
 `hideSteps(): void`
+
+*Since 0.1.0*
 
 After it, the built-in algorithms no longer print their steps. Write it after the last algorithm that you want to follow.
 
@@ -115,6 +153,8 @@ print(gcd(10, 4));
 
 `assert(bool condition, string message): void, where the message is optional`
 
+*Since 0.2.0*
+
 Stops the program with a message if the condition is false. It is for things that must always be true.
 
 ```moi
@@ -127,9 +167,31 @@ print("fine");
 fine
 ```
 
+### timeInSeconds
+
+`timeInSeconds(): rational`
+
+*Work in progress...*
+
+The same as System.currentTimeMillis() in Java, but the result is directly in seconds. To measure how long something takes, read it before and after, and subtract.
+
+```moi
+int[] v = [5, 2, 9, 1];
+var start = timeInSeconds();
+quickSort(v);
+var time = timeInSeconds() - start;
+print(time < 5);
+```
+
+```
+true
+```
+
 ### clearScreen
 
 `clearScreen(): void`
+
+*Since 0.4.0*
 
 Clears the terminal. It does nothing when the output goes to a file.
 
@@ -147,6 +209,8 @@ a clean screen
 ### readInt
 
 `readInt(string question): int, where the question is optional and is shown only at the keyboard`
+
+*Since 0.2.0*
 
 Reads an integer from the data. The question is optional, and is shown only at the keyboard.
 
@@ -169,6 +233,8 @@ With the data:
 
 `readInts(int count, string question): int[], where both are optional; without the count, it reads a line`
 
+*Since 0.2.0*
+
 Reads some integers from the data, or all those on a line if the count is missing.
 
 ```moi
@@ -189,6 +255,8 @@ With the data:
 ### readRational
 
 `readRational(string question): rational, where the question is optional and is shown only at the keyboard`
+
+*Since 0.2.0*
 
 Reads an exact number from the data, written like 1/3 or like 0.25.
 
@@ -211,6 +279,8 @@ With the data:
 
 `readDouble(string question): double, where the question is optional and is shown only at the keyboard`
 
+*Since 0.2.0*
+
 Reads a double from the data. The question is optional, and is shown only at the keyboard.
 
 ```moi
@@ -231,6 +301,8 @@ With the data:
 ### readWord
 
 `readWord(string question): string, where the question is optional and is shown only at the keyboard`
+
+*Since 0.2.0*
 
 Reads one word from the data, up to the next space.
 
@@ -253,6 +325,8 @@ Turbo
 
 `readLine(string question): string, where the question is optional and is shown only at the keyboard`
 
+*Since 0.2.0*
+
 Reads a whole line of text from the data.
 
 ```moi
@@ -274,6 +348,8 @@ Grigore Moisil
 
 `readKey(): string, without waiting for Enter`
 
+*Since 0.4.0*
+
 Waits for a key, without Enter. The keys that write nothing have names: enter, escape, backspace, up, down, left, right. In a file, each character that is not a space is a key.
 
 ```moi
@@ -294,6 +370,8 @@ n
 ### hasInput
 
 `hasInput(): bool, true if there is anything left to read`
+
+*Since 0.2.0*
 
 Tells if there is anything left to read.
 
@@ -321,6 +399,8 @@ With the data:
 
 `div(a, b): rational, or the wider type of a and b`
 
+*Since 0.1.0*
+
 Divides two numbers exactly. It is a function, and not an operator as in Pascal, where 7 div 2 is 3: for the integer quotient there is intdiv.
 
 ```moi
@@ -334,6 +414,8 @@ print(div(7, 2), div(1, 3));
 ### intdiv
 
 `intdiv(int a, int b): int`
+
+*Since 0.1.0*
 
 The integer quotient of two integers, like the operator div in Pascal, but written as a function. For the exact quotient there is div.
 
@@ -349,6 +431,8 @@ print(intdiv(7, 2));
 
 `mod(int a, int b): int, from 0 to b - 1`
 
+*Since 0.5.0*
+
 The remainder from mathematics, which is never negative. The operator % keeps the sign of the first number, so -7 % 3 is -1.
 
 ```moi
@@ -362,6 +446,8 @@ print(mod(-7, 3), -7 % 3, mod(2 - 5, 24));
 ### abs
 
 `abs(x): T, or double for a complex`
+
+*Since 0.2.0*
 
 Gives a number without its sign. For a complex number, it is the distance from 0.
 
@@ -377,6 +463,8 @@ print(abs(-3), abs(2.5));
 
 `floor(x): int, rounded down`
 
+*Since 0.2.0*
+
 Rounds a number down to an integer.
 
 ```moi
@@ -390,6 +478,8 @@ print(floor(2.9), floor(-2.1));
 ### ceil
 
 `ceil(x): int, rounded up`
+
+*Since 0.2.0*
 
 Rounds a number up to an integer.
 
@@ -405,6 +495,8 @@ print(ceil(2.1), ceil(-2.9));
 
 `round(x): int, or round(x, int count): rational, with a number of decimals`
 
+*Since 0.2.0*
+
 Rounds a number to an integer, or to some decimals. A half goes away from 0.
 
 ```moi
@@ -418,6 +510,8 @@ print(round(2.5), round(div(26, 3), 2));
 ### decimals
 
 `decimals(x, int count): string, rounded, like 8.67`
+
+*Since 0.2.0*
 
 Writes a number with a fixed number of decimals, as a text. It also keeps the zeros.
 
@@ -433,6 +527,8 @@ print(decimals(div(26, 3), 2), decimals(5, 2));
 
 `min(T[] v): T, or min(a, b...): T`
 
+*Since 0.2.0*
+
 The smallest element of a list, or the smallest of some values.
 
 ```moi
@@ -446,6 +542,8 @@ print(min([3, 9, 4]), min(2, 7));
 ### max
 
 `max(T[] v): T, or max(a, b...): T`
+
+*Since 0.2.0*
 
 The largest element of a list, or the largest of some values.
 
@@ -461,6 +559,8 @@ print(max([3, 9, 4]), max(2, 7));
 
 `sum(T[] v): T`
 
+*Since 0.2.0*
+
 The sum of the elements of a list.
 
 ```moi
@@ -474,6 +574,8 @@ print(sum([1, 2, 3]), sum([0.5, 1]));
 ### product
 
 `product(T[] v): T`
+
+*Since 0.2.0*
 
 The product of the elements of a list.
 
@@ -489,6 +591,8 @@ print(product([2, 3, 4]));
 
 `int(x): int`
 
+*Since 0.1.0*
+
 Converts a number to an integer, by dropping its decimals.
 
 ```moi
@@ -502,6 +606,8 @@ print(int(2.7), int(-2.7));
 ### rational
 
 `rational(x): rational`
+
+*Since 0.1.0*
 
 Converts a number to an exact fraction.
 
@@ -517,6 +623,8 @@ print(rational(0.375));
 
 `double(x): double`
 
+*Since 0.1.0*
+
 Converts a number to a double, which is approximate.
 
 ```moi
@@ -531,6 +639,8 @@ print(double(div(1, 3)));
 
 `complex(real, imaginary): complex, where imaginary is optional`
 
+*Since 0.1.0*
+
 Makes a complex number from its real and imaginary parts.
 
 ```moi
@@ -544,6 +654,8 @@ print(complex(2, 3) * complex(0, 1));
 ### expr
 
 `expr(x): expr`
+
+*Since 0.1.0*
 
 Converts a number to an exact expression.
 
@@ -561,6 +673,8 @@ sqrt(2)
 
 `sqrt(x): expr, or double for a double`
 
+*Since 0.1.0*
+
 The square root of a number. The result stays exact.
 
 ```moi
@@ -574,6 +688,8 @@ print(sqrt(16), sqrt(8), sqrt(2.0));
 ### exp
 
 `exp(x): expr, or double for a double`
+
+*Since 0.1.0*
 
 The number e raised to a power.
 
@@ -590,6 +706,8 @@ print(exp(0), exp(1), diff(exp(2 * x), x));
 
 `ln(x): expr, or double for a double`
 
+*Since 0.1.0*
+
 The natural logarithm, with the base e.
 
 ```moi
@@ -603,6 +721,8 @@ print(ln(1), ln(e), ln(8));
 ### log
 
 `log(x, base): expr, or double for a double`
+
+*Since 0.1.0*
 
 The logarithm of a number in a given base.
 
@@ -618,6 +738,8 @@ print(log(8, 2), log(1000, 10));
 
 `sin(x): expr, or double for a double`
 
+*Since 0.1.0*
+
 The sine of an angle in radians. The result is exact when the angle is.
 
 ```moi
@@ -631,6 +753,8 @@ print(sin(0), sin(div(pi, 6)));
 ### cos
 
 `cos(x): expr, or double for a double`
+
+*Since 0.1.0*
 
 The cosine of an angle in radians. The result is exact when the angle is.
 
@@ -646,6 +770,8 @@ print(cos(pi), cos(div(pi, 4)));
 
 `tan(x): expr, or double for a double`
 
+*Since 0.1.0*
+
 The tangent of an angle in radians. The result is exact when the angle is.
 
 ```moi
@@ -659,6 +785,8 @@ print(tan(div(pi, 4)));
 ### arcsin
 
 `arcsin(x): expr, or double for a double`
+
+*Since 0.1.0*
 
 The angle, in radians, that has the given sine.
 
@@ -674,6 +802,8 @@ pi / 2
 
 `arccos(x): expr, or double for a double`
 
+*Since 0.1.0*
+
 The angle, in radians, that has the given cosine.
 
 ```moi
@@ -687,6 +817,8 @@ pi / 2
 ### arctan
 
 `arctan(x): expr, or double for a double`
+
+*Since 0.1.0*
 
 The angle, in radians, that has the given tangent.
 
@@ -704,6 +836,8 @@ pi / 4
 
 `gcd(int a, int b): int`
 
+*Since 0.1.0*
+
 The greatest common divisor of two integers, by Euclid's algorithm.
 
 ```moi
@@ -717,6 +851,8 @@ print(gcd(48, 18));
 ### lcm
 
 `lcm(int a, int b): int`
+
+*Since 0.1.0*
 
 The least common multiple of two integers.
 
@@ -732,6 +868,8 @@ print(lcm(4, 6));
 
 `extendedGcd(int a, int b): int[], with [gcd, x, y]`
 
+*Since 0.1.0*
+
 The greatest common divisor of a and b, and two numbers x and y for which a * x + b * y equals it.
 
 ```moi
@@ -745,6 +883,8 @@ print(extendedGcd(30, 12));
 ### isPrime
 
 `isPrime(int n): bool`
+
+*Since 0.1.0*
 
 Tells if a number is prime.
 
@@ -760,6 +900,8 @@ true false
 
 `primes(int n): int[]`
 
+*Since 0.1.0*
+
 All the prime numbers up to n, by the sieve of Eratosthenes.
 
 ```moi
@@ -770,23 +912,74 @@ print(primes(20));
 [2, 3, 5, 7, 11, 13, 17, 19]
 ```
 
-### factorize
+### primesRange
 
-`factorize(int n): int[]`
+`primesRange(int from, int to): int[]`
 
-The prime factors of a number.
+*Work in progress...*
+
+All the prime numbers between two numbers, including both. If the first number is larger, they are in descending order. The numbers can be large, as long as they are not too far from each other.
 
 ```moi
-print(factorize(60));
+print(primesRange(980, 1000));
+print(primesRange(1000, 980));
+print(primesRange(1000000000, 1000000100));
 ```
 
 ```
-[2, 2, 3, 5]
+[983, 991, 997]
+[997, 991, 983]
+[1000000007, 1000000009, 1000000021, 1000000033, 1000000087, 1000000093, 1000000097]
+```
+
+### factorize
+
+`factorize(int n): map<int, int>`
+
+*Since 0.1.0, with a list, like [2, 2, 3] for 12. The map: Work in progress...*
+
+The prime factors of n, each with its exponent. To see them written as on paper, use showFactors.
+
+```moi
+print(factorize(360));
+map<int, int> factors = factorize(360);
+int divisors = 1;
+for (prime in factors) {
+    divisors *= (factors[prime] ?? 0) + 1;
+}
+print(divisors, divisorCount(360));
+```
+
+```
+{2: 3, 3: 2, 5: 1}
+24 24
+```
+
+### showFactors
+
+`showFactors(int n): void`
+
+*Work in progress...*
+
+Prints n as a product of prime numbers, as on paper, or tells that it is prime. For computing with the factors, use factorize.
+
+```moi
+showFactors(360);
+showFactors(1024);
+showFactors(97);
+```
+
+```
+360 = (2 ** 3) * (3 ** 2) * 5
+1024 = 2 ** 10
+97 is prime
 ```
 
 ### divisors
 
 `divisors(int n): int[]`
+
+*Since 0.2.0*
 
 All the divisors of a number, from the smallest.
 
@@ -802,6 +995,8 @@ print(divisors(12));
 
 `divisorCount(int n): int`
 
+*Since 0.2.0*
+
 How many divisors a number has.
 
 ```moi
@@ -815,6 +1010,8 @@ print(divisorCount(12));
 ### divisorSum
 
 `divisorSum(int n): int`
+
+*Since 0.2.0*
 
 The sum of the divisors of a number, with 1 and the number itself.
 
@@ -830,6 +1027,8 @@ print(divisorSum(12));
 
 `totient(int n): int`
 
+*Since 0.1.0*
+
 How many numbers from 1 to n have no common divisor with n, except 1.
 
 ```moi
@@ -843,6 +1042,8 @@ print(totient(12));
 ### powMod
 
 `powMod(int value, int exponent, int modulus): int`
+
+*Since 0.1.0*
 
 The remainder of a power divided by the modulus, without working out the whole power.
 
@@ -858,6 +1059,8 @@ print(powMod(2, 100, 7));
 
 `modInverse(int value, int modulus): int?`
 
+*Since 0.1.0*
+
 The number that multiplied by the value gives 1 modulo the modulus, or null if there is none.
 
 ```moi
@@ -872,6 +1075,8 @@ print(modInverse(3, 7), modInverse(2, 4));
 
 `chineseRemainder(int[] remainders, int[] moduli): int?`
 
+*Since 0.1.0*
+
 The smallest number with the given remainders, or null if there is none. Here it gives 2 when divided by 3, and 3 when divided by 5.
 
 ```moi
@@ -885,6 +1090,8 @@ print(chineseRemainder([2, 3], [3, 5]));
 ### fibonacci
 
 `fibonacci(int n): int`
+
+*Since 0.1.0*
 
 The Fibonacci number at a position, where the first two are 0 and 1.
 
@@ -902,6 +1109,8 @@ print(fibonacci(10));
 
 `toBase(x, int base): string, with a base from 2 to 36, where the period is between parentheses, like 0.0(0011)`
 
+*Since 0.1.0*
+
 Writes a number in another base. The digits that repeat forever are between parentheses.
 
 ```moi
@@ -915,6 +1124,8 @@ print(toBase(2026, 16), toBase(0.1, 2));
 ### fromBase
 
 `fromBase(string digits, int base): int, with a base from 2 to 36`
+
+*Since 0.1.0*
 
 Reads an integer written in another base.
 
@@ -930,6 +1141,8 @@ print(fromBase("7EA", 16), fromBase("1010", 2));
 
 `fractionFromBase(string digits, int base): rational, where the period is between parentheses, like 0.0(0011)`
 
+*Since 0.2.0*
+
 Reads a number that has a point, written in another base. The digits that repeat forever are between parentheses.
 
 ```moi
@@ -943,6 +1156,8 @@ print(fractionFromBase("0.1", 2), fractionFromBase("0.(3)", 10));
 ### convertBase
 
 `convertBase(string digits, int from, int to): string, with bases from 2 to 36`
+
+*Since 0.2.0*
 
 Writes a number from one base in another. It can have a point and a period.
 
@@ -960,6 +1175,8 @@ print(convertBase("7EA", 16, 2), convertBase("0.1", 3, 10));
 
 `random(int from, int to): int, where both can also be chosen, or random(): double, from 0 to 1`
 
+*Since 0.2.0*
+
 A random integer between two others, which can also be chosen. Without arguments, a random number at least 0 and less than 1.
 
 ```moi
@@ -974,6 +1191,8 @@ print(random(1, 6), random(1, 6));
 ### randomSeed
 
 `randomSeed(int seed): void, so that the same random numbers come each time`
+
+*Since 0.2.0*
 
 After the same seed, the same random numbers follow. It helps to repeat a run.
 
@@ -992,6 +1211,8 @@ true
 
 `shuffle(T[] v): void`
 
+*Since 0.2.0*
+
 Puts the elements of a list in a random order.
 
 ```moi
@@ -1008,6 +1229,8 @@ print(v);
 ### geneticSearch
 
 `geneticSearch(expr f, symbol[] unknowns, int from, int to): int[], the integers found that make f small`
+
+*Since 0.2.0*
 
 Looks for integers that make an expression as small as possible, by a genetic algorithm. The result may not be the best one.
 
@@ -1027,6 +1250,8 @@ print(geneticSearch((x - 7) ** 2, [x], 0, 20));
 
 `makeList(int size, T value): T[], or makeList(int rows, int columns, T value): T[][], and so on`
 
+*Since 0.5.0*
+
 Makes a list with a number of elements, all with the same value. With more sizes, it makes a list of lists, where each row is separate.
 
 ```moi
@@ -1045,6 +1270,8 @@ print(g);
 
 `len(c): int, for a list, a string or another collection`
 
+*Since 0.1.0*
+
 How many elements a collection has, or how many characters a text has.
 
 ```moi
@@ -1059,6 +1286,8 @@ print(len([5, 7, 9]), len("moisil"));
 
 `isEmpty(c): bool`
 
+*Since 0.1.0*
+
 Tells if a text or a collection has nothing in it.
 
 ```moi
@@ -1072,6 +1301,8 @@ true false
 ### append
 
 `append(T[] v, T value): void`
+
+*Since 0.1.0*
 
 Puts a value at the end of a list.
 
@@ -1089,6 +1320,8 @@ print(v);
 
 `insert(T[] v, int position, T value): void, where the elements from that position move to the right`
 
+*Since 0.2.0*
+
 Puts a value at a position of a list. The elements from there on move to the right.
 
 ```moi
@@ -1104,6 +1337,8 @@ print(v);
 ### remove
 
 `remove(c, value): bool, for a list, a set, a trie or a key of a map, true if it was there`
+
+*Since 0.1.0*
 
 Takes a value out of a list or a set, a word out of a trie, or a key out of a map. In a list, only the first element equal to it is taken out. The result tells if it was there.
 
@@ -1123,6 +1358,8 @@ false {1, 2}
 
 `removeAt(T[] v, int position): T, the element that was there`
 
+*Since 0.2.0*
+
 Takes the element at a position out of a list, and returns it.
 
 ```moi
@@ -1138,6 +1375,8 @@ print(removeAt(v, 1), v);
 
 `removeAll(T[] v, T value): int, how many were removed`
 
+*Since 0.2.0*
+
 Takes out of a list all the elements equal to a value. The result is how many there were. To empty a list, there is clear.
 
 ```moi
@@ -1152,6 +1391,8 @@ print(removeAll(v, 5), v);
 ### clear
 
 `clear(c): void, for any collection except trees`
+
+*Since 0.5.0*
 
 Takes everything out of a list or another collection. Other names of the same collection see it empty too.
 
@@ -1169,6 +1410,8 @@ print(v, isEmpty(v));
 
 `contains(c, T value): bool, for a string, a list, a set or a trie`
 
+*Since 0.1.0*
+
 Tells if a value is in a list, a set or a trie, or if a text contains another. The operator in does the same.
 
 ```moi
@@ -1182,6 +1425,8 @@ true true
 ### count
 
 `count(c, T value): int, for a string or a list`
+
+*Since 0.1.0*
 
 How many times a value appears in a list, or a text in another.
 
@@ -1197,6 +1442,8 @@ print(count([1, 2, 1], 1), count("banana", "an"));
 
 `indexOf(c, T value): int?, for a string or a list`
 
+*Since 0.1.0*
+
 The first position of a value in a list, or of a text in another, or null if it is not there.
 
 ```moi
@@ -1211,6 +1458,8 @@ print(indexOf([5, 7, 7], 7), indexOf("banana", "na"), indexOf([1], 2));
 
 `lastIndexOf(c, T value): int?, for a string or a list`
 
+*Since 0.1.0*
+
 The last position of a value in a list, or of a text in another, or null if it is not there.
 
 ```moi
@@ -1224,6 +1473,8 @@ print(lastIndexOf([5, 7, 7], 7), lastIndexOf("banana", "na"));
 ### reverse
 
 `reverse(string s): string, or reverse(T[] v): void`
+
+*Since 0.1.0*
 
 Gives a text written backwards, or changes a list so that its last element comes first.
 
@@ -1243,6 +1494,8 @@ lisiom
 
 `rotate(T[] v, int places): void, to the left`
 
+*Since 0.2.0*
+
 Moves the elements of a list to the left. Those that leave at the start come back at the end.
 
 ```moi
@@ -1258,6 +1511,8 @@ print(v);
 ### fill
 
 `fill(T[] v, T value): void`
+
+*Since 0.1.0*
 
 Changes all the elements of a list to one value.
 
@@ -1275,6 +1530,8 @@ print(v);
 
 `unique(T[] v): T[]`
 
+*Since 0.2.0*
+
 Makes a new list where each value appears only once.
 
 ```moi
@@ -1288,6 +1545,8 @@ print(unique([3, 1, 3, 2, 1]));
 ### range
 
 `range(int from, int to, int step): int[], where step is optional`
+
+*Since 0.1.0*
 
 A list of integers from one number up to another, which is not included. The step can also be negative.
 
@@ -1303,6 +1562,8 @@ print(range(0, 5), range(10, 0, -3));
 
 `equals(a, b): bool, for two collections or objects of the same type`
 
+*Since 0.1.0*
+
 Tells if two collections or objects have equal contents.
 
 ```moi
@@ -1316,6 +1577,8 @@ true false
 ### compare
 
 `compare(T[] a, T[] b): int`
+
+*Since 0.1.0*
 
 Compares two lists like words in a dictionary. The result is negative, 0 or positive, for before, equal or after.
 
@@ -1331,6 +1594,8 @@ print(compare([1, 2], [1, 3]), compare([2], [1, 9]), compare([1], [1]));
 
 `mismatch(T[] a, T[] b): int?`
 
+*Since 0.1.0*
+
 The first position where two lists differ, or null if they are equal.
 
 ```moi
@@ -1344,6 +1609,8 @@ print(mismatch([1, 2, 3], [1, 5, 3]));
 ### copyOf
 
 `copyOf(c), for any collection or object`
+
+*Since 0.1.0*
 
 Makes a new collection or object with the same contents. The lists and other collections inside are copied too, so that changing the copy does not change the original. Only the objects inside stay shared.
 
@@ -1362,6 +1629,8 @@ print(v, w);
 
 `copyOfRange(T[] v, int from, int to): T[]`
 
+*Since 0.1.0*
+
 Makes a new list from the positions from..to-1 of another.
 
 ```moi
@@ -1375,6 +1644,8 @@ print(copyOfRange([10, 20, 30, 40], 1, 3));
 ### toList
 
 `toList(c): T[], for any collection except bitset and map`
+
+*Since 0.1.0*
 
 Puts the elements of a collection in a new list.
 
@@ -1392,6 +1663,8 @@ print(toList(set([3, 1, 2])));
 
 `sort(T[] v): void`
 
+*Since 0.1.0*
+
 Sorts a list from the smallest element to the largest.
 
 ```moi
@@ -1407,6 +1680,8 @@ print(v);
 ### sortBy
 
 `sortBy(T[] v, string field): void, for a list of objects, where the field is written between quotes`
+
+*Since 0.2.0*
 
 Sorts a list of objects by one of their fields. For objects of a class Student with a field mark: sortBy(students, "mark").
 
@@ -1431,6 +1706,8 @@ Dan
 
 `bubbleSort(T[] v): void`
 
+*Since 0.1.0*
+
 Sorts a list by swapping neighbors that are in the wrong order.
 
 ```moi
@@ -1446,6 +1723,8 @@ print(v);
 ### insertionSort
 
 `insertionSort(T[] v): void`
+
+*Since 0.1.0*
 
 Sorts a list by putting each element in its place among the previous ones.
 
@@ -1463,6 +1742,8 @@ print(v);
 
 `selectionSort(T[] v): void`
 
+*Since 0.1.0*
+
 Sorts a list by finding the smallest element, then the next one, and so on.
 
 ```moi
@@ -1478,6 +1759,8 @@ print(v);
 ### mergeSort
 
 `mergeSort(T[] v): void`
+
+*Since 0.1.0*
 
 Sorts a list by sorting its halves and then merging them.
 
@@ -1495,6 +1778,8 @@ print(v);
 
 `quickSort(T[] v): void`
 
+*Since 0.1.0*
+
 Sorts a list by splitting it around an element: smaller ones before it, and larger ones after.
 
 ```moi
@@ -1510,6 +1795,8 @@ print(v);
 ### heapSort
 
 `heapSort(T[] v): void`
+
+*Since 0.1.0*
 
 Sorts a list by using a heap, which always knows the largest element.
 
@@ -1527,6 +1814,8 @@ print(v);
 
 `countingSort(int[] v): void`
 
+*Since 0.1.0*
+
 Sorts integers by counting how many times each appears. It is very fast when they are close to each other.
 
 ```moi
@@ -1542,6 +1831,8 @@ print(v);
 ### radixSort
 
 `radixSort(int[] v): void`
+
+*Since 0.1.0*
 
 Sorts integers digit by digit.
 
@@ -1559,6 +1850,8 @@ print(v);
 
 `binarySearch(T[] v, T value): int?`
 
+*Since 0.1.0*
+
 Finds the position of a value in a sorted list by halving it again and again, or null if it is not there.
 
 ```moi
@@ -1572,6 +1865,8 @@ print(binarySearch([1, 3, 5, 7], 5), binarySearch([1, 3], 2));
 ### lowerBound
 
 `lowerBound(T[] v, T value): int, the first position with at least the value`
+
+*Since 0.2.0*
 
 In a sorted list, the first position whose element is at least the value.
 
@@ -1587,6 +1882,8 @@ print(lowerBound([1, 3, 3, 5], 3));
 
 `upperBound(T[] v, T value): int, the first position with more than the value`
 
+*Since 0.2.0*
+
 In a sorted list, the first position whose element is greater than the value.
 
 ```moi
@@ -1600,6 +1897,8 @@ print(upperBound([1, 3, 3, 5], 3));
 ### inversions
 
 `inversions(T[] v): int, the pairs in the wrong order`
+
+*Since 0.2.0*
 
 How many pairs of elements are in the wrong order.
 
@@ -1617,6 +1916,8 @@ print(inversions([3, 1, 2]));
 
 `concat(values...): string`
 
+*Since 0.1.0*
+
 Joins some values of any type in one text.
 
 ```moi
@@ -1630,6 +1931,8 @@ x = 5, y = 2.5
 ### substring
 
 `substring(string s, int from, int to): string, where to is optional`
+
+*Since 0.1.0*
 
 The part of a text at the positions from..to-1, or up to its end if the last position is missing.
 
@@ -1645,6 +1948,8 @@ moi sil
 
 `split(string s, string separator): string[]`
 
+*Since 0.1.0*
+
 Cuts a text into pieces at each separator.
 
 ```moi
@@ -1658,6 +1963,8 @@ print(split("a,b,c", ","));
 ### join
 
 `join(T[] v, string separator): string`
+
+*Since 0.1.0*
 
 Joins the elements of a list in one text, with a separator between them.
 
@@ -1673,6 +1980,8 @@ print(join([1, 2, 3], " + "));
 
 `replace(string s, string pattern, string replacement): string`
 
+*Since 0.1.0*
+
 Changes a text everywhere it appears in another.
 
 ```moi
@@ -1686,6 +1995,8 @@ baNANA
 ### trim
 
 `trim(string s): string`
+
+*Since 0.1.0*
 
 Takes out the spaces at the start and at the end of a text.
 
@@ -1701,6 +2012,8 @@ print(concat("[", trim("  moi  "), "]"));
 
 `repeat(string s, int times): string`
 
+*Since 0.1.0*
+
 Writes a text several times.
 
 ```moi
@@ -1714,6 +2027,8 @@ ababab
 ### padLeft
 
 `padLeft(value, int width): string`
+
+*Since 0.4.0*
 
 Puts spaces before a value, up to a width. It aligns columns to the right.
 
@@ -1731,6 +2046,8 @@ print(padLeft(123, 4));
 
 `padRight(value, int width): string`
 
+*Since 0.4.0*
+
 Puts spaces after a value, up to a width. It aligns columns to the left.
 
 ```moi
@@ -1747,6 +2064,8 @@ Dan    7
 
 `startsWith(string s, string prefix): bool`
 
+*Since 0.1.0*
+
 Tells if a text starts with another.
 
 ```moi
@@ -1760,6 +2079,8 @@ true
 ### endsWith
 
 `endsWith(string s, string suffix): bool`
+
+*Since 0.1.0*
 
 Tells if a text ends with another.
 
@@ -1775,6 +2096,8 @@ true
 
 `toUpper(string s): string`
 
+*Since 0.1.0*
+
 Writes a text with capital letters.
 
 ```moi
@@ -1788,6 +2111,8 @@ TURBO MOISIL
 ### toLower
 
 `toLower(string s): string`
+
+*Since 0.1.0*
 
 Writes a text with small letters.
 
@@ -1803,6 +2128,8 @@ turbo moisil
 
 `isLetter(string character): bool`
 
+*Since 0.1.0*
+
 Tells if a character is a letter.
 
 ```moi
@@ -1816,6 +2143,8 @@ true false
 ### isDigit
 
 `isDigit(string character): bool`
+
+*Since 0.1.0*
 
 Tells if a character is a digit.
 
@@ -1831,6 +2160,8 @@ true false
 
 `isSpace(string character): bool`
 
+*Since 0.1.0*
+
 Tells if a character is a space, a tab or a new line.
 
 ```moi
@@ -1844,6 +2175,8 @@ true false
 ### code
 
 `code(string character): int`
+
+*Since 0.1.0*
 
 The Unicode code of a character.
 
@@ -1859,6 +2192,8 @@ print(code("A"));
 
 `char(int code): string`
 
+*Since 0.1.0*
+
 The character with a given Unicode code.
 
 ```moi
@@ -1872,6 +2207,8 @@ A
 ### parseInt
 
 `parseInt(string s): int?`
+
+*Since 0.1.0*
 
 Reads an integer from a text, or gives null if the text is not an integer.
 
@@ -1887,6 +2224,8 @@ print(parseInt("42"), parseInt("4x"));
 
 `parseDouble(string s): double?`
 
+*Since 0.1.0*
+
 Reads a double from a text, or gives null if the text is not a number.
 
 ```moi
@@ -1900,6 +2239,8 @@ print(parseDouble("2.5"), parseDouble("abc"));
 ### isPalindrome
 
 `isPalindrome(string s): bool`
+
+*Since 0.1.0*
 
 Tells if a text is the same when read backwards.
 
@@ -1915,6 +2256,8 @@ true false
 
 `isAnagram(string a, string b): bool`
 
+*Since 0.1.0*
+
 Tells if two texts are made of the same letters.
 
 ```moi
@@ -1928,6 +2271,8 @@ true
 ### kmp
 
 `kmp(string text, string pattern): int[]`
+
+*Since 0.1.0*
 
 All the positions where a pattern appears in a text, by the algorithm of Knuth, Morris and Pratt.
 
@@ -1943,6 +2288,8 @@ print(kmp("ababa", "aba"));
 
 `levenshtein(string a, string b): int`
 
+*Since 0.1.0*
+
 How many letters must be added, removed or changed to turn one text into another.
 
 ```moi
@@ -1956,6 +2303,8 @@ print(levenshtein("kitten", "sitting"));
 ### longestPalindrome
 
 `longestPalindrome(string s): string`
+
+*Since 0.1.0*
 
 The longest part of a text that is the same when read backwards.
 
@@ -1971,6 +2320,8 @@ anana
 
 `longestCommonSubsequence(string a, string b): string`
 
+*Since 0.1.0*
+
 The longest text whose letters appear in both texts in the same order, but not always next to each other.
 
 ```moi
@@ -1984,6 +2335,8 @@ BDAB
 ### runLength
 
 `runLength(string s): string`
+
+*Since 0.1.0*
 
 Shortens a text by writing how many times each letter repeats.
 
@@ -1999,6 +2352,8 @@ a3b1c2
 
 `huffman(string s): map<string, string>`
 
+*Since 0.1.0*
+
 A code of 0 and 1 for each character of a text, shorter for those that appear often.
 
 ```moi
@@ -2012,6 +2367,8 @@ print(huffman("aaabbc"));
 ### caesar
 
 `caesar(string s, int shift): string`
+
+*Since 0.1.0*
 
 Moves each letter of a text by some places in the alphabet. A negative shift decodes it.
 
@@ -2027,6 +2384,8 @@ def abc abc xyz
 
 `evaluate(string expression): rational, with + - * / ** and parentheses`
 
+*Since 0.2.0*
+
 Works out an expression written as a text. In this text, / is the exact division.
 
 ```moi
@@ -2040,6 +2399,8 @@ print(evaluate("(1 + 2) * 3 / 2"));
 ### postfix
 
 `postfix(string expression): string`
+
+*Since 0.2.0*
 
 Writes an expression with the operators after their numbers, so that no parentheses are needed.
 
@@ -2057,6 +2418,8 @@ print(postfix("(1 + 2) * 3"));
 
 `stack(T[] v): stack<T>, where v is optional`
 
+*Since 0.1.0*
+
 Creates a stack, from which the last element put in comes out first.
 
 ```moi
@@ -2072,6 +2435,8 @@ print(pop(s), s);
 ### push
 
 `push(stack<T> s, T value): void`
+
+*Since 0.1.0*
 
 Puts a value on top of a stack.
 
@@ -2089,6 +2454,8 @@ print(s);
 
 `pop(stack<T> s): T`
 
+*Since 0.1.0*
+
 Takes out the last element put in a stack.
 
 ```moi
@@ -2103,6 +2470,8 @@ print(pop(s), s);
 ### queue
 
 `queue(T[] v): queue<T>, where v is optional`
+
+*Since 0.1.0*
 
 Creates a queue, from which the elements come out in the order in which they were put.
 
@@ -2120,6 +2489,8 @@ print(dequeue(q), q);
 
 `priorityQueue(T[] v): priorityQueue<T>, where v is optional`
 
+*Since 0.1.0*
+
 Creates a queue from which the smallest element always comes out first.
 
 ```moi
@@ -2134,6 +2505,8 @@ print(dequeue(q), dequeue(q));
 ### enqueue
 
 `enqueue(q, T value): void, for a queue or a priorityQueue`
+
+*Since 0.1.0*
 
 Puts a value in a queue or a priorityQueue.
 
@@ -2151,6 +2524,8 @@ print(q);
 
 `dequeue(q): T, for a queue or a priorityQueue`
 
+*Since 0.1.0*
+
 Takes out the first element of a queue, or the smallest one of a priorityQueue.
 
 ```moi
@@ -2167,6 +2542,8 @@ print(dequeue(q), dequeue(p));
 
 `peek(c): T, for a stack, a queue or a priorityQueue`
 
+*Since 0.1.0*
+
 The element that would be taken out next, which stays in its place.
 
 ```moi
@@ -2182,6 +2559,8 @@ print(peek(s), s);
 
 `set(T[] v): set<T>, where v is optional`
 
+*Since 0.1.0*
+
 Creates a set, where each value appears once and the values are in order.
 
 ```moi
@@ -2195,6 +2574,8 @@ print(set([3, 1, 3, 2]));
 ### add
 
 `add(c, T value): bool, for a set or a trie, true if it was not there`
+
+*Since 0.1.0*
 
 Puts a value in a set, or a word in a trie. The result tells if it was new.
 
@@ -2210,6 +2591,8 @@ true false {1, 2, 3}
 ### map
 
 `map(): map<K, V>`
+
+*Since 0.1.0*
 
 Creates an empty map, which keeps a value for each key.
 
@@ -2227,6 +2610,8 @@ print(marks, marks["Ana"]);
 
 `containsKey(map<K, V> m, K key): bool`
 
+*Since 0.1.0*
+
 Tells if a map has a value for a key.
 
 ```moi
@@ -2242,6 +2627,8 @@ true false
 ### keys
 
 `keys(map<K, V> m): K[]`
+
+*Since 0.1.0*
 
 The keys of a map, in order.
 
@@ -2259,6 +2646,8 @@ print(keys(m));
 ### values
 
 `values(map<K, V> m): V[]`
+
+*Since 0.1.0*
 
 The values of a map, in the order of their keys.
 
@@ -2279,6 +2668,8 @@ print(values(m));
 
 `bitset(int size): bitset, where size is optional and only reserves space`
 
+*Since 0.1.0*
+
 Creates an empty set of indexes, which works like a long row of true and false values.
 
 ```moi
@@ -2294,6 +2685,8 @@ print(b, b[3], b[4]);
 ### cardinality
 
 `cardinality(bitset b): int`
+
+*Since 0.1.0*
 
 How many bits are set in a bitset.
 
@@ -2312,6 +2705,8 @@ print(cardinality(b));
 
 `nextSetBit(bitset b, int from): int?`
 
+*Since 0.1.0*
+
 The first position from the given one where a bitset has a bit, or null if there is none.
 
 ```moi
@@ -2327,6 +2722,8 @@ print(nextSetBit(b, 0), nextSetBit(b, 6));
 ### nextClearBit
 
 `nextClearBit(bitset b, int from): int`
+
+*Since 0.1.0*
 
 The first position from the given one where a bitset has no bit.
 
@@ -2344,6 +2741,8 @@ print(nextClearBit(b, 0));
 ### flip
 
 `flip(bitset b, int from, int to): void`
+
+*Since 0.1.0*
 
 Changes the bits of a bitset at the positions from..to-1.
 
@@ -2364,6 +2763,8 @@ print(b);
 
 `sumTree(T[] v): segmentTree<T>`
 
+*Since 0.1.0*
+
 Creates a segment tree over a list, which quickly gives the sum of any part of it.
 
 ```moi
@@ -2380,6 +2781,8 @@ print(query(t, 0, 2));
 
 `minTree(T[] v): segmentTree<T>`
 
+*Since 0.1.0*
+
 Creates a segment tree over a list, which quickly gives the smallest element of any part of it.
 
 ```moi
@@ -2395,6 +2798,8 @@ print(query(t, 0, 3));
 
 `maxTree(T[] v): segmentTree<T>`
 
+*Since 0.1.0*
+
 Creates a segment tree over a list, which quickly gives the largest element of any part of it.
 
 ```moi
@@ -2409,6 +2814,8 @@ print(query(t, 2, 4));
 ### fenwickTree
 
 `fenwickTree(T[] v): fenwickTree<T>`
+
+*Since 0.1.0*
 
 Creates a tree over a list of numbers, which quickly gives the sum of any part of it, even after changes.
 
@@ -2428,6 +2835,8 @@ print(query(t, 1, 3));
 
 `query(tree, int from, int to): T, for positions from..to-1`
 
+*Since 0.1.0*
+
 The answer of a tree for the positions from..to-1: a sum, the smallest or the largest element.
 
 ```moi
@@ -2442,6 +2851,8 @@ print(query(t, 1, 3));
 ### update
 
 `update(tree, int position, T value): void`
+
+*Since 0.1.0*
 
 Changes an element of a segment tree or of a Fenwick tree.
 
@@ -2459,6 +2870,8 @@ print(t);
 
 `increase(tree, int position, T amount): void`
 
+*Since 0.1.0*
+
 Adds an amount to an element of a segment tree or of a Fenwick tree.
 
 ```moi
@@ -2475,6 +2888,8 @@ print(t, query(t, 0, 3));
 
 `trie(string[] words): trie, where words is optional`
 
+*Since 0.1.0*
+
 Creates a trie, which quickly finds the words that start with a prefix.
 
 ```moi
@@ -2489,6 +2904,8 @@ print(t, contains(t, "car"));
 ### countPrefix
 
 `countPrefix(trie t, string prefix): int`
+
+*Since 0.1.0*
 
 How many words of a trie start with a prefix.
 
@@ -2505,6 +2922,8 @@ print(countPrefix(t, "car"));
 
 `wordsWithPrefix(trie t, string prefix): string[]`
 
+*Since 0.1.0*
+
 The words of a trie that start with a prefix, in order.
 
 ```moi
@@ -2519,6 +2938,8 @@ print(wordsWithPrefix(t, "ca"));
 ### lowestCommonAncestor
 
 `lowestCommonAncestor(graph tree, int root, int a, int b): int`
+
+*Since 0.1.0*
 
 The nearest node that is above both a and b in a tree with a given root.
 
@@ -2538,6 +2959,8 @@ print(lowestCommonAncestor(t, 0, 3, 4));
 ### treeDiameter
 
 `treeDiameter(graph tree): int[], with the nodes of the longest path`
+
+*Since 0.2.0*
 
 The nodes on the longest way in a tree.
 
@@ -2560,6 +2983,8 @@ print(treeDiameter(t));
 
 `graph(int size): graph`
 
+*Since 0.1.0*
+
 Creates a graph whose edges can be followed both ways. Its nodes are 0..size-1.
 
 ```moi
@@ -2575,6 +3000,8 @@ graph(3) {0-1: 5}
 ### digraph
 
 `digraph(int size): graph`
+
+*Since 0.1.0*
 
 Creates a directed graph, whose edges can be followed only one way. Its nodes are 0..size-1.
 
@@ -2592,6 +3019,8 @@ digraph(2) {0->1: 5}
 
 `addEdge(graph g, int from, int to, int cost): void, where cost is optional`
 
+*Since 0.1.0*
+
 Adds an edge to a graph. Without a cost, the cost is 1.
 
 ```moi
@@ -2608,6 +3037,8 @@ graph(3) {0-1: 1, 1-2: 5}
 ### totalCost
 
 `totalCost(graph g): int`
+
+*Since 0.1.0*
 
 The sum of the costs of the edges of a graph.
 
@@ -2627,6 +3058,8 @@ print(totalCost(g), totalCost(kruskal(g)));
 
 `degrees(graph g): int[]`
 
+*Since 0.2.0*
+
 How many edges each node of a graph has.
 
 ```moi
@@ -2643,6 +3076,8 @@ print(degrees(g));
 ### bfs
 
 `bfs(graph g, int start): int[]`
+
+*Since 0.1.0*
 
 Visits a graph level by level, from the nearest nodes to the farthest. The result has the nodes in the order of the visit.
 
@@ -2662,6 +3097,8 @@ print(bfs(g, 0));
 
 `dfs(graph g, int start): int[]`
 
+*Since 0.1.0*
+
 Visits a graph by going as far as possible before turning back. The result has the nodes in the order of the visit.
 
 ```moi
@@ -2680,6 +3117,8 @@ print(dfs(g, 0));
 
 `components(graph g): int[][]`
 
+*Since 0.1.0*
+
 The connected components of a graph: groups of nodes with a way between any two.
 
 ```moi
@@ -2696,6 +3135,8 @@ print(components(g));
 ### isAcyclic
 
 `isAcyclic(graph g): bool`
+
+*Since 0.2.0*
 
 Tells if a graph has no cycles.
 
@@ -2715,6 +3156,8 @@ false
 
 `findCycle(graph g): int[]?`
 
+*Since 0.2.0*
+
 The nodes of a cycle in a graph, or null if there is none.
 
 ```moi
@@ -2733,6 +3176,8 @@ print(findCycle(g));
 
 `topologicalSort(graph g): int[]`
 
+*Since 0.1.0*
+
 The nodes of a directed graph in an order where each edge goes forward.
 
 ```moi
@@ -2749,6 +3194,8 @@ print(topologicalSort(g));
 ### strongComponents
 
 `strongComponents(graph g): int[][]`
+
+*Since 0.1.0*
 
 The groups of nodes of a directed graph where each node can be reached from any other.
 
@@ -2768,6 +3215,8 @@ print(strongComponents(g));
 
 `criticalNodes(graph g): int[]`
 
+*Since 0.1.0*
+
 The nodes without which a part of the graph would be cut off.
 
 ```moi
@@ -2785,6 +3234,8 @@ print(criticalNodes(g));
 
 `criticalEdges(graph g): int[][], with [from, to] pairs`
 
+*Since 0.1.0*
+
 The edges without which a part of the graph would be cut off.
 
 ```moi
@@ -2801,6 +3252,8 @@ print(criticalEdges(g));
 ### isBipartite
 
 `isBipartite(graph g): bool`
+
+*Since 0.1.0*
 
 Tells if the nodes of a graph can be split in two groups, so that every edge goes from one to the other.
 
@@ -2820,6 +3273,8 @@ false
 
 `bipartition(graph g): int[][]?`
 
+*Since 0.1.0*
+
 Splits the nodes of a graph in two groups, so that every edge goes from one to the other. The result is null if this is not possible.
 
 ```moi
@@ -2837,6 +3292,8 @@ print(bipartition(g));
 
 `eulerianPath(graph g): int[]?`
 
+*Since 0.1.0*
+
 A way through a graph that uses each edge exactly once, or null if there is none.
 
 ```moi
@@ -2853,6 +3310,8 @@ print(eulerianPath(g));
 ### eulerianCycle
 
 `eulerianCycle(graph g): int[]?`
+
+*Since 0.1.0*
 
 A way through a graph that uses each edge exactly once and returns to the start, or null if there is none.
 
@@ -2872,6 +3331,8 @@ print(eulerianCycle(g));
 
 `hamiltonianPath(graph g): int[]?`
 
+*Since 0.1.0*
+
 A way through a graph that visits each node exactly once, or null if there is none.
 
 ```moi
@@ -2888,6 +3349,8 @@ print(hamiltonianPath(g));
 ### hamiltonianCycle
 
 `hamiltonianCycle(graph g): int[]?`
+
+*Since 0.1.0*
 
 A way through a graph that visits each node exactly once and returns to the start, or null if there is none.
 
@@ -2909,6 +3372,8 @@ print(hamiltonianCycle(g));
 
 `dijkstra(graph g, int start): int?[]`
 
+*Since 0.1.0*
+
 The smallest cost from a node to each of the others, or null where there is no way. Costs cannot be negative.
 
 ```moi
@@ -2926,6 +3391,8 @@ print(dijkstra(g, 0));
 ### dial
 
 `dial(graph g, int start): int?[], for small costs`
+
+*Since 0.2.0*
 
 The smallest cost from a node to each of the others, by Dial's algorithm. It is fast when the costs are small integers.
 
@@ -2945,6 +3412,8 @@ print(dial(g, 0));
 
 `bellmanFord(graph g, int start): int?[]`
 
+*Since 0.1.0*
+
 The smallest cost from a node to each of the others, or null where there is no way. Costs can be negative.
 
 ```moi
@@ -2962,6 +3431,8 @@ print(bellmanFord(g, 0));
 ### floydWarshall
 
 `floydWarshall(graph g): int?[][]`
+
+*Since 0.1.0*
 
 The smallest cost between any two nodes of a graph, as a table.
 
@@ -2981,6 +3452,8 @@ print(floydWarshall(g));
 
 `shortestPath(graph g, int from, int to): int[]?`
 
+*Since 0.1.0*
+
 The nodes on the cheapest way between two nodes, or null if there is no way.
 
 ```moi
@@ -2998,6 +3471,8 @@ print(shortestPath(g, 0, 1));
 ### kruskal
 
 `kruskal(graph g): graph`
+
+*Since 0.1.0*
 
 The cheapest edges that connect all the nodes of a graph, by Kruskal's algorithm.
 
@@ -3017,6 +3492,8 @@ graph(3) {0-2: 1, 2-1: 2}
 
 `prim(graph g): graph`
 
+*Since 0.1.0*
+
 The cheapest edges that connect all the nodes of a graph, by Prim's algorithm.
 
 ```moi
@@ -3034,6 +3511,8 @@ graph(3) {0-2: 1, 2-1: 2}
 ### maxFlow
 
 `maxFlow(graph g, int source, int sink): int`
+
+*Since 0.1.0*
 
 The largest amount that can flow through a graph between two nodes, where the cost of an edge is its capacity.
 
@@ -3054,6 +3533,8 @@ print(maxFlow(g, 0, 3));
 
 `minCostMaxFlow(graph g, int[] capacities, int source, int sink): int[], with [flow, cost]`
 
+*Since 0.1.0*
+
 The largest flow between two nodes and its smallest cost. The capacities are in the order in which the edges were added.
 
 ```moi
@@ -3070,6 +3551,8 @@ print(minCostMaxFlow(g, [4, 3], 0, 2));
 ### maxMatching
 
 `maxMatching(graph g): int[][], with pairs of nodes`
+
+*Since 0.1.0*
 
 The largest number of edges of a bipartite graph without common nodes.
 
@@ -3090,6 +3573,8 @@ print(maxMatching(g));
 
 `knapsack(int[] weights, int[] values, int capacity): int[]`
 
+*Since 0.1.0*
+
 Chooses the items with the greatest total value that fit in a knapsack. The result has their positions.
 
 ```moi
@@ -3103,6 +3588,8 @@ print(knapsack([2, 3, 4], [3, 4, 6], 5));
 ### coinChange
 
 `coinChange(int[] coins, int sum): int[]?`
+
+*Since 0.1.0*
 
 The fewest coins that give a sum, or null if it cannot be done. Each coin can be used many times.
 
@@ -3118,6 +3605,8 @@ print(coinChange([1, 5, 10, 25], 30));
 
 `subsetSum(int[] numbers, int sum): int[]?`
 
+*Since 0.1.0*
+
 Chooses numbers from a list that have a given sum. The result has their positions, or is null if this is not possible.
 
 ```moi
@@ -3131,6 +3620,8 @@ print(subsetSum([3, 34, 4, 12, 5, 2], 9));
 ### activitySelection
 
 `activitySelection(int[] starts, int[] ends): int[]`
+
+*Since 0.1.0*
 
 Chooses the largest number of activities that do not overlap. The result has their positions in the lists.
 
@@ -3146,6 +3637,8 @@ print(activitySelection([1, 3, 0, 5], [4, 5, 6, 7]));
 
 `longestIncreasingSubsequence(T[] v): T[]`
 
+*Since 0.1.0*
+
 The longest part of a list that grows, whose elements are not always next to each other.
 
 ```moi
@@ -3159,6 +3652,8 @@ print(longestIncreasingSubsequence([3, 1, 4, 1, 5, 9, 2, 6]));
 ### maxSubarray
 
 `maxSubarray(T[] v): T[]`
+
+*Since 0.1.0*
 
 The part of a list, with neighboring elements, that has the largest sum.
 
@@ -3174,6 +3669,8 @@ print(maxSubarray([-2, 1, -3, 4, -1, 2, 1, -5, 4]));
 
 `matrixChain(int[] sizes): int`
 
+*Since 0.1.0*
+
 The fewest multiplications of numbers for a product of matrices. The sizes 10, 20, 5 mean a 10 x 20 matrix and a 20 x 5 one.
 
 ```moi
@@ -3187,6 +3684,8 @@ print(matrixChain([10, 20, 5, 30]));
 ### matrixChainOrder
 
 `matrixChainOrder(int[] sizes): string`
+
+*Since 0.1.0*
 
 How to put parentheses in a product of matrices, so that there are the fewest multiplications.
 
@@ -3202,6 +3701,8 @@ print(matrixChainOrder([10, 20, 5, 30]));
 
 `trianglePath(int[][] triangle): int[], with the greatest sum from the top to the base`
 
+*Since 0.2.0*
+
 The way with the greatest sum from the top of a triangle of numbers to its base. The result has the numbers on it.
 
 ```moi
@@ -3215,6 +3716,8 @@ print(trianglePath([[1], [2, 3], [9, 1, 4]]));
 ### pickFromEnds
 
 `pickFromEnds(int[] v): int, the greatest sum of the first of two players`
+
+*Since 0.2.0*
 
 Two players take numbers in turn from the ends of a list. The result is the most that the first one can surely get.
 
@@ -3230,6 +3733,8 @@ print(pickFromEnds([4, 18, 2, 20]));
 
 `countParenthesizations(string expression): int, for T and F with & | ^ between them`
 
+*Since 0.2.0*
+
 In how many ways parentheses can be added so that a logical expression is true. T is true and F is false.
 
 ```moi
@@ -3243,6 +3748,8 @@ print(countParenthesizations("T|F&T"));
 ### choose
 
 `choose(v): T, a value of a collection that leads to success, only inside search`
+
+*Since 0.2.0*
 
 Takes a value from a collection so that the search succeeds. It is used inside search, where failure goes back to the last choice.
 
@@ -3264,6 +3771,8 @@ search {
 
 `queens(int n): int[][]`
 
+*Since 0.1.0*
+
 Places n queens on an n x n chessboard so that they do not attack each other. Each solution has the column for each row.
 
 ```moi
@@ -3277,6 +3786,8 @@ print(queens(4));
 ### knightTour
 
 `knightTour(int n): int[][]?`
+
+*Since 0.1.0*
 
 A way for a knight to visit every square of an n x n chessboard once, or null if there is none. The numbers show the order.
 
@@ -3292,6 +3803,8 @@ print(knightTour(5));
 
 `hanoi(int disks): int[][], with [from, to] pairs`
 
+*Since 0.1.0*
+
 The moves that solve the Towers of Hanoi. Each has the rod that a disk leaves and the rod where it goes.
 
 ```moi
@@ -3305,6 +3818,8 @@ print(hanoi(2));
 ### lee
 
 `lee(int[][] maze, int startRow, int startColumn, int endRow, int endColumn): int[][]?, with [row, column] pairs`
+
+*Since 0.1.0*
 
 The shortest way through a maze, where 0 is free and 1 is a wall, or null if there is none.
 
@@ -3320,6 +3835,8 @@ print(lee([[0, 1], [0, 0]], 0, 0, 1, 1));
 
 `exactCover(int[][] table): int[]?, with the chosen rows`
 
+*Since 0.2.0*
+
 Chooses rows of a table of 0 and 1 so that each column has exactly one 1, or gives null if this is not possible.
 
 ```moi
@@ -3333,6 +3850,8 @@ print(exactCover([[1, 0, 0], [0, 1, 1], [1, 1, 0]]));
 ### josephus
 
 `josephus(int n, int k): int, the last of the people 1..n when every k-th one leaves`
+
+*Since 0.2.0*
 
 People 1..n stand in a circle, and every k-th one leaves. The result is the last one left.
 
@@ -3350,6 +3869,8 @@ print(josephus(41, 3));
 
 `factorial(int n): int`
 
+*Since 0.2.0*
+
 The product 1 * 2 * ... * n, which is also the number of permutations of n elements.
 
 ```moi
@@ -3363,6 +3884,8 @@ print(factorial(5));
 ### permutations
 
 `permutations(T[] v): T[][]`
+
+*Since 0.1.0*
 
 All the orders of a list.
 
@@ -3378,6 +3901,8 @@ print(permutations([1, 2, 3]));
 
 `distinctPermutations(T[] v): T[][]`
 
+*Since 0.2.0*
+
 All the different orders of a list that can have equal elements.
 
 ```moi
@@ -3391,6 +3916,8 @@ print(distinctPermutations([1, 1, 2]));
 ### arrangements
 
 `arrangements(T[] v, int k): T[][]`
+
+*Since 0.1.0*
 
 All the ordered choices of k elements from a list.
 
@@ -3406,6 +3933,8 @@ print(arrangements([1, 2, 3], 2));
 
 `countArrangements(int n, int k): int`
 
+*Since 0.2.0*
+
 In how many ways k elements can be chosen from n, when the order matters.
 
 ```moi
@@ -3419,6 +3948,8 @@ print(countArrangements(5, 2));
 ### combinations
 
 `combinations(T[] v, int k): T[][]`
+
+*Since 0.1.0*
 
 All the choices of k elements from a list, without order.
 
@@ -3434,6 +3965,8 @@ print(combinations([1, 2, 3], 2));
 
 `combinationsWithRepetition(T[] v, int k): T[][]`
 
+*Since 0.2.0*
+
 All the choices of k elements from a list, without order, where an element can be taken more than once.
 
 ```moi
@@ -3447,6 +3980,8 @@ print(combinationsWithRepetition([1, 2, 3], 2));
 ### cartesianProduct
 
 `cartesianProduct(T[][] lists): T[][], with one element from each list`
+
+*Since 0.2.0*
 
 All the lists with one element from each of the given lists.
 
@@ -3462,6 +3997,8 @@ print(cartesianProduct([[1, 2], [3, 4]]));
 
 `subsets(T[] v): T[][]`
 
+*Since 0.1.0*
+
 All the subsets of a list.
 
 ```moi
@@ -3475,6 +4012,8 @@ print(subsets([1, 2, 3]));
 ### partitions
 
 `partitions(int n): int[][]`
+
+*Since 0.1.0*
 
 All the ways to write n as a sum of positive integers, without order.
 
@@ -3490,6 +4029,8 @@ print(partitions(4));
 
 `countPartitions(int n): int`
 
+*Since 0.1.0*
+
 In how many ways n can be written as a sum of positive integers, without order.
 
 ```moi
@@ -3503,6 +4044,8 @@ print(countPartitions(5));
 ### setPartitions
 
 `setPartitions(T[] v): T[][][]`
+
+*Since 0.1.0*
 
 All the ways to put the elements of a list in groups.
 
@@ -3518,6 +4061,8 @@ print(setPartitions([1, 2, 3]));
 
 `binomial(int n, int k): int`
 
+*Since 0.1.0*
+
 In how many ways k elements can be chosen from n, without order.
 
 ```moi
@@ -3532,6 +4077,8 @@ print(binomial(5, 2));
 
 `binomialMod(int n, int k, int p): int, for a prime p`
 
+*Since 0.2.0*
+
 The binomial coefficient modulo a prime, by the theorem of Lucas. It works even for very large n.
 
 ```moi
@@ -3545,6 +4092,8 @@ print(binomialMod(10, 3, 7));
 ### binomialTerms
 
 `binomialTerms(expr a, expr b, int n): expr[], the terms of (a + b) ** n`
+
+*Since 0.2.0*
 
 The terms of (a + b) ** n, by Newton's binomial theorem.
 
@@ -3561,6 +4110,8 @@ print(binomialTerms(x, 2, 3));
 
 `multinomial(int[] counts): int, the different orders of items of more kinds`
 
+*Since 0.2.0*
+
 How many different orders some items have, when there are more of each kind.
 
 ```moi
@@ -3574,6 +4125,8 @@ print(multinomial([2, 1, 1]));
 ### derangements
 
 `derangements(int n): int, the permutations where nothing stays in its place`
+
+*Since 0.2.0*
 
 How many permutations of n elements leave nothing in its place.
 
@@ -3589,6 +4142,8 @@ print(derangements(4));
 
 `eulerian(int n, int k): int, the permutations of n elements with k rises`
 
+*Since 0.2.0*
+
 The Eulerian number: how many permutations of n elements have exactly k places where the next element is larger.
 
 ```moi
@@ -3602,6 +4157,8 @@ print(eulerian(4, 1));
 ### catalan
 
 `catalan(int n): int, the ways to write n pairs of parentheses`
+
+*Since 0.2.0*
 
 The Catalan number: in how many ways n pairs of parentheses can be written correctly.
 
@@ -3617,6 +4174,8 @@ print(catalan(3));
 
 `parentheses(int n): string[], all the correct ways to write n pairs`
 
+*Since 0.2.0*
+
 All the correct ways to write n pairs of parentheses.
 
 ```moi
@@ -3630,6 +4189,8 @@ print(parentheses(2));
 ### bell
 
 `bell(int n): int, the ways to put n elements in groups`
+
+*Since 0.2.0*
 
 The Bell number: in how many ways n elements can be put in groups.
 
@@ -3645,6 +4206,8 @@ print(bell(4));
 
 `stirling1(int n, int k): int, the coefficient of x ** k in x * (x - 1) * ... * (x - n + 1)`
 
+*Since 0.2.0*
+
 The Stirling number of the first kind: the coefficient of x ** k in x * (x - 1) * ... * (x - n + 1).
 
 ```moi
@@ -3658,6 +4221,8 @@ print(stirling1(4, 2));
 ### stirling2
 
 `stirling2(int n, int k): int, the ways to put n elements in k groups`
+
+*Since 0.2.0*
 
 The Stirling number of the second kind: in how many ways n elements can be put in k groups.
 
@@ -3673,6 +4238,8 @@ print(stirling2(4, 2));
 
 `countDivisible(int n, int[] divisors): int, how many of 1..n are divisible by at least one`
 
+*Since 0.2.0*
+
 How many numbers from 1 to n are divisible by at least one of the divisors.
 
 ```moi
@@ -3687,6 +4254,8 @@ print(countDivisible(20, [2, 3]));
 
 `grayCode(int n): string[], all the texts of n bits, where one bit changes each time`
 
+*Since 0.2.0*
+
 All the texts of n bits, in an order where a single bit changes each time.
 
 ```moi
@@ -3700,6 +4269,8 @@ print(grayCode(2));
 ### nextPermutation
 
 `nextPermutation(T[] v): bool, false after the last one`
+
+*Since 0.2.0*
 
 Changes a list to its next order, as in a dictionary. The result is false after the last one.
 
@@ -3716,6 +4287,8 @@ true [1, 3, 2]
 
 `previousPermutation(T[] v): bool, false before the first one`
 
+*Since 0.2.0*
+
 Changes a list to its previous order, as in a dictionary. The result is false before the first one.
 
 ```moi
@@ -3731,6 +4304,8 @@ true [1, 2, 3]
 
 `permutationRank(int[] permutation): int, its position in dictionary order, from 0`
 
+*Since 0.2.0*
+
 The position of a permutation in the dictionary order, from 0.
 
 ```moi
@@ -3744,6 +4319,8 @@ print(permutationRank([2, 0, 1]));
 ### permutationAt
 
 `permutationAt(int n, int position): int[], the permutation of 0..n-1 at a position from 0`
+
+*Since 0.2.0*
 
 The permutation of 0..n-1 at a position of the dictionary order, where the first position is 0.
 
@@ -3759,6 +4336,8 @@ print(permutationAt(3, 4));
 
 `permutationSign(int[] permutation): int, 1 for even and -1 for odd`
 
+*Since 0.2.0*
+
 1 for a permutation made of an even number of swaps, and -1 for an odd one.
 
 ```moi
@@ -3772,6 +4351,8 @@ print(permutationSign([2, 1, 3]));
 ### cycles
 
 `cycles(int[] permutation): int[][]`
+
+*Since 0.2.0*
 
 The cycles of a permutation.
 
@@ -3788,6 +4369,8 @@ print(cycles([2, 3, 1, 5, 4]));
 ### calendar
 
 `calendar(int year, int month): void, or calendar(): void, which starts with today`
+
+*Since 0.4.0*
 
 Opens a calendar in the terminal, at the current month or at a given one. The keys: n and p for the next and the previous month, g for a year, t for today, q to leave. The arrows also work.
 
@@ -3816,6 +4399,8 @@ calendar(1867, 6);
 
 `date(int year, int month, int day, string calendar): date, where the calendar is optional`
 
+*Since 0.4.0*
+
 Creates a date from its year, month and day. Without the name of a calendar, it is Gregorian, for every year. The others are julian, hebrew, islamic, persian, coptic, french, juche and minguo.
 
 ```moi
@@ -3829,6 +4414,8 @@ print(date(1867, 6, 19), date(1859, 1, 24, "julian"));
 ### inCalendar
 
 `inCalendar(date d, string calendar): string`
+
+*Since 0.4.0*
 
 Writes a date in another calendar: gregorian, julian, hebrew, islamic, persian, coptic, french, juche or minguo.
 
@@ -3846,6 +4433,8 @@ print(inCalendar(date(1794, 7, 27), "french"));
 
 `today(): date`
 
+*Since 0.4.0*
+
 The date on the clock of the computer.
 
 ```moi
@@ -3861,6 +4450,8 @@ print(daysBetween(d, addDays(d, 7)));
 
 `getYear(date d): int`
 
+*Since 0.4.0*
+
 The year of a date.
 
 ```moi
@@ -3874,6 +4465,8 @@ print(getYear(date(1867, 6, 19)));
 ### getMonth
 
 `getMonth(date d): int`
+
+*Since 0.4.0*
 
 The month of a date, from 1 to 12.
 
@@ -3889,6 +4482,8 @@ print(getMonth(date(1867, 6, 19)));
 
 `getDay(date d): int`
 
+*Since 0.4.0*
+
 The day of a date in its month.
 
 ```moi
@@ -3902,6 +4497,8 @@ print(getDay(date(1867, 6, 19)));
 ### dayOfWeek
 
 `dayOfWeek(date d): int, from 1 for Monday to 7 for Sunday`
+
+*Since 0.4.0*
 
 The day of the week, from 1 for Monday to 7 for Sunday.
 
@@ -3917,6 +4514,8 @@ print(dayOfWeek(date(1867, 6, 19)));
 
 `addDays(date d, int days): date`
 
+*Since 0.4.0*
+
 The date after a number of days, or before it for a negative number.
 
 ```moi
@@ -3930,6 +4529,8 @@ print(addDays(date(2024, 2, 28), 2), addDays(date(2024, 1, 1), -1));
 ### addMonths
 
 `addMonths(date d, int months): date`
+
+*Since 0.4.0*
 
 The date after a number of months, or before it for a negative number. If the new month is too short, the result is its last day.
 
@@ -3945,6 +4546,8 @@ print(addMonths(date(2024, 1, 31), 1), addMonths(date(2024, 1, 31), -2));
 
 `daysBetween(date from, date to): int`
 
+*Since 0.4.0*
+
 How many days there are from a date to another. It is negative if the second one is earlier.
 
 ```moi
@@ -3959,6 +4562,8 @@ print(daysBetween(date(2024, 1, 1), date(2025, 1, 1)));
 
 `daysInMonth(int year, int month): int`
 
+*Since 0.4.0*
+
 How many days a month has.
 
 ```moi
@@ -3972,6 +4577,8 @@ print(daysInMonth(2024, 2), daysInMonth(2025, 2));
 ### isLeapYear
 
 `isLeapYear(int year): bool`
+
+*Since 0.4.0*
 
 Tells if a year has 366 days.
 
@@ -3989,6 +4596,8 @@ true false true
 
 `point(rational x, rational y): point`
 
+*Since 0.1.0*
+
 Creates a point from its two coordinates.
 
 ```moi
@@ -4002,6 +4611,8 @@ print(point(1, div(5, 2)));
 ### getX
 
 `getX(point p): rational`
+
+*Since 0.1.0*
 
 The first coordinate of a point.
 
@@ -4017,6 +4628,8 @@ print(getX(point(3, 4)));
 
 `getY(point p): rational`
 
+*Since 0.1.0*
+
 The second coordinate of a point.
 
 ```moi
@@ -4030,6 +4643,8 @@ print(getY(point(3, 4)));
 ### distance
 
 `distance(point a, point b): expr`
+
+*Since 0.1.0*
 
 The distance between two points.
 
@@ -4045,6 +4660,8 @@ print(distance(point(0, 0), point(3, 4)), distance(point(0, 0), point(1, 1)));
 
 `squaredDistance(point a, point b): rational`
 
+*Since 0.1.0*
+
 The square of the distance between two points, which needs no square root.
 
 ```moi
@@ -4058,6 +4675,8 @@ print(squaredDistance(point(0, 0), point(1, 1)));
 ### slope
 
 `slope(point a, point b): rational?`
+
+*Since 0.1.0*
 
 The slope of the line through two points, or null if it is vertical.
 
@@ -4073,6 +4692,8 @@ print(slope(point(0, 0), point(2, 1)));
 
 `lineEquation(point a, point b): int[], with [a, b, c] from ax + by + c = 0`
 
+*Since 0.1.0*
+
 The numbers a, b and c from the equation ax + by + c = 0 of the line through two points.
 
 ```moi
@@ -4086,6 +4707,8 @@ print(lineEquation(point(0, 1), point(1, 3)));
 ### lineIntersection
 
 `lineIntersection(point a, point b, point c, point d): point?`
+
+*Since 0.1.0*
 
 The point where the line through a and b meets the line through c and d, or null if they are parallel.
 
@@ -4101,6 +4724,8 @@ print(lineIntersection(point(0, 0), point(2, 2), point(0, 2), point(2, 0)));
 
 `orientation(point a, point b, point c): int, 1 for a left turn, -1 for a right turn`
 
+*Since 0.1.0*
+
 Tells how the way from a to b and then to c turns: 1 to the left, -1 to the right, and 0 straight ahead.
 
 ```moi
@@ -4114,6 +4739,8 @@ print(orientation(point(0, 0), point(1, 0), point(1, 1)));
 ### segmentsIntersect
 
 `segmentsIntersect(point a, point b, point c, point d): bool`
+
+*Since 0.1.0*
 
 Tells if the segment from a to b meets the segment from c to d.
 
@@ -4129,6 +4756,8 @@ false
 
 `segmentIntersection(point a, point b, point c, point d): point?`
 
+*Since 0.1.0*
+
 The point where the segment from a to b meets the segment from c to d, or null if they do not meet in one point.
 
 ```moi
@@ -4142,6 +4771,8 @@ print(segmentIntersection(point(0, 0), point(2, 2), point(0, 2), point(2, 0)));
 ### polygonArea
 
 `polygonArea(point[] corners): rational`
+
+*Since 0.1.0*
 
 The area of a polygon, from its corners in order.
 
@@ -4157,6 +4788,8 @@ print(polygonArea([point(0, 0), point(4, 0), point(4, 3)]));
 
 `convexHull(point[] points): point[]`
 
+*Since 0.1.0*
+
 The smallest convex polygon that contains all the points. The result has its corners.
 
 ```moi
@@ -4171,6 +4804,8 @@ print(convexHull([point(0, 0), point(4, 0), point(4, 4), point(0, 4), point(1, 2
 
 `graham(point[] points): point[]`
 
+*Since 0.1.0*
+
 The convex hull of some points, by Graham's algorithm.
 
 ```moi
@@ -4184,6 +4819,8 @@ print(graham([point(0, 0), point(2, 0), point(1, 2), point(1, 1)]));
 ### jarvis
 
 `jarvis(point[] points): point[]`
+
+*Since 0.1.0*
 
 The convex hull of some points, by Jarvis's algorithm, which goes around them.
 
@@ -4201,6 +4838,8 @@ print(jarvis([point(0, 0), point(2, 0), point(1, 2), point(1, 1)]));
 
 `solve(expr f, expr g, symbol x, set): expr[], where g is optional and set is N, Z, Q, R or C, or the two ends of an interval`
 
+*Since 0.1.0*
+
 The solutions of the equation f = g on a set: N, Z, Q, R or C. Without g, the equation is f = 0.
 
 ```moi
@@ -4217,6 +4856,8 @@ print(solve(x ** 2 + 1, 0, x, C));
 ### solveSystem
 
 `solveSystem(expr[] left, expr[] right, symbol[] unknowns): expr[], for linear systems, or solveSystem(expr[] left, expr[] right, symbol[] unknowns, set): expr[][], for all systems, where set is N, Z, Q, R or C`
+
+*Since 0.1.0*
 
 Solves a system of equations: each expression on the left equals the one on the right at the same position.
 
@@ -4236,6 +4877,8 @@ print(solveSystem([x ** 2 + y ** 2, x + y], [25, 7], [x, y], R));
 
 `simplify(expr f): expr`
 
+*Since 0.1.0*
+
 Writes an expression in a simpler form.
 
 ```moi
@@ -4250,6 +4893,8 @@ print(simplify(sin(x) ** 2 + cos(x) ** 2));
 ### expand
 
 `expand(expr f): expr`
+
+*Since 0.1.0*
 
 Multiplies out the parentheses of an expression.
 
@@ -4266,6 +4911,8 @@ x ** 2 + 2 * x + 1
 
 `factor(expr f): expr`
 
+*Since 0.1.0*
+
 Writes a polynomial as a product.
 
 ```moi
@@ -4280,6 +4927,8 @@ print(factor(x ** 2 - 5 * x + 6));
 ### substitute
 
 `substitute(expr f, symbol x, expr value): expr`
+
+*Since 0.1.0*
 
 Puts a value in place of a symbol.
 
@@ -4296,6 +4945,8 @@ print(substitute(x ** 2 + 1, x, 3));
 
 `coefficients(expr f, symbol x): expr[], from the largest power`
 
+*Since 0.1.0*
+
 The coefficients of a polynomial, from the largest power to the smallest.
 
 ```moi
@@ -4310,6 +4961,8 @@ print(coefficients(x ** 3 - 2 * x + 5, x));
 ### degree
 
 `degree(expr f, symbol x): int`
+
+*Since 0.1.0*
 
 The largest power of a symbol in a polynomial.
 
@@ -4326,6 +4979,8 @@ print(degree(x ** 3 - x, x));
 
 `quotient(expr f, expr g, symbol x): expr`
 
+*Since 0.1.0*
+
 The quotient of two polynomials.
 
 ```moi
@@ -4340,6 +4995,8 @@ x + 1
 ### remainder
 
 `remainder(expr f, expr g, symbol x): expr`
+
+*Since 0.1.0*
 
 The remainder of the division of two polynomials.
 
@@ -4356,6 +5013,8 @@ print(remainder(x ** 2 + 1, x - 1, x));
 
 `commonFactor(expr f, expr g): expr`
 
+*Since 0.1.0*
+
 The greatest common divisor of two polynomials.
 
 ```moi
@@ -4371,6 +5030,8 @@ x - 1
 
 `horner(expr f, symbol x, expr value): expr[], with the coefficients of the quotient and the remainder`
 
+*Since 0.1.0*
+
 Divides a polynomial by x - value, by Horner's scheme. The last number is the remainder, which is also the value of the polynomial.
 
 ```moi
@@ -4385,6 +5046,8 @@ print(horner(x ** 2 - 5 * x + 6, x, 2));
 ### combineLog
 
 `combineLog(expr f): expr`
+
+*Since 0.1.0*
 
 Writes a sum of logarithms as a single logarithm.
 
@@ -4402,6 +5065,8 @@ ln(x * y), for x > 0, y > 0
 
 `expandLog(expr f): expr`
 
+*Since 0.1.0*
+
 Writes a logarithm as a sum of simpler ones.
 
 ```moi
@@ -4417,6 +5082,8 @@ ln(x) + ln(y), for x > 0, y > 0
 ### conditions
 
 `conditions(expr f): string[]`
+
+*Since 0.1.0*
 
 The conditions under which a result is true, as texts.
 
@@ -4436,6 +5103,8 @@ print(conditions(combineLog(ln(x) + ln(y))));
 
 `matrix(expr[][] rows): matrix`
 
+*Since 0.1.0*
+
 Creates a matrix from its rows.
 
 ```moi
@@ -4451,6 +5120,8 @@ print(a * a);
 
 `identity(int n): matrix`
 
+*Since 0.1.0*
+
 The identity matrix, with 1 on its diagonal and 0 elsewhere.
 
 ```moi
@@ -4464,6 +5135,8 @@ print(identity(2));
 ### rows
 
 `rows(matrix A): int`
+
+*Since 0.1.0*
 
 How many rows a matrix has.
 
@@ -4479,6 +5152,8 @@ print(rows([[1, 2, 3], [4, 5, 6]]));
 
 `columns(matrix A): int`
 
+*Since 0.1.0*
+
 How many columns a matrix has.
 
 ```moi
@@ -4492,6 +5167,8 @@ print(columns([[1, 2, 3], [4, 5, 6]]));
 ### transpose
 
 `transpose(matrix A): matrix`
+
+*Since 0.1.0*
 
 Changes the rows of a matrix into columns.
 
@@ -4507,6 +5184,8 @@ print(transpose([[1, 2], [3, 4]]));
 
 `determinant(matrix A): expr`
 
+*Since 0.1.0*
+
 The determinant of a square matrix.
 
 ```moi
@@ -4520,6 +5199,8 @@ print(determinant([[1, 2], [3, 4]]));
 ### inverse
 
 `inverse(matrix A): matrix`
+
+*Since 0.1.0*
 
 The inverse of a matrix.
 
@@ -4535,6 +5216,8 @@ print(inverse([[1, 2], [3, 4]]));
 
 `rank(matrix A): int`
 
+*Since 0.1.0*
+
 The rank of a matrix: how many of its rows do not depend on the others.
 
 ```moi
@@ -4548,6 +5231,8 @@ print(rank([[1, 2], [2, 4]]));
 ### trace
 
 `trace(matrix A): expr`
+
+*Since 0.1.0*
 
 The sum of the elements on the diagonal of a matrix.
 
@@ -4563,6 +5248,8 @@ print(trace([[1, 2], [3, 4]]));
 
 `rowEchelon(matrix A): matrix`
 
+*Since 0.1.0*
+
 The reduced row echelon form of a matrix, by Gauss-Jordan elimination.
 
 ```moi
@@ -4576,6 +5263,8 @@ print(rowEchelon([[1, 2], [3, 4]]));
 ### solveMatrix
 
 `solveMatrix(matrix A, matrix B): matrix, for A * X = B, or solveMatrix(matrix A, matrix B, matrix C), for A * X * B = C; the result is empty if there are no solutions`
+
+*Since 0.1.0*
 
 Solves a matrix equation: A * X = B, or A * X * B = C.
 
@@ -4591,6 +5280,8 @@ print(solveMatrix([[2, 0], [0, 4]], [[2], [4]]));
 
 `gauss(rational[][] coefficients, rational[] constants): rational[]?`
 
+*Since 0.1.0*
+
 Solves a system of linear equations by Gaussian elimination, from its coefficients and its constants. The result is null without a single solution.
 
 ```moi
@@ -4604,6 +5295,8 @@ print(gauss([[1, 1], [1, -1]], [5, 1]));
 ### eigenvalues
 
 `eigenvalues(matrix A): expr[]`
+
+*Since 0.1.0*
 
 The eigenvalues of a matrix.
 
@@ -4619,6 +5312,8 @@ print(eigenvalues([[2, 1], [1, 2]]));
 
 `eigenvectors(matrix A, expr value): expr[][]`
 
+*Since 0.1.0*
+
 The eigenvectors of a matrix for one of its eigenvalues.
 
 ```moi
@@ -4632,6 +5327,8 @@ print(eigenvectors([[2, 1], [1, 2]], 3));
 ### characteristicPolynomial
 
 `characteristicPolynomial(matrix A, symbol x): expr`
+
+*Since 0.1.0*
 
 The polynomial whose solutions are the eigenvalues of a matrix.
 
@@ -4647,6 +5344,8 @@ x ** 2 - 4 * x + 3
 ### diagonalize
 
 `diagonalize(matrix A): matrix[], with P and D, where A = P * D * P ** -1`
+
+*Since 0.1.0*
 
 Writes a matrix as P * D * P ** -1, where D has numbers only on its diagonal. The result has P and D. Not every matrix can be written this way.
 
@@ -4664,6 +5363,8 @@ print(diagonalize([[2, 1], [1, 2]]));
 
 `limit(expr f, symbol x, expr point): expr`
 
+*Since 0.1.0*
+
 The limit of an expression when a symbol goes to a point, which can also be infinity.
 
 ```moi
@@ -4678,6 +5379,8 @@ print(limit(sin(x) * x ** -1, x, 0), limit(x ** -1, x, infinity));
 ### limitLeft
 
 `limitLeft(expr f, symbol x, expr point): expr`
+
+*Since 0.1.0*
 
 The limit of an expression when a symbol goes to a point from smaller values.
 
@@ -4694,6 +5397,8 @@ print(limitLeft(x ** -1, x, 0));
 
 `limitRight(expr f, symbol x, expr point): expr`
 
+*Since 0.1.0*
+
 The limit of an expression when a symbol goes to a point from larger values.
 
 ```moi
@@ -4708,6 +5413,8 @@ infinity
 ### diff
 
 `diff(expr f, symbol x, int times): expr, where times is optional`
+
+*Since 0.1.0*
 
 The derivative of an expression.
 
@@ -4724,6 +5431,8 @@ print(diff(x ** 3, x), diff(x ** 3, x, 2));
 
 `integral(expr f, symbol x, expr from, expr to): expr, where from and to are optional together`
 
+*Since 0.1.0*
+
 The integral of an expression. With two ends it is a number, and without them it is an antiderivative.
 
 ```moi
@@ -4738,6 +5447,8 @@ x ** 2 9
 ### taylor
 
 `taylor(expr f, symbol x, expr point, int degree): expr`
+
+*Since 0.1.0*
 
 The Taylor series of a function around a point, up to a power.
 
@@ -4754,6 +5465,8 @@ x ** 3 / 6 + x ** 2 / 2 + x + 1
 
 `laurent(expr f, symbol x, expr point, int degree): expr`
 
+*Since 0.1.0*
+
 The Laurent series of a function around a point, up to a power.
 
 ```moi
@@ -4768,6 +5481,8 @@ x / 6 + 1/2 + 1 / x + 1 / x ** 2
 ### residue
 
 `residue(expr f, symbol x, expr point): expr`
+
+*Since 0.1.0*
 
 The residue of a function at a point, used in complex analysis.
 
@@ -4786,6 +5501,8 @@ print(residue(exp(z) * z ** -2, z, 0));
 
 `laplace(expr f, symbol t, symbol s): expr`
 
+*Since 0.1.0*
+
 The Laplace transform of a function.
 
 ```moi
@@ -4801,6 +5518,8 @@ print(laplace(sin(t), t, s));
 ### inverseLaplace
 
 `inverseLaplace(expr f, symbol s, symbol t): expr`
+
+*Since 0.1.0*
 
 Goes back from a Laplace transform to the original function.
 
@@ -4818,6 +5537,8 @@ sin(t)
 
 `fourierSeries(expr f, symbol x, expr from, expr to, int n): expr, where the interval is -pi, pi if missing; for several pieces: fourierSeries(expr[] pieces, symbol x, expr[] ends, int n)`
 
+*Since 0.1.0*
+
 The first n waves of the Fourier series of a function.
 
 ```moi
@@ -4832,6 +5553,8 @@ print(fourierSeries(x, x, 2));
 ### fourierCoefficients
 
 `fourierCoefficients(expr f, symbol x, expr from, expr to, symbol k): expr[], with a0, ak and bk, where the interval is -pi, pi if missing; for several pieces: fourierCoefficients(expr[] pieces, symbol x, expr[] ends, symbol k)`
+
+*Since 0.1.0*
 
 The coefficients a0, ak and bk of the Fourier series of a function.
 
@@ -4849,6 +5572,8 @@ print(fourierCoefficients(x, x, -pi, pi, k));
 
 `fft(complex[] v): complex[], where the list can have any numbers`
 
+*Since 0.1.0*
+
 The discrete Fourier transform of a list, by the fast algorithm.
 
 ```moi
@@ -4863,6 +5588,8 @@ print(fft([1, 2, 3, 4]));
 
 `inverseFft(complex[] v): complex[], where the list can have any numbers`
 
+*Since 0.1.0*
+
 Goes back from the discrete Fourier transform to the original list.
 
 ```moi
@@ -4876,6 +5603,8 @@ print(inverseFft([10, 0, 0, 0]));
 ### zTransform
 
 `zTransform(expr f, symbol n, symbol z): expr`
+
+*Since 0.1.0*
 
 The Z transform of a sequence.
 
@@ -4892,6 +5621,8 @@ z / (z - 2), for |z| > 2
 ### inverseZTransform
 
 `inverseZTransform(expr f, symbol z, symbol n): expr`
+
+*Since 0.1.0*
 
 Goes back from a Z transform to the original sequence.
 
@@ -4911,6 +5642,8 @@ print(inverseZTransform(z * (z - 2) ** -1, z, n));
 
 `solveOde(expr left, expr right, expr y, symbol t, expr point, expr[] values): expr, where the values are y, y', y'' and so on at the point; the point is 0 if missing, and without values all solutions are given`
 
+*Since 0.1.0*
+
 Solves a differential equation. With starting values, the result has no constants left.
 
 ```moi
@@ -4926,6 +5659,8 @@ print(solveOde(diff(y(t), t), 2 * y(t), y, t, 0, [3]));
 ### solveRecurrence
 
 `solveRecurrence(expr left, expr right, expr f, symbol n, int start, expr[] values): expr, where the values are f(start), f(start + 1) and so on; the start is 0 if missing, and without values all solutions are given`
+
+*Since 0.1.0*
 
 Finds a formula for a sequence given by a recurrence and its first values.
 
@@ -4945,6 +5680,8 @@ print(solveRecurrence(f(n + 1), 2 * f(n), f, n, 0, [3]));
 
 `gamma(x): expr, or double for a double`
 
+*Since 0.1.0*
+
 The gamma function, which continues the factorial: gamma(n) is (n - 1)! for a positive integer.
 
 ```moi
@@ -4958,6 +5695,8 @@ print(gamma(5), gamma(div(1, 2)));
 ### legendre
 
 `legendre(int n, expr x): expr`
+
+*Since 0.1.0*
 
 The Legendre polynomial of degree n.
 
@@ -4974,6 +5713,8 @@ print(legendre(2, x));
 
 `besselJ(double order, double x): double`
 
+*Since 0.1.0*
+
 The Bessel function of the first kind.
 
 ```moi
@@ -4987,6 +5728,8 @@ print(besselJ(0, 0));
 ### besselY
 
 `besselY(int order, double x): double`
+
+*Since 0.1.0*
 
 The Bessel function of the second kind.
 

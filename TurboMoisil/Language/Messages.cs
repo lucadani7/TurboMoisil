@@ -415,6 +415,11 @@ public static class Messages
     public static string EndOfInput(string expected) => $"The data ended, but the program needs {expected}";
     public static string UnexpectedInput(int line, int column, string expected, string found) =>
         $"The data has \"{Shorten(found)}\" at line {line}, column {column}, but the program needs {expected}";
+    public static string CalculationInInput(string number, string rest) =>
+        $"Only a number can be read here, but after {Shorten(number)} there is \"{Shorten(rest)}\". To type a calculation, read it as a text: evaluate(readLine())";
+    public static string FractionWithSpaces(string fraction) => $"Write the fraction without spaces: {Shorten(fraction)}";
+    public const string TableNeedsRows = "A table needs a list of rows, where each row is a list: [[1, 2], [3, 4]]";
+    public static string TableRow(int row, int count, int expected) => $"Row {row} of the table has length {count}, but it needs {expected}";
     public const string DecimalPoint = ". Decimals are written with a point, like 2.5";
     private static string Shorten(string text) => text.Length <= 30 ? text : text[..30] + "...";
     public const string EmptyPattern = "The pattern cannot be empty";

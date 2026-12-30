@@ -1,7 +1,7 @@
 namespace TurboMoisil.Language;
 
 /// <summary>The own members are names and calls that belong to the object whose function runs. The conversions are expressions whose number must be widened, for example the 5 in double x = 5;</summary>
-public sealed record CheckedProgram(ProgramNode Program, IReadOnlyDictionary<Expr, MoiType> Conversions, IReadOnlySet<Expr> Constants, IReadOnlyDictionary<Expr, string> Applications, IReadOnlySet<Expr> OwnMembers);
+public sealed record CheckedProgram(ProgramNode Program, IReadOnlyDictionary<Expr, MoiType> Conversions, IReadOnlySet<Expr> Constants, IReadOnlyDictionary<Expr, string> Applications, IReadOnlySet<Expr> OwnMembers, bool ReadsTexts);
 
 /// <summary>Finds type errors before the program runs. Stops at the first error.</summary>
 public sealed partial class TypeChecker
@@ -23,6 +23,7 @@ public sealed partial class TypeChecker
     private readonly Dictionary<Expr, string> _applications = new(ReferenceEqualityComparer.Instance);
 
     // In a function of a class, its fields and its other functions, used without an object in front
+    private bool _readsTexts; // besides numbers
     private readonly HashSet<Expr> _ownMembers = new(ReferenceEqualityComparer.Instance);
     private readonly Stack<Dictionary<string, Variable>> _scopes = new();
     private readonly Stack<Loop> _loops = new();
@@ -42,7 +43,7 @@ public sealed partial class TypeChecker
         var checker = new TypeChecker();
         checker.CheckProgram(program);
         if (checker._problems.Find(problem => !problem.IsWarning) is { } first) throw Error(first.Line, first.Column, first.Message);
-        return new CheckedProgram(program, checker._conversions, checker._constants, checker._applications, checker._ownMembers);
+        return new CheckedProgram(program, checker._conversions, checker._constants, checker._applications, checker._ownMembers, checker._readsTexts);
     }
 
     // ---------- Functions and classes ----------

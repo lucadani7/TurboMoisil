@@ -59,8 +59,8 @@ public class RandomizedTests
         for (var round = 0; round < Rounds; round++)
         {
             var n = _random.Next(2, 1_000_000_000);
-            var factors = ParseList(Moi.Eval($"factorize({n})"));
-            Assert.Equal(n, factors.Aggregate(1L, (product, factor) => product * factor));
+            var factors = ParseList(Moi.Eval($"keys(factorize({n}))"));
+            Assert.Equal($"{n}", Moi.Run($"int product = 1; var f = factorize({n}); for (p in f) {{ product *= p ** (f[p] ?? 0); }} print(product);"));
             Assert.All(factors, factor => Assert.Equal("true", Moi.Eval($"isPrime({factor})")));
         }
     }

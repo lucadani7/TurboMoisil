@@ -106,4 +106,8 @@ public class HelpTests
     [InlineData("function strlen(string s): int { return 7; } function main(): void { assert(strlen(\"\") == 7); foo(); }", "Unknown function foo")]
     public void Functions_of_the_program_come_before_other_languages(string source, string expected) =>
         Assert.Equal(expected, Assert.Throws<LanguageException>(() => Moi.Check(source)).Message);
+
+    [Fact]
+    public void Knows_versions_only_of_functions_that_exist() =>
+        Assert.Equal("", string.Join(" ", FunctionHelp.WithVersions.Except(TypeChecker.Signatures.Select(function => function.Name))));
 }

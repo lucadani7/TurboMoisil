@@ -25,6 +25,7 @@ public sealed partial class TypeChecker
         ["hasInput"] = new("hasInput(): bool, true if there is anything left to read", [], MoiType.Bool),
         ["readKey"] = new("readKey(): string, without waiting for Enter", [], MoiType.String),
         ["clearScreen"] = new("clearScreen(): void", [], MoiType.Void),
+        ["timeInSeconds"] = new("timeInSeconds(): rational", [], MoiType.Rational),
         ["showSteps"] = new("showSteps(): void", [], MoiType.Void),
         ["hideSteps"] = new("hideSteps(): void", [], MoiType.Void),
 
@@ -33,8 +34,10 @@ public sealed partial class TypeChecker
         ["gcd"] = new("gcd(int a, int b): int", [MoiType.Int, MoiType.Int], MoiType.Int),
         ["lcm"] = new("lcm(int a, int b): int", [MoiType.Int, MoiType.Int], MoiType.Int),
         ["primes"] = new("primes(int n): int[]", [MoiType.Int], IntList),
+        ["primesRange"] = new("primesRange(int from, int to): int[]", [MoiType.Int, MoiType.Int], IntList),
         ["isPrime"] = new("isPrime(int n): bool", [MoiType.Int], MoiType.Bool),
-        ["factorize"] = new("factorize(int n): int[]", [MoiType.Int], IntList),
+        ["factorize"] = new("factorize(int n): map<int, int>", [MoiType.Int], new MapType(MoiType.Int, MoiType.Int)),
+        ["showFactors"] = new("showFactors(int n): void", [MoiType.Int], MoiType.Void),
         ["powMod"] = new("powMod(int value, int exponent, int modulus): int", [MoiType.Int, MoiType.Int, MoiType.Int], MoiType.Int),
         ["fibonacci"] = new("fibonacci(int n): int", [MoiType.Int], MoiType.Int),
         ["countingSort"] = new("countingSort(int[] v): void", [IntList], MoiType.Void),
@@ -264,6 +267,7 @@ public sealed partial class TypeChecker
         ["help"] = ("help(function): void, with the name of a function, without quotes", 1, 1),
         ["readDocs"] = ("readDocs(): void", 0, int.MaxValue),
         ["print"] = ("print(values...): void", 0, int.MaxValue),
+        ["printTable"] = ("printTable(string[] titles, T[][] rows): void, or printTable(T[][] rows): void", 1, 2),
         ["concat"] = ("concat(values...): string", 0, int.MaxValue),
         ["date"] = ("date(int year, int month, int day, string calendar): date, where the calendar is optional", 3, 4),
         ["inCalendar"] = ("inCalendar(date d, string calendar): string", 2, 2),
@@ -428,6 +432,7 @@ public sealed partial class TypeChecker
     private MoiType CheckBuiltin(CallExpr call, MoiType? expected)
     {
         if (ChangingFunctions.Contains(call.Function) && call.Arguments.Count > 0) RequireChangeable(call.Arguments[0]);
+        if (call.Function is "readWord" or "readLine" or "readKey" or "calendar") _readsTexts = true;
         if (FixedFunctions.TryGetValue(call.Function, out var function)) return CheckFixedFunction(call, function);
         if (!Builtins.TryGetValue(call.Function, out var builtin))
         {
@@ -453,6 +458,11 @@ public sealed partial class TypeChecker
 
             case "print":
                 foreach (var argument in args) CheckValue(argument);
+                return MoiType.Void;
+
+            case "printTable":
+                if (args.Count == 2) Expect(args[0], new ArrayType(MoiType.String));
+                if (CheckNotNull(args[^1]) is not ArrayType { Element: ArrayType }) throw Error(args[^1], Messages.TableNeedsRows);
                 return MoiType.Void;
 
             case "readInt" or "readRational" or "readDouble" or "readWord" or "readLine":

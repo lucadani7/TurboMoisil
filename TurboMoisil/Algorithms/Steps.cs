@@ -39,12 +39,20 @@ internal static class Steps
     public static string Remainder(BigInteger a, BigInteger b) => $"{a} % {b} = {a % b}";
     public static string LcmFromGcd(BigInteger a, BigInteger b, BigInteger gcd, BigInteger lcm) =>
         $"the gcd is {gcd}, so the lcm is {BigInteger.Abs(a)} * {BigInteger.Abs(b)} / {gcd} = {lcm}";
-    public static string CrossOut(int prime) => $"{prime} is prime, cross out its multiples from {(long)prime * prime}";
-    public static string RestIsPrime(int limit) => $"everything left up to {limit} is prime";
+    public static string CrossOut(int prime, long start) => $"{prime} is prime, cross out its multiples from {start}";
+    public static string RestIsPrime(long prime, long limit) => $"{prime} * {prime} is over {limit}, so everything left is prime";
     public static string DivisibleBy(BigInteger n, int prime) => $"{n} is divisible by {prime}";
     public static string Witness(BigInteger n, int witness, bool passes) =>
         passes ? $"{n} passes the Miller-Rabin test for {witness}" : $"{n} fails the Miller-Rabin test for {witness}, so it is not prime";
     public static string Factor(BigInteger n, BigInteger divisor) => $"{n} = {divisor} * {n / divisor}";
+    /// <summary>As on paper, but with parentheses, so that * and ** are not confused: 360 = (2 ** 3) * (3 ** 2) * 5.</summary>
+    public static string Factors(BigInteger n, List<(BigInteger Prime, int Exponent)> powers) => powers switch
+    {
+        [] => $"{n} has no prime factors",
+        [(_, 1)] => LastFactor(n),
+        [var (prime, exponent)] => $"{n} = {prime} ** {exponent}",
+        _ => $"{n} = {string.Join(" * ", powers.Select(power => power.Exponent == 1 ? $"{power.Prime}" : $"({power.Prime} ** {power.Exponent})"))}"
+    };
     public static string LastFactor(BigInteger n) => $"{n} is prime";
     public static string PowerBit(
         BigInteger value, BigInteger power, BigInteger modulus, BigInteger square, bool used, BigInteger result) =>
@@ -115,8 +123,6 @@ internal static class Steps
     public static string NoRowFor(int column) => $"no row is left for column {column}";
     public static string ChooseRow(int row, int column) => $"choose row {row} for column {column}";
     public static string GiveUpRow(int row) => $"give up row {row}";
-    public static string PrimePowers(BigInteger n, IEnumerable<(BigInteger Prime, int Exponent)> powers) =>
-        $"{n} = {string.Join(" * ", powers.Select(power => power.Exponent == 1 ? $"{power.Prime}" : $"{power.Prime} ** {power.Exponent}"))}";
     public static string Product(IEnumerable<string> factors, BigInteger product) =>
         $"{string.Join(" * ", factors.Select(factor => $"({factor})"))} = {product}";
     public static string TriangleSums(int row, BigInteger[] sums) => $"the best sums that end on row {row} are {List(sums)}";

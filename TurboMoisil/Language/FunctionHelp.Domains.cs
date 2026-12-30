@@ -7,7 +7,7 @@ public static partial class FunctionHelp
     [
         ("Printing, help and checks",
         [
-            "print", "help", "readDocs", "showSteps", "hideSteps", "assert", "clearScreen"
+            "print", "printTable", "help", "readDocs", "showSteps", "hideSteps", "assert", "timeInSeconds", "clearScreen"
         ]),
         ("Reading data",
         [
@@ -24,7 +24,7 @@ public static partial class FunctionHelp
         ]),
         ("Number theory",
         [
-            "gcd", "lcm", "extendedGcd", "isPrime", "primes", "factorize", "divisors", "divisorCount", "divisorSum", "totient", "powMod",
+            "gcd", "lcm", "extendedGcd", "isPrime", "primes", "primesRange", "factorize", "showFactors", "divisors", "divisorCount", "divisorSum", "totient", "powMod",
             "modInverse", "chineseRemainder", "fibonacci"
         ]),
         ("Numeral systems",

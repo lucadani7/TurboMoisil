@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using System.Text.RegularExpressions;
 using TurboMoisil.Language;
 
 namespace TurboMoisil.Runtime;
@@ -10,7 +11,7 @@ namespace TurboMoisil.Runtime;
 /// <param name="reader">Where the data comes from.</param>
 /// <param name="readKey">Waits for a key and returns its name, or null when the data comes from a file.</param>
 /// <param name="ask">Shows a question to somebody at the keyboard, or null when the data comes from a file.</param>
-public sealed class InputReader(TextReader reader, Action<string>? ask = null, Func<string>? readKey = null)
+public sealed partial class InputReader(TextReader reader, Action<string>? ask = null, Func<string>? readKey = null)
 {
     // Lines seen by HasInput, but not used yet
     private readonly Queue<string> _next = new();
@@ -19,6 +20,12 @@ public sealed class InputReader(TextReader reader, Action<string>? ask = null, F
     private string? _line;
     private int _position;
     private int _lineNumber;
+
+    /// <summary>
+    /// Whether the program can read only numbers. Then nothing can read the rest of 7 * 3, so it is an error.
+    /// Other programs may read the 7, the sign, and then the 3.
+    /// </summary>
+    public bool OnlyNumbers { get; set; }
 
     /// <summary>For programs that have no data.</summary>
     public static InputReader Empty => new(TextReader.Null);
@@ -60,19 +67,25 @@ public sealed class InputReader(TextReader reader, Action<string>? ask = null, F
     public BigInteger ReadInt()
     {
         var word = ReadWord("an integer");
-        return ToInt(word) ?? throw new RuntimeException(Unexpected("an integer", word));
+        var number = ToInt(word) ?? throw new RuntimeException(Unexpected("an integer", word));
+        CheckRest(word);
+        return number;
     }
 
     public Rational ReadRational()
     {
         var word = ReadWord("a number");
-        return ToRational(word) ?? throw NotNumber(word);
+        var number = ToRational(word) ?? throw NotNumber(word);
+        CheckRest(word, isRational: true);
+        return number;
     }
 
     public double ReadDouble()
     {
         var word = ReadWord("a number");
-        return TextFunctions.ParseDouble(word) ?? throw NotNumber(word);
+        var number = TextFunctions.ParseDouble(word) ?? throw NotNumber(word);
+        CheckRest(word);
+        return number;
     }
 
     /// <summary>The rest of the line. After a word, a rest made only of spaces does not count, and the next line is read.</summary>
@@ -102,6 +115,23 @@ public sealed class InputReader(TextReader reader, Action<string>? ask = null, F
         while (numbers.Count < count) numbers.Add(ReadInt());
         return numbers;
     }
+
+    // 7 * 3 is not a number, and reading only the 7 would be a guess
+    private void CheckRest(string number, bool isRational = false)
+    {
+        if (!OnlyNumbers) return;
+        var rest = _line![_position..].Trim();
+        var words = rest.Split(null as char[], StringSplitOptions.RemoveEmptyEntries);
+        var next = words.FirstOrDefault() ?? "";
+        if (!CalculationStart().IsMatch(next) || TextFunctions.ParseDouble(next) is not null || ToRational(next) is not null) return;
+        throw new RuntimeException(isRational && next == "/" && words.Length > 1
+            ? Messages.FractionWithSpaces($"{number}/{words[1]}")
+            : Messages.CalculationInInput(number, rest));
+    }
+
+    // A sign, or a parenthesis, followed by a number or by nothing
+    [GeneratedRegex(@"^(?=[-+*/^%(])(\*\*?|[-+/^%])?\(*(\d.*)?$")]
+    private static partial Regex CalculationStart();
 
     private void StartLine(string expected)
     {

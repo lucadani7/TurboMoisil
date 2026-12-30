@@ -37,7 +37,7 @@ public static partial class FunctionHelp
     public static string ToMarkdown()
     {
         var signatures = TypeChecker.Signatures.ToDictionary(function => function.Name, function => function.Signature);
-        var text = new StringBuilder("# The functions of Turbo Moisil\n\nThis page is written by `moisil --docs` from the texts of `help`, so do not change it by hand. The examples are checked by the tests.\n");
+        var text = new StringBuilder("# The functions of Turbo Moisil\n\nThis page is written by `moisil --docs` from the texts of `help`, so do not change it by hand. The examples are checked by the tests.\n\nEach function has the first version where it is available. **Work in progress...** means that no release has it yet, so there is nothing to try. `moisil --version` tells which version you have, and the latest one is on the page of the [releases](https://github.com/lucadani7/TurboMoisil/releases).\n");
         foreach (var (title, functions) in Domains) text.Append($"\n- **{title}**: {string.Join(", ", functions.Select(name => $"[`{name}`](#{name.ToLowerInvariant()})"))}");
         text.Append('\n');
         foreach (var (title, functions) in Domains)
@@ -46,7 +46,7 @@ public static partial class FunctionHelp
             foreach (var name in functions)
             {
                 var entry = Entries[name];
-                text.Append($"\n### {name}\n\n`{signatures[name]}`\n\n{entry.Description}\n\n{Block("moi", entry.Example)}");
+                text.Append($"\n### {name}\n\n`{signatures[name]}`\n\n*{VersionOf(name)}*\n\n{entry.Description}\n\n{Block("moi", entry.Example)}");
                 if (entry.Data is not null) text.Append($"\nWith the data:\n\n{Block("", entry.Data)}");
                 text.Append($"\n{Block("", entry.Result)}");
             }

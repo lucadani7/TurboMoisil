@@ -622,9 +622,20 @@ public static partial class FunctionHelp
             "print(factorial(5));",
             "120"),
         ["factorize"] = new(
-            "The prime factors of a number.",
-            "print(factorize(60));",
-            "[2, 2, 3, 5]"),
+            "The prime factors of n, each with its exponent. To see them written as on paper, use showFactors.",
+            """
+            print(factorize(360));
+            map<int, int> factors = factorize(360);
+            int divisors = 1;
+            for (prime in factors) {
+                divisors *= (factors[prime] ?? 0) + 1;
+            }
+            print(divisors, divisorCount(360));
+            """,
+            """
+            {2: 3, 3: 2, 5: 1}
+            24 24
+            """),
         ["fenwickTree"] = new(
             "Creates a tree over a list of numbers, which quickly gives the sum of any part of it, even after changes.",
             """
@@ -1372,10 +1383,40 @@ public static partial class FunctionHelp
             "All the prime numbers up to n, by the sieve of Eratosthenes.",
             "print(primes(20));",
             "[2, 3, 5, 7, 11, 13, 17, 19]"),
+        ["primesRange"] = new(
+            "All the prime numbers between two numbers, including both. If the first number is larger, they are in descending order. The numbers can be large, as long as they are not too far from each other.",
+            """
+            print(primesRange(980, 1000));
+            print(primesRange(1000, 980));
+            print(primesRange(1000000000, 1000000100));
+            """,
+            """
+            [983, 991, 997]
+            [997, 991, 983]
+            [1000000007, 1000000009, 1000000021, 1000000033, 1000000087, 1000000093, 1000000097]
+            """),
         ["print"] = new(
             "Shows some values on one line, with spaces between them.",
             "print(\"sum:\", 2 + 3, [1, 2]);",
             "sum: 5 [1, 2]"),
+        ["printTable"] = new(
+            "Prints rows as a table, with lines between the columns. Each column is as wide as it needs. Numbers are aligned to the right, with zeros added so that all those in a column have as many decimals. The titles of the columns can be missing.",
+            """
+            printTable(["n", "square", "half"], [[n, n ** 2, div(n, 2)] for (n in range(8, 12))]);
+            print();
+            printTable([[1, 20], [300, 4]]);
+            """,
+            """
+             n | square | half
+            ---+--------+-----
+             8 |     64 |  4.0
+             9 |     81 |  4.5
+            10 |    100 |  5.0
+            11 |    121 |  5.5
+
+              1 | 20
+            300 |  4
+            """),
         ["priorityQueue"] = new(
             "Creates a queue from which the smallest element always comes out first.",
             """
@@ -1643,6 +1684,18 @@ public static partial class FunctionHelp
             print(shortestPath(g, 0, 1));
             """,
             "[0, 2, 1]"),
+        ["showFactors"] = new(
+            "Prints n as a product of prime numbers, as on paper, or tells that it is prime. For computing with the factors, use factorize.",
+            """
+            showFactors(360);
+            showFactors(1024);
+            showFactors(97);
+            """,
+            """
+            360 = (2 ** 3) * (3 ** 2) * 5
+            1024 = 2 ** 10
+            97 is prime
+            """),
         ["showSteps"] = new(
             "After it, the built-in algorithms print the steps they make, until hideSteps() or the end of the program. Write it before the algorithm, usually in main.",
             """
@@ -1833,6 +1886,16 @@ public static partial class FunctionHelp
             "Writes a number in another base. The digits that repeat forever are between parentheses.",
             "print(toBase(2026, 16), toBase(0.1, 2));",
             "7EA 0.0(0011)"),
+        ["timeInSeconds"] = new(
+            "The same as System.currentTimeMillis() in Java, but the result is directly in seconds. To measure how long something takes, read it before and after, and subtract.",
+            """
+            int[] v = [5, 2, 9, 1];
+            var start = timeInSeconds();
+            quickSort(v);
+            var time = timeInSeconds() - start;
+            print(time < 5);
+            """,
+            "true"),
         ["today"] = new(
             "The date on the clock of the computer.",
             """

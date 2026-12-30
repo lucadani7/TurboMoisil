@@ -58,6 +58,7 @@ public sealed partial class Interpreter
         _print = print;
         _onStep = onStep;
         _input = input;
+        _input.OnlyNumbers = !program.ReadsTexts;
         _openDocumentation = openDocumentation;
         _clearScreen = clearScreen;
     }

@@ -165,8 +165,12 @@ public static class Builtins
             case "gcd": return NumberTheory.Gcd(Int(args[0]), Int(args[1]), step);
             case "lcm": return NumberTheory.Lcm(Int(args[0]), Int(args[1]), step);
             case "primes": return ToList(NumberTheory.Primes(Int(args[0]), step));
+            case "primesRange": return ToList(NumberTheory.PrimesRange(Int(args[0]), Int(args[1]), step));
             case "isPrime": return NumberTheory.IsPrime(Int(args[0]), step);
-            case "factorize": return ToList(NumberTheory.Factorize(Int(args[0]), step));
+            case "factorize":
+                return new SortedDictionary<object, object?>(
+                    NumberTheory.FactorizeToPowers(Int(args[0]), step).ToDictionary(power => (object)power.Prime, power => (object?)(BigInteger)power.Exponent),
+                    Values.Order);
             case "powMod": return NumberTheory.PowMod(Int(args[0]), Int(args[1]), Int(args[2]), step);
             case "fibonacci": return NumberTheory.Fibonacci(Int(args[0]), step);
             case "abs": return Arithmetic.Absolute(args[0]!);
@@ -433,6 +437,7 @@ public static class Builtins
             case "date": return new Date(Int(args[0]), Int(args[1]), Int(args[2]));
             case "inCalendar": return OtherCalendar.Find(Text(args[1])).Describe(DateOf(args[0]));
             case "today": return Date.Today();
+            case "timeInSeconds": return Clock.Seconds();
             case "getYear": return DateOf(args[0]).Year;
             case "getMonth": return (BigInteger)DateOf(args[0]).Month;
             case "getDay": return (BigInteger)DateOf(args[0]).Day;

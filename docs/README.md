@@ -2,6 +2,8 @@
 
 `readDocs()` opens this page in the browser. For a single function, `help(gcd)` answers without the Internet.
 
+> **Work in progress...** means that no release has something yet, so there is nothing to try. The [page with all the functions](functions.md) tells the first version of each one. `moisil --version` tells which version you have, and the latest one is on the page of the [releases](https://github.com/lucadani7/TurboMoisil/releases).
+
 - **[All the functions](functions.md)**, by domain, each with an example
 - **[Turbo Moisil and other languages](comparisons.md)**: Alk, JavaScript and PHP
 - **The language**, on this page:
@@ -976,6 +978,17 @@ function main(): void {
 
 `moisil program.moi` reads from the keyboard, and `moisil program.moi data.in` from a file. A question is shown only at the keyboard. Wrong data stops the program, with the line and the column where it is. A number is never guessed.
 
+***Work in progress...*** Only numbers are read, not calculations. If you write `7 * 3` when the program needs an integer, it stops with an error, because reading only the `7` would be a guess (the released versions do read only the `7`). To type calculations, read the line as a text and use `evaluate`:
+
+```moi
+function main(): void {
+    int n = int(evaluate(readLine("n = ")));
+    showFactors(n);
+}
+```
+
+For `2 ** 64 + 1`, it prints `18446744073709551617 = 274177 * 67280421310721`. `evaluate` can also give a fraction, and `int` cuts its decimals.
+
 There are also `readRational`, `readDouble`, `readWord` and `readLine`, and `hasInput()` tells if anything is left. A program cannot open files by itself: only you choose the file, in the command.
 
 For interactive programs, `readKey()` waits for a key without Enter, and `clearScreen()` clears the terminal. [calendar.moi](../TurboMoisil/Examples/calendar.moi) shows how to make a calendar with them.
@@ -1050,3 +1063,72 @@ function main(): void {
 - `hideSteps()` is optional: without it, the steps are shown until the end of the program.
 - After the algorithm, `showSteps()` is too late: what has already run is not shown.
 - Only the built-in algorithms show their steps. For a function of yours, use `print`.
+
+### How long does it take?
+
+***Work in progress...***
+
+`timeInSeconds()` does exactly what `System.currentTimeMillis()` does in Java, but the result is directly in seconds. Read it before and after, and subtract:
+
+```moi
+function main(): void {
+    int[] v = [random(1, 1000000) for (i in range(0, 4000))];
+    int[] w = copyOf(v);
+
+    var start = timeInSeconds();
+    bubbleSort(v);
+    print("bubbleSort:", timeInSeconds() - start);
+
+    start = timeInSeconds();
+    quickSort(w);
+    print("quickSort:", timeInSeconds() - start);
+}
+```
+
+On one computer, it printed `0.226304` for `bubbleSort` and `0.003166` for `quickSort`. With 8000 elements, instead of 4000, the first one becomes much slower, and the second one almost does not change.
+
+- Both count from January 1, 1970, so a single value says little, and only the difference matters:
+
+  | Java | Turbo Moisil |
+  |---|---|
+  | `long start = System.currentTimeMillis();` | `var start = timeInSeconds();` |
+  | `(System.currentTimeMillis() - start) / 1000.0` | `timeInSeconds() - start` |
+
+- The result is an exact number with at most 6 decimals, so nothing has to be divided or rounded.
+- The time is **approximate**: it is different each time, because the computer also does other things. The first algorithm of a program is often a little slower.
+- Measure without `showSteps()`. Printing the steps can take much longer than the algorithm.
+- Copy the list before, as above. A list that is already sorted is not a fair race.
+
+To compare more sizes, put the results in a list of rows and print them with `printTable`:
+
+```moi
+function main(): void {
+    rational[][] rows = [];
+    for (n in [1000, 2000, 4000, 8000]) {
+        int[] v = [random(1, 1000000) for (i in range(0, n))];
+        int[] w = copyOf(v);
+
+        var start = timeInSeconds();
+        bubbleSort(v);
+        var bubble = timeInSeconds() - start;
+
+        start = timeInSeconds();
+        quickSort(w);
+        append(rows, [n, bubble, timeInSeconds() - start]);
+    }
+    printTable(["elements", "bubbleSort", "quickSort"], rows);
+}
+```
+
+On one computer:
+
+```text
+elements | bubbleSort | quickSort
+---------+------------+----------
+    1000 |   0.032843 |  0.001068
+    2000 |   0.094229 |  0.001674
+    4000 |   0.212713 |  0.002636
+    8000 |   0.411221 |  0.001916
+```
+
+`printTable` makes each column as wide as it needs, and adds zeros where some numbers have fewer decimals: `0.23852` becomes `0.238520` under `0.094229`. All the values are of the same kind, as in any list of lists. To put texts and numbers together, make texts of the numbers: `["Ana", concat(10)]`.

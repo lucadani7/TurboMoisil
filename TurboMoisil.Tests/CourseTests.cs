@@ -119,7 +119,7 @@ public class CourseTests
     [Theory]
     [InlineData("evaluate(\"2*(3+4)\");",
         "evaluate: the postfix form is 2 3 4 + *\nevaluate: 3 + 4 = 7\nevaluate: 2 * 7 = 14")]
-    [InlineData("divisorCount(12);", "divisorCount: 12 = 2 ** 2 * 3\ndivisorCount: (2 + 1) * (1 + 1) = 6")]
+    [InlineData("divisorCount(12);", "divisorCount: 12 = (2 ** 2) * 3\ndivisorCount: (2 + 1) * (1 + 1) = 6")]
     [InlineData("pickFromEnds([1, 5, 2]);",
         "pickFromEnds: player 1 takes 1\npickFromEnds: player 2 takes 5\npickFromEnds: player 1 takes 2")]
     public void Steps(string statements, string expected) => Assert.Equal(expected, Moi.Steps(statements));

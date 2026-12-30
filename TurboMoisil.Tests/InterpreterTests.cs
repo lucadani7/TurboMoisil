@@ -152,4 +152,32 @@ public class InterpreterTests
         const string source = "function f(int a): int { return 1 + f(a + 1); } function main(): void { print(f(0)); }";
         Assert.Equal(Messages.TooManyCalls, Assert.Throws<LanguageException>(() => Moi.RunProgram(source)).Message);
     }
+
+    [Theory]
+    [InlineData("var start = timeInSeconds(); var time = timeInSeconds() - start; print(time >= 0, time < 10);", "true true")]
+    // At most 6 decimals, and later than 2024
+    [InlineData("var now = timeInSeconds() * 1000000; print(now == int(now), timeInSeconds() > 1704067200);", "true true")]
+    [InlineData("var last = timeInSeconds(); bool back = false; for (i in range(0, 2000)) { var now = timeInSeconds(); if (now < last) { back = true; } last = now; } print(back);", "false")]
+    public void Measures_time(string statements, string expected) => Assert.Equal(expected, Moi.Run(statements));
+
+    [Theory]
+    [InlineData("printTable([\"n\", \"square\"], [[9, 81], [10, 100]]);", " n | square\n---+-------\n 9 |     81\n10 |    100")]
+    [InlineData("printTable([[1, 20], [300, 4]]);", "  1 | 20\n300 |  4")]
+    // Texts are aligned to the left, and nothing is left after the last one
+    [InlineData("printTable([\"name\", \"city\"], [[\"Ștefan\", \"Cluj\"], [\"Ana\", \"Iași\"]]);", "name   | city\n-------+-----\nȘtefan | Cluj\nAna    | Iași")]
+    [InlineData("printTable([\"n\", \"part\"], [[1, div(1, 4)], [20, div(1, 3)]]);", " n | part\n---+-----\n 1 | 0.25\n20 |  1/3")]
+    // As many decimals in the whole column, but not with fractions
+    [InlineData("rational[][] v = [[1000, div(23852, 100000)], [20, div(543935, 1000000)], [3, 2]]; printTable([\"n\", \"time\"], v);", "   n |     time\n-----+---------\n1000 | 0.238520\n  20 | 0.543935\n   3 | 2.000000")]
+    [InlineData("printTable([[-0.5], [12.25]]);", "-0.50\n12.25")]
+    [InlineData("rational?[][] v = [[div(1, 2)], [null], [div(1, 4)]]; printTable(v);", "0.50\nnull\n0.25")]
+    [InlineData("printTable([[0.1 + 0.2], [0.5]]);", "0.30000000000000004\n                0.5")]
+    [InlineData("int?[][] v = [[1, null], [22, 3]]; printTable(v);", " 1 | null\n22 |    3")]
+    [InlineData("int[][] v = []; printTable([\"a\", \"b\"], v); printTable(v);", "a | b\n--+--")]
+    public void Prints_tables(string statements, string expected) => Assert.Equal(expected, Moi.Run(statements));
+
+    [Theory]
+    [InlineData("printTable([\"a\", \"b\"], [[1, 2], [3]]);", "Row 1 of the table has length 1, but it needs 2")]
+    [InlineData("printTable([1, 2]);", Messages.TableNeedsRows)]
+    public void Explains_errors_in_tables(string statements, string expected) =>
+        Assert.Equal(expected, Assert.Throws<LanguageException>(() => Moi.Run(statements)).Message);
 }

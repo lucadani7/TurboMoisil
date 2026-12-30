@@ -77,6 +77,8 @@ public static class OtherNames
         ("log(x, 2)", "log2"),
         ("random", "rand mt_rand randint randrange"),
         ("randomSeed", "seed srand"),
+        ("printTable", "table console_table disp"),
+        ("timeInSeconds", "currentTimeMillis nanoTime clock time microtime hrtime perf_counter tic toc"),
         ("binomial", "nCr comb nchoosek"),
 
         // Exact mathematics

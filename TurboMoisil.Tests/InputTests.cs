@@ -67,4 +67,26 @@ public class InputTests
         Interpreter.Run(program, _ => { }, (_, _) => { }, new InputReader(new StringReader("5"), questions.Add));
         Assert.Equal("n = ", string.Concat(questions));
     }
+
+    [Theory]
+    [InlineData("print(readInt());", "7 * 3", "Only a number can be read here, but after 7 there is \"* 3\". To type a calculation, read it as a text: evaluate(readLine())")]
+    [InlineData("print(readInt());", "2 ** 64", "Only a number can be read here, but after 2 there is \"** 64\". To type a calculation, read it as a text: evaluate(readLine())")]
+    [InlineData("print(readInts(2));", "1 7 - 3", "Only a number can be read here, but after 7 there is \"- 3\". To type a calculation, read it as a text: evaluate(readLine())")]
+    [InlineData("print(readDouble());", "2.5 +(1 + 2)", "Only a number can be read here, but after 2.5 there is \"+(1 + 2)\". To type a calculation, read it as a text: evaluate(readLine())")]
+    [InlineData("print(readRational());", "1 / 3", "Write the fraction without spaces: 1/3")]
+    public void Does_not_read_only_a_part_of_a_calculation(string statements, string data, string expected) =>
+        Assert.Equal(expected, Assert.Throws<LanguageException>(() => Moi.Run(statements, data)).Message);
+
+    [Theory]
+    // More numbers on a line, also with a sign
+    [InlineData("print(readInt(), readInt());", "7 -3", "7 -3")]
+    [InlineData("print(readInt());", "7 +3", "7")]
+    [InlineData("print(readRational());", "1 -1/3", "1")]
+    // The sign is read by the program
+    [InlineData("int a = readInt(); string sign = readWord(); print(a, sign, readInt());", "7 * 3", "7 * 3")]
+    // Notes in a file
+    [InlineData("print(readInt());", "7 // how many", "7")]
+    [InlineData("print(readInt());", "7 (more)", "7")]
+    public void Still_reads_what_is_after_a_number(string statements, string data, string expected) =>
+        Assert.Equal(expected, Moi.Run(statements, data));
 }

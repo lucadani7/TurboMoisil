@@ -42,15 +42,68 @@ public static class NumberTheory
         var limit = (int)BigInteger.Max(n, 0);
         var composite = new bool[limit + 1];
         var primes = new List<int>();
+        var done = false;
         for (var i = 2; i <= limit; i++)
         {
             if (composite[i]) continue;
             primes.Add(i);
-            if ((long)i * i > limit) continue;
-            step?.Invoke(Steps.CrossOut(i));
-            for (var j = (long)i * i; j <= limit; j += i) composite[j] = true;
+            var square = (long)i * i;
+            if (square <= limit)
+            {
+                step?.Invoke(Steps.CrossOut(i, square));
+                for (var j = square; j <= limit; j += i) composite[j] = true;
+            }
+            else if (!done)
+            {
+                done = true;
+                step?.Invoke(Steps.RestIsPrime(i, limit));
+            }
         }
-        if (limit >= 2) step?.Invoke(Steps.RestIsPrime(limit));
+        return primes;
+    }
+
+    /// <summary>
+    /// All the primes between two numbers, including both, in the order from the first to the second.
+    /// It keeps only the numbers between them, so they can be much larger than for a sieve from 2.
+    /// </summary>
+    public static List<BigInteger> PrimesRange(BigInteger from, BigInteger to, Action<string>? step)
+    {
+        if (from > to)
+        {
+            var descending = PrimesRange(to, from, step);
+            descending.Reverse();
+            return descending;
+        }
+
+        var (low, high) = (BigInteger.Max(from, 2), to);
+        if (high < low) return [];
+        if (high - low >= MaxSieve || high > (BigInteger)MaxSieve * MaxSieve) throw new RuntimeException(Messages.NumberTooLarge);
+
+        var (first, last) = ((long)low, (long)high);
+        var root = (long)Math.Sqrt(last);
+        while (root * root > last) root--;
+        while ((root + 1) * (root + 1) <= last) root++;
+
+        var composite = new bool[last - first + 1];
+        foreach (var prime in Primes(root, null))
+        {
+            var start = Math.Max((long)prime * prime, (first + prime - 1) / prime * prime);
+            if (start > last) continue;
+            step?.Invoke(Steps.CrossOut(prime, start));
+            for (var j = start; j <= last; j += prime) composite[j - first] = true;
+        }
+        if (step != null)
+        {
+            var next = root + 1;
+            while (!IsPrime(next)) next++;
+            step(Steps.RestIsPrime(next, last));
+        }
+
+        var primes = new List<BigInteger>();
+        for (var i = 0; i < composite.Length; i++)
+        {
+            if (!composite[i]) primes.Add(first + i);
+        }
         return primes;
     }
 
@@ -96,6 +149,20 @@ public static class NumberTheory
         return false;
     }
 
+    /// <summary>The primes in increasing order, each with its exponent: 12 is 2 with 2, and 3 with 1.</summary>
+    public static List<(BigInteger Prime, int Exponent)> FactorizeToPowers(BigInteger n, Action<string>? step)
+    {
+        string? first = null;
+        List<(BigInteger, int)> powers = [.. Factorize(n, step == null ? null : text =>
+        {
+            first ??= text;
+            step(text);
+        }).CountBy(prime => prime).Select(pair => (pair.Key, pair.Value))];
+        // For a prime, or for two different primes like 34567 = 13 * 2659, the first step has already said it
+        if (step != null && n > 1 && Steps.Factors(n, powers) is var line && line != first) step(line);
+        return powers;
+    }
+
     /// <summary>The prime factors in increasing order: 12 is 2, 2, 3.</summary>
     public static List<BigInteger> Factorize(BigInteger n, Action<string>? step)
     {
@@ -103,7 +170,8 @@ public static class NumberTheory
         var factors = new List<BigInteger>();
         for (var divisor = 2; divisor < TrialLimit && (BigInteger)divisor * divisor <= n; divisor++)
         {
-            while (n % divisor == 0)
+            // The last factor is told below, as a prime, not as 2 = 2 * 1
+            while (n != divisor && n % divisor == 0)
             {
                 step?.Invoke(Steps.Factor(n, divisor));
                 factors.Add(divisor);
@@ -294,8 +362,8 @@ public static class NumberTheory
 
     private static List<(BigInteger Prime, int Exponent)> PrimePowers(BigInteger n, Action<string>? step)
     {
-        var powers = Factorize(n, null).CountBy(prime => prime).Select(pair => (pair.Key, pair.Value)).ToList();
-        if (powers.Count > 0) step?.Invoke(Steps.PrimePowers(n, powers));
+        var powers = FactorizeToPowers(n, null);
+        if (powers.Count > 0) step?.Invoke(Steps.Factors(n, powers));
         return powers;
     }
 

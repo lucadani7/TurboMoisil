@@ -1,4 +1,5 @@
 using System.Numerics;
+using TurboMoisil.Algorithms;
 using TurboMoisil.Language;
 using TurboMoisil.Symbolic;
 
@@ -254,6 +255,22 @@ public sealed partial class Interpreter
                 return frame =>
                 {
                     var line = string.Join(" ", Evaluate(values, frame).Select(Values.Format));
+                    Show(() => _print(line));
+                    return null;
+                };
+            case "printTable":
+                return frame =>
+                {
+                    var arguments = Evaluate(values, frame);
+                    var lines = Operations.At(e, () => Table.Lines(arguments.Length == 2 ? (List<object?>)arguments[0]! : null, (List<object?>)arguments[^1]!));
+                    foreach (var line in lines) Show(() => _print(line));
+                    return null;
+                };
+            case "showFactors":
+                return frame =>
+                {
+                    var n = (BigInteger)values[0](frame)!;
+                    var line = Operations.At(e, () => Steps.Factors(n, NumberTheory.FactorizeToPowers(n, null)));
                     Show(() => _print(line));
                     return null;
                 };
