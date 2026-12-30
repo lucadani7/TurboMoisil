@@ -91,11 +91,10 @@ In 1967 there was also something that was not a language. In the article [Nondet
 | 2012 | TypeScript | Anders Hejlsberg and his team, Microsoft | Types for JavaScript | Mistakes with types are found before the start |
 | 2014 | Swift | Chris Lattner and others, Apple | A safer language for phones | `int?` and `??` |
 | 2015 | Rust | Graydon Hoare, then Mozilla and many others | Safe memory, without a price in speed | No `null` by surprise |
+| 2019 | **Alk** | Dorel Lucanu, Alexandru-Ioan Lungu and others, Alexandru Ioan Cuza University of Iași | Algorithms written close to pseudocode, which can also be analyzed and proved | The closest to us in purpose: made for learning algorithms, and it also has `choose`, `success` and `failure`. [More about both](comparisons.md#turbo-moisil-and-alk) |
 | 2026 | **Turbo Moisil** | Luca Daniel Ionescu | Classic algorithms and exact mathematics, with steps | That's us! |
 
-The year of Rust is that of version 1.0.
-
-[Alk](comparisons.md#turbo-moisil-and-alk), made by Dorel Lucanu and his team at the Alexandru Ioan Cuza University of Iași, is the closest to us in purpose: it is also made for learning algorithms.
+The years of Rust and Alk are those of version 1.0. An [earlier form of Alk](https://github.com/kframework/alk-semantics) was started by Dorel Lucanu in 2013.
 
 ## The family album
 
