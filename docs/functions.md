@@ -8,6 +8,7 @@ Each function has the first version where it is available. **Work in progress...
 - **Reading data**: [`readInt`](#readint), [`readInts`](#readints), [`readRational`](#readrational), [`readDouble`](#readdouble), [`readWord`](#readword), [`readLine`](#readline), [`readKey`](#readkey), [`hasInput`](#hasinput)
 - **Files**: [`readFrom`](#readfrom), [`readLines`](#readlines), [`fileExists`](#fileexists), [`printTo`](#printto)
 - **Numbers**: [`div`](#div), [`intdiv`](#intdiv), [`mod`](#mod), [`abs`](#abs), [`floor`](#floor), [`ceil`](#ceil), [`round`](#round), [`decimals`](#decimals), [`min`](#min), [`max`](#max), [`sum`](#sum), [`product`](#product), [`int`](#int), [`rational`](#rational), [`double`](#double), [`complex`](#complex), [`expr`](#expr)
+- **Statistics**: [`mean`](#mean), [`weightedMean`](#weightedmean), [`geometricMean`](#geometricmean), [`harmonicMean`](#harmonicmean), [`median`](#median), [`quartiles`](#quartiles), [`quantile`](#quantile), [`modes`](#modes), [`frequencies`](#frequencies), [`variance`](#variance), [`standardDeviation`](#standarddeviation), [`sampleVariance`](#samplevariance), [`sampleStandardDeviation`](#samplestandarddeviation), [`covariance`](#covariance), [`correlation`](#correlation), [`linearRegression`](#linearregression)
 - **Exact functions**: [`sqrt`](#sqrt), [`exp`](#exp), [`ln`](#ln), [`log`](#log), [`sin`](#sin), [`cos`](#cos), [`tan`](#tan), [`arcsin`](#arcsin), [`arccos`](#arccos), [`arctan`](#arctan)
 - **Number theory**: [`gcd`](#gcd), [`lcm`](#lcm), [`extendedGcd`](#extendedgcd), [`isPrime`](#isprime), [`primes`](#primes), [`primesRange`](#primesrange), [`factorize`](#factorize), [`showFactors`](#showfactors), [`divisors`](#divisors), [`divisorCount`](#divisorcount), [`divisorSum`](#divisorsum), [`totient`](#totient), [`powMod`](#powmod), [`modInverse`](#modinverse), [`chineseRemainder`](#chineseremainder), [`fibonacci`](#fibonacci)
 - **Numeral systems**: [`toBase`](#tobase), [`fromBase`](#frombase), [`fractionFromBase`](#fractionfrombase), [`convertBase`](#convertbase)
@@ -743,6 +744,265 @@ print(expr(2) ** div(1, 2));
 
 ```
 sqrt(2)
+```
+
+## Statistics
+
+### mean
+
+`mean(T[] v): rational, or double for doubles`
+
+*Work in progress...*
+
+The arithmetic mean: the sum of the numbers, divided by how many they are. In other languages it is often called average.
+
+```moi
+print(mean([7, 9, 10, 4, 10]), mean([1, 2, 4]));
+```
+
+```
+8 7/3
+```
+
+### weightedMean
+
+`weightedMean(T[] v, T[] weights): rational, or double for doubles`
+
+*Work in progress...*
+
+The mean where each number counts as much as its weight, like an exam that counts three times.
+
+```moi
+print(weightedMean([8, 10], [1, 3]));
+```
+
+```
+9.5
+```
+
+### geometricMean
+
+`geometricMean(T[] v): expr, or double for doubles`
+
+*Work in progress...*
+
+For n positive numbers, the root of order n of their product. It is the right mean for things that multiply, like growth.
+
+```moi
+print(geometricMean([2, 8]), geometricMean([1, 2, 3]));
+```
+
+```
+4 6 ** (1/3)
+```
+
+### harmonicMean
+
+`harmonicMean(T[] v): rational, or double for doubles`
+
+*Work in progress...*
+
+How many numbers there are, divided by the sum of 1 divided by each of them. It is the mean speed for equal distances. The numbers must be positive.
+
+```moi
+print(harmonicMean([40, 60]));
+```
+
+```
+48
+```
+
+### median
+
+`median(T[] v): rational, or double for doubles`
+
+*Work in progress...*
+
+The number in the middle, after sorting. If there are two in the middle, it is their mean. The list itself does not change.
+
+```moi
+print(median([7, 9, 10, 4, 10]), median([4, 1, 3, 2]));
+```
+
+```
+9 2.5
+```
+
+### quartiles
+
+`quartiles(T[] v): rational[], or double[] for doubles`
+
+*Work in progress...*
+
+The three numbers that divide a sorted list into four parts. The second one is the median. If a place falls between two numbers, the result is between them too, as in NumPy, R and Excel.
+
+```moi
+print(quartiles([1, 2, 3, 4, 5, 6]), quartiles([7, 9, 10, 4, 10]));
+```
+
+```
+[2.25, 3.5, 4.75] [7, 9, 10]
+```
+
+### quantile
+
+`quantile(T[] v, rational p): rational, or double for doubles, where p is from 0 to 1`
+
+*Work in progress...*
+
+The number at a part of the way through a sorted list, from 0 for the smallest to 1 for the largest: 0.5 gives the median, and 0.9 the 90th percentile.
+
+```moi
+print(quantile([1, 2, 3, 4, 5, 6], 0.9), quantile([1, 2, 3, 4, 5, 6], div(1, 4)));
+```
+
+```
+5.5 2.25
+```
+
+### modes
+
+`modes(T[] v): T[]`
+
+*Work in progress...*
+
+The values that appear most often, from the smallest. There can be more of them. It also works for texts.
+
+```moi
+print(modes([7, 9, 10, 4, 10]), modes([1, 2, 2, 1, 3]));
+```
+
+```
+[10] [1, 2]
+```
+
+### frequencies
+
+`frequencies(T[] v): map<T, int>`
+
+*Work in progress...*
+
+How many times each value appears. It also works for texts.
+
+```moi
+print(frequencies([7, 9, 10, 4, 10]), frequencies(["a", "b", "a"]));
+```
+
+```
+{4: 1, 7: 1, 9: 1, 10: 2} {"a": 2, "b": 1}
+```
+
+### variance
+
+`variance(T[] v): rational, or double for doubles`
+
+*Work in progress...*
+
+How far the numbers are from their mean: the mean of the squares of the differences. It divides by how many numbers there are, so it is for all the data. If the numbers are only a sample, use sampleVariance.
+
+```moi
+print(variance([7, 9, 10, 4, 10]));
+```
+
+```
+5.2
+```
+
+### standardDeviation
+
+`standardDeviation(T[] v): expr, or double for doubles`
+
+*Work in progress...*
+
+The square root of the variance, for all the data. If the numbers are only a sample, use sampleStandardDeviation.
+
+```moi
+print(standardDeviation([7, 9, 10, 4, 10]), standardDeviation([2, 4, 4, 4, 5, 5, 7, 9]));
+```
+
+```
+sqrt(130) / 5 2
+```
+
+### sampleVariance
+
+`sampleVariance(T[] v): rational, or double for doubles`
+
+*Work in progress...*
+
+Estimates the variance of all the data from a sample of n numbers, so it divides by n - 1 and not by n. It is what var does in R.
+
+```moi
+print(sampleVariance([7, 9, 10, 4, 10]));
+```
+
+```
+6.5
+```
+
+### sampleStandardDeviation
+
+`sampleStandardDeviation(T[] v): expr, or double for doubles`
+
+*Work in progress...*
+
+The square root of the variance of a sample. It is what sd does in R.
+
+```moi
+print(sampleStandardDeviation([7, 9, 10, 4, 10]));
+```
+
+```
+sqrt(26) / 2
+```
+
+### covariance
+
+`covariance(T[] xs, T[] ys): rational, or double for doubles`
+
+*Work in progress...*
+
+Tells if two lists grow together: positive if they do, negative if one falls when the other grows. It divides by how many pairs there are.
+
+```moi
+print(covariance([1, 2, 3], [2, 4, 5]), covariance([1, 2, 3], [6, 4, 2]));
+```
+
+```
+1 -4/3
+```
+
+### correlation
+
+`correlation(T[] xs, T[] ys): expr, or double for doubles`
+
+*Work in progress...*
+
+How close the pairs from two lists are to a line, from -1 to 1. At 1 they are exactly on a line that goes up, and at -1 on one that goes down.
+
+```moi
+print(correlation([1, 2, 3], [2, 4, 5]), correlation([1, 2, 3], [6, 4, 2]));
+```
+
+```
+3 * sqrt(21) / 14 -1
+```
+
+### linearRegression
+
+`linearRegression(T[] xs, T[] ys, symbol x): expr`
+
+*Work in progress...*
+
+The line that is closest to some points, as a formula in x. It makes the sum of the squares of the vertical distances as small as possible.
+
+```moi
+symbol x;
+print(linearRegression([1, 2, 3], [2, 4, 5], x));
+```
+
+```
+3 * x / 2 + 2/3
 ```
 
 ## Exact functions

@@ -23,6 +23,7 @@
   [null](#null) ·
   [classes](#classes) ·
   [exact mathematics](#exact-mathematics) ·
+  [statistics](#statistics) ·
   [nondeterministic algorithms](#nondeterministic-algorithms) ·
   [reading data](#reading-data) ·
   [help and errors](#help-and-errors)
@@ -927,6 +928,79 @@ function main(): void {
 ```
 
 With one real solution, it comes from Cardano's formula, with cube roots. With three, that formula would need complex numbers although the solutions are real, so they are written with the angle found by Viete. After `showSteps();` you see which case it is. For larger degrees, only some equations have an exact answer: write a number as a double, like `1.0`, for approximate solutions.
+
+## Statistics
+
+***Work in progress...***
+
+```moi
+function main(): void {
+    int[] marks = [7, 9, 10, 4, 10];
+    print(mean(marks), median(marks), modes(marks));
+    print(frequencies(marks));
+    print(variance(marks), standardDeviation(marks));
+
+    // Hours of study, and the marks after them
+    symbol x;
+    int[] hours = [1, 2, 3, 4];
+    int[] results = [4, 6, 7, 9];
+    var line = linearRegression(hours, results, x);
+    print(line, substitute(line, x, 5));
+}
+```
+
+```
+8 9 [10]
+{4: 1, 7: 1, 9: 1, 10: 2}
+5.2 sqrt(130) / 5
+8 * x / 5 + 5/2 21/2
+```
+
+- **Results are exact** for integers and fractions. For doubles, they are doubles, and `double(standardDeviation(marks))` changes an exact one.
+- `modes` gives a list, because more values can appear equally often.
+- An empty list is an error, because it has no mean.
+- After `showSteps()`, most of these functions explain what they calculate.
+
+### Quartiles
+
+Three quartiles divide the sorted numbers into four parts, and the one in the middle is the median. For the other two there are several definitions, so programs can give different answers for the same numbers. Here `quartiles` and `quantile` do what NumPy, R and `QUARTILE.INC` from Excel do by default:
+
+```moi
+function main(): void {
+    showSteps();
+    print(quartiles([1, 2, 3, 4, 5, 6]));
+    hideSteps();
+    print(quantile([1, 2, 3, 4, 5, 6], 0.9));
+}
+```
+
+```
+  quartiles: in order: [1, 2, 3, 4, 5, 6]
+  quartiles: 0.25 of the way from position 0 to 5 is 1.25, between 2 and 3: 2 + 0.25 * (3 - 2) = 2.25
+  quartiles: 0.5 of the way from position 0 to 5 is 2.5, between 3 and 4: 3 + 0.5 * (4 - 3) = 3.5
+  quartiles: 0.75 of the way from position 0 to 5 is 3.75, between 4 and 5: 4 + 0.75 * (5 - 4) = 4.75
+[2.25, 3.5, 4.75]
+5.5
+```
+
+- The first quartile is at a quarter of the way from the first number to the last one. If this falls between two numbers, the result is between them too.
+- `quantile` takes any part from 0 to 1, so `0.9` is the 90th percentile.
+- Another method, easier by hand, takes the medians of the two halves. For the numbers from above it gives 2 and 5.
+- For the distance between the quartiles, write `q[2] - q[0]`, where `var q = quartiles(v);`.
+
+### Divided by n or by n - 1?
+
+The variance is the mean of the squares of the differences from the mean. For the marks from above, the squares are 1, 1, 4, 16 and 4, so it is 26 / 5 = 5.2. But languages do not agree:
+
+| | Divides by | For the marks from above |
+|---|---|---|
+| `variance` here, `var` in NumPy | `n` | `5.2` |
+| `sampleVariance` here, `var` in R | `n - 1` | `6.5` |
+
+- **Use `variance` when you have all the data,** like the marks of the whole class. It is the definition from school, and it also works for a single number.
+- **Use `sampleVariance` when you have only a part of the data,** like 5 pupils from a large school, and want to estimate the variance of all of it. The mean of the sample is closer to its own numbers than the real mean, so dividing by `n` would give too little.
+
+`standardDeviation` and `sampleStandardDeviation` are the square roots of the two.
 
 ## Nondeterministic algorithms
 

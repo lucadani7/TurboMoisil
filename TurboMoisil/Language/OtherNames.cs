@@ -67,6 +67,19 @@ public static class OtherNames
         ("values", "array_values"),
         ("a test with != null", "isset is_null"),
 
+        // Statistics
+        ("mean", "average avg"),
+        ("modes", "mode multimode"),
+        ("quantile", "percentile quantiles nanquantile"),
+        ("frequencies", "Counter frequency array_count_values value_counts"),
+        ("standardDeviation, or sampleStandardDeviation for a sample", "stdev std stddev pstdev sd standard_deviation"),
+        ("variance, or sampleVariance for a sample", "pvariance"),
+        ("covariance", "cov"),
+        ("correlation", "corr corrcoef cor"),
+        ("linearRegression", "linear_regression polyfit linregress"),
+        ("geometricMean", "geometric_mean gmean"),
+        ("harmonicMean", "harmonic_mean hmean"),
+
         // Numbers
         ("the operator **", "pow power"),
         ("mod", "floorMod"),

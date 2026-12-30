@@ -22,6 +22,11 @@ public static partial class FunctionHelp
             "div", "intdiv", "mod", "abs", "floor", "ceil", "round", "decimals", "min", "max", "sum", "product", "int", "rational", "double",
             "complex", "expr"
         ]),
+        ("Statistics",
+        [
+            "mean", "weightedMean", "geometricMean", "harmonicMean", "median", "quartiles", "quantile", "modes", "frequencies", "variance",
+            "standardDeviation", "sampleVariance", "sampleStandardDeviation", "covariance", "correlation", "linearRegression"
+        ]),
         ("Exact functions",
         [
             "sqrt", "exp", "ln", "log", "sin", "cos", "tan", "arcsin", "arccos", "arctan"

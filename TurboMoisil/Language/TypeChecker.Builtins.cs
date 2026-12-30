@@ -284,6 +284,25 @@ public sealed partial class TypeChecker
         ["round"] = ("round(x): int, or round(x, int count): rational, with a number of decimals", 1, 2),
         ["sum"] = ("sum(T[] v): T", 1, 1),
         ["product"] = ("product(T[] v): T", 1, 1),
+
+        // Statistics
+        ["mean"] = ("mean(T[] v): rational, or double for doubles", 1, 1),
+        ["weightedMean"] = ("weightedMean(T[] v, T[] weights): rational, or double for doubles", 2, 2),
+        ["geometricMean"] = ("geometricMean(T[] v): expr, or double for doubles", 1, 1),
+        ["harmonicMean"] = ("harmonicMean(T[] v): rational, or double for doubles", 1, 1),
+        ["median"] = ("median(T[] v): rational, or double for doubles", 1, 1),
+        ["quartiles"] = ("quartiles(T[] v): rational[], or double[] for doubles", 1, 1),
+        ["quantile"] = ("quantile(T[] v, rational p): rational, or double for doubles, where p is from 0 to 1", 2, 2),
+        ["modes"] = ("modes(T[] v): T[]", 1, 1),
+        ["frequencies"] = ("frequencies(T[] v): map<T, int>", 1, 1),
+        ["variance"] = ("variance(T[] v): rational, or double for doubles", 1, 1),
+        ["standardDeviation"] = ("standardDeviation(T[] v): expr, or double for doubles", 1, 1),
+        ["sampleVariance"] = ("sampleVariance(T[] v): rational, or double for doubles", 1, 1),
+        ["sampleStandardDeviation"] = ("sampleStandardDeviation(T[] v): expr, or double for doubles", 1, 1),
+        ["covariance"] = ("covariance(T[] xs, T[] ys): rational, or double for doubles", 2, 2),
+        ["correlation"] = ("correlation(T[] xs, T[] ys): expr, or double for doubles", 2, 2),
+        ["linearRegression"] = ("linearRegression(T[] xs, T[] ys, symbol x): expr", 3, 3),
+
         ["toBase"] = ("toBase(x, int base): string, with a base from 2 to 36, where the period is between parentheses, like 0.0(0011)", 2, 2),
         ["decimals"] = ("decimals(x, int count): string, rounded, like 8.67", 2, 2),
         ["join"] = ("join(T[] v, string separator): string", 2, 2),
@@ -538,6 +557,30 @@ public sealed partial class TypeChecker
 
             case "sum" or "product":
                 return CheckTotal(call);
+
+            case "modes" or "frequencies":
+                var counted = CheckListArgument(args[0]);
+                if (!counted.Element.IsKey) throw Error(args[0], Messages.InvalidKey(counted.Element));
+                return call.Function == "modes" ? counted : new MapType(counted.Element, MoiType.Int);
+
+            case "mean" or "weightedMean" or "geometricMean" or "harmonicMean" or "median" or "variance" or "sampleVariance"
+                or "standardDeviation" or "sampleStandardDeviation" or "covariance" or "correlation":
+                var isDouble = CheckNumberLists(call, args) == MoiType.Double;
+                if (isDouble) return MoiType.Double;
+                return call.Function is "geometricMean" or "standardDeviation" or "sampleStandardDeviation" or "correlation" ? MoiType.Expr : MoiType.Rational;
+
+            case "quartiles":
+                return new ArrayType(CheckNumberLists(call, args) == MoiType.Double ? MoiType.Double : MoiType.Rational);
+
+            case "quantile":
+                var quantile = CheckNumberLists(call, [args[0]]) == MoiType.Double ? MoiType.Double : MoiType.Rational;
+                if (CheckNotNull(args[1]) != MoiType.Double) Expect(args[1], MoiType.Rational);
+                return quantile;
+
+            case "linearRegression":
+                CheckNumberLists(call, [.. args.Take(2)]);
+                Expect(args[2], MoiType.Symbol);
+                return MoiType.Expr;
 
             case "join":
                 CheckListArgument(args[0]);
@@ -936,6 +979,20 @@ public sealed partial class TypeChecker
         if (isForMatrix) Expect(call.Arguments[0], MoiType.Matrix);
         for (var i = isForMatrix ? 1 : 0; i < function.Parameters.Length; i++) Expect(call.Arguments[i], function.Parameters[i]);
         return isForMatrix ? MoiType.Matrix : function.Result;
+    }
+
+    // For functions with lists of real numbers. Returns the widest of their types.
+    private MoiType CheckNumberLists(CallExpr call, IReadOnlyList<Expr> lists)
+    {
+        var widest = MoiType.Int;
+        foreach (var argument in lists)
+        {
+            var list = CheckListArgument(argument);
+            if (list.Element == MoiType.Unknown) continue;
+            if (!list.Element.IsRealNumber) throw Error(argument, Messages.ExpectedNumber(call.Function, list));
+            widest = MoiType.Common(widest, list.Element)!;
+        }
+        return widest;
     }
 
     private MoiType CheckTotal(CallExpr call)

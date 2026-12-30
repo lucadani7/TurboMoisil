@@ -402,6 +402,13 @@ public static class Messages
     public static string AssertionFailedBecause(string message) => $"This assertion is false: {message}";
     public static string NoSuchPlace(BigInteger position, int last) => last < 0 ? "The list is empty" : $"Position {position} is not between 0 and {last}";
     public static string NeedsElements(string function) => $"{function} needs at least one element";
+    public static string NeedsTwoElements(string function) => $"{function} needs at least two elements";
+    public static string NeedsPositive(string function) => $"{function} needs positive numbers";
+    public static string NeedsPairs(int first, int second) => $"The two lists must have the same length, but one has {first} and the other has {second}";
+    public const string PartOutside = "The part must be from 0 to 1, like 0.9 for 90%";
+    public const string ZeroWeights = "At least one weight must be different from 0";
+    public static string EqualValues(string function) => $"In {function}, each list needs at least two different values";
+    public const string VerticalLine = "All the values of x are equal, so the line would be vertical";
     public static string ExpressionEnded(string expected) => $"The expression ended, but it still needs {expected}";
     public static string UnexpectedInExpression(string found, int position, string expected) =>
         $"The expression has \"{Shorten(found)}\" at position {position}, but it needs {expected} there";

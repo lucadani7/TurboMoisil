@@ -177,6 +177,29 @@ public static class Builtins
             case "round" when args.Length == 2: return Round(args[0]!, Int(args[1]));
             case "floor" or "ceil" or "round": return Arithmetic.ToInteger(function, args[0]!);
             case "sum": return Arithmetic.Combine(TokenType.Plus, List(args[0]), 0);
+            case "mean": return Statistics.Mean(List(args[0]), step);
+            case "weightedMean":
+                var (weighted, weights) = SameNumbers(args[0], args[1]);
+                return Statistics.WeightedMean(weighted, weights, step);
+            case "geometricMean": return Statistics.GeometricMean(List(args[0]), step);
+            case "harmonicMean": return Statistics.HarmonicMean(List(args[0]), step);
+            case "median": return Statistics.Median(List(args[0]), step);
+            case "quartiles": return Statistics.Quartiles(List(args[0]), step);
+            case "quantile": return Statistics.Quantile(List(args[0]), args[1]!, step);
+            case "modes": return Statistics.Modes(List(args[0]));
+            case "frequencies": return Statistics.Frequencies(List(args[0]));
+            case "variance" or "sampleVariance": return Statistics.Variance(function, List(args[0]), function == "sampleVariance", step);
+            case "standardDeviation" or "sampleStandardDeviation":
+                return Statistics.StandardDeviation(function, List(args[0]), function == "sampleStandardDeviation", step);
+            case "covariance":
+                var (covariedX, covariedY) = SameNumbers(args[0], args[1]);
+                return Statistics.Covariance(covariedX, covariedY);
+            case "correlation":
+                var (correlatedX, correlatedY) = SameNumbers(args[0], args[1]);
+                return Statistics.Correlation(correlatedX, correlatedY, step);
+            case "linearRegression":
+                var (xs, ys) = SameNumbers(args[0], args[1]);
+                return Statistics.LinearRegression(xs, ys, FormulaOf(args[2]), step);
             case "product": return Arithmetic.Combine(TokenType.Star, List(args[0]), 1);
             case "sqrt": return Arithmetic.SquareRoot(args[0]!, step);
             case "complex" when args.Length == 2: return new Complex((double)args[0]!, (double)args[1]!);
@@ -476,6 +499,16 @@ public static class Builtins
     private static RangeTree Tree(object? value) => (RangeTree)value!;
     private static string Text(object? value) => (string)value!;
     private static Graph GraphOf(object? value) => (Graph)value!;
+    // If one of the lists has doubles, both do
+    private static (List<object?>, List<object?>) SameNumbers(object? a, object? b)
+    {
+        var (first, second) = (List(a), List(b));
+        var hasDoubles = first is [double, ..] || second is [double, ..];
+        return hasDoubles ? (ToDoubles(first), ToDoubles(second)) : (first, second);
+
+        static List<object?> ToDoubles(List<object?> list) => [.. list.Select(number => Arithmetic.Convert(number!, "double"))];
+    }
+
     private static List<BigInteger> Ints(object? value) => [.. List(value).Select(Int)];
     private static List<Rational> Rationals(object? value) => [.. List(value).Select(item => (Rational)item!)];
     private static Date DateOf(object? value) => (Date)value!;

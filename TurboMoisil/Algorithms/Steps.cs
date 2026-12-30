@@ -35,6 +35,43 @@ internal static class Steps
         ? $"sort by the digit for {unit}: {List(v)}"
         : $"after subtracting {smallest}, sort by the digit for {unit}: {List(v)}";
 
+    // Statistics
+    public static string Mean(int count, object sum, object mean) =>
+        $"the sum is {Values.Format(sum)}, and there are {count} values, so the mean is {Values.Format(mean)}";
+    public static string WeightedMean(object sum, object weights, object mean) =>
+        $"the sum of the values multiplied by their weights is {Values.Format(sum)}, and the sum of the weights is {Values.Format(weights)}, so the mean is {Values.Format(mean)}";
+    public static string GeometricMean(int count, object product, object mean) =>
+        $"the product is {Values.Format(product)}, and its root of order {count} is {Values.Format(mean)}";
+    public static string HarmonicMean(int count, object sum, object mean) =>
+        $"the sum of 1 divided by each value is {Values.Format(sum)}, and {count} divided by it is {Values.Format(mean)}";
+    public static string InOrder(List<object?> sorted) => $"in order: {Values.Format(sorted)}";
+    public static string Middle(object? median) => $"the one in the middle is {Values.Format(median)}";
+    public static string TwoInMiddle(object left, object right, object median) =>
+        $"the two in the middle are {Values.Format(left)} and {Values.Format(right)}, and their mean is {Values.Format(median)}";
+    public static string ExactPlace(Rational part, int count, int position, object value) =>
+        $"{Values.Format(part)} of the way from position 0 to {count - 1} is position {position}, which has {Values.Format(value)}";
+    public static string BetweenPlaces(Rational part, int count, Rational place, object left, object right, Rational rest, object result) =>
+        $"{Values.Format(part)} of the way from position 0 to {count - 1} is {Values.Format(place)}, between {Values.Format(left)} and {Values.Format(right)}: {Part(left)} + {Part(rest)} * ({Values.Format(right)} - {Part(left)}) = {Values.Format(result)}";
+    public static string SquaredDifferences(List<object?> squares) => $"the squares of the differences from the mean are {Values.Format(squares)}";
+    public static string Variance(object sum, int count, bool isSample, object variance) =>
+        $"their sum is {Values.Format(sum)}, and divided by {(isSample ? $"{count} - 1" : count)} it is {Values.Format(variance)}";
+    public static string DeviationFromVariance(object variance, object deviation) =>
+        $"the square root of {Values.Format(variance)} is {Values.Format(deviation)}";
+    public static string Correlation(object covariance, object varianceX, object varianceY, object correlation) =>
+        $"the covariance is {Values.Format(covariance)}, and the variances are {Values.Format(varianceX)} and {Values.Format(varianceY)}, so {Part(covariance)} / sqrt({Part(varianceX)} * {Part(varianceY)}) = {Values.Format(correlation)}";
+    public static string TwoMeans(object x, object y) => $"the means are {Values.Format(x)} and {Values.Format(y)}";
+    public static string Slope(object covariance, object variance, object slope) =>
+        $"the slope is the covariance divided by the variance of x: {Part(covariance)} / {Part(variance)} = {Values.Format(slope)}";
+    public static string PassesThroughMeans(object x, object y, object slope, object constant) =>
+        $"the line passes through the means, so the constant is {Part(y)} - {Part(slope)} * {Part(x)} = {Values.Format(constant)}";
+
+    // Without parentheses, 1 / 2/3 could be read in two ways
+    private static string Part(object number)
+    {
+        var text = Values.Format(number);
+        return text.Contains('/') || text.StartsWith('-') ? $"({text})" : text;
+    }
+
     // Numbers
     public static string Remainder(BigInteger a, BigInteger b) => $"{a} % {b} = {a % b}";
     public static string LcmFromGcd(BigInteger a, BigInteger b, BigInteger gcd, BigInteger lcm) =>

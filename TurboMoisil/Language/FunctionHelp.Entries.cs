@@ -335,6 +335,10 @@ public static partial class FunctionHelp
             "Makes a new list from the positions from..to-1 of another.",
             "print(copyOfRange([10, 20, 30, 40], 1, 3));",
             "[20, 30]"),
+        ["correlation"] = new(
+            "How close the pairs from two lists are to a line, from -1 to 1. At 1 they are exactly on a line that goes up, and at -1 on one that goes down.",
+            "print(correlation([1, 2, 3], [2, 4, 5]), correlation([1, 2, 3], [6, 4, 2]));",
+            "3 * sqrt(21) / 14 -1"),
         ["cos"] = new(
             "The cosine of an angle in radians. The result is exact when the angle is.",
             "print(cos(pi), cos(div(pi, 4)));",
@@ -351,14 +355,6 @@ public static partial class FunctionHelp
             "How many numbers from 1 to n are divisible by at least one of the divisors.",
             "print(countDivisible(20, [2, 3]));",
             "13"),
-        ["countingSort"] = new(
-            "Sorts integers by counting how many times each appears. It is very fast when they are close to each other.",
-            """
-            int[] v = [3, 1, 3, 2];
-            countingSort(v);
-            print(v);
-            """,
-            "[1, 2, 3, 3]"),
         ["countParenthesizations"] = new(
             "In how many ways parentheses can be added so that a logical expression is true. T is true and F is false.",
             "print(countParenthesizations(\"T|F&T\"));",
@@ -374,6 +370,18 @@ public static partial class FunctionHelp
             print(countPrefix(t, "car"));
             """,
             "2"),
+        ["countingSort"] = new(
+            "Sorts integers by counting how many times each appears. It is very fast when they are close to each other.",
+            """
+            int[] v = [3, 1, 3, 2];
+            countingSort(v);
+            print(v);
+            """,
+            "[1, 2, 3, 3]"),
+        ["covariance"] = new(
+            "Tells if two lists grow together: positive if they do, negative if one falls when the other grows. It divides by how many pairs there are.",
+            "print(covariance([1, 2, 3], [2, 4, 5]), covariance([1, 2, 3], [6, 4, 2]));",
+            "1 -4/3"),
         ["criticalEdges"] = new(
             "The edges without which a part of the graph would be cut off.",
             """
@@ -513,14 +521,14 @@ public static partial class FunctionHelp
             "How many divisors a number has.",
             "print(divisorCount(12));",
             "6"),
-        ["divisors"] = new(
-            "All the divisors of a number, from the smallest.",
-            "print(divisors(12));",
-            "[1, 2, 3, 4, 6, 12]"),
         ["divisorSum"] = new(
             "The sum of the divisors of a number, with 1 and the number itself.",
             "print(divisorSum(12));",
             "28"),
+        ["divisors"] = new(
+            "All the divisors of a number, from the smallest.",
+            "print(divisors(12));",
+            "[1, 2, 3, 4, 6, 12]"),
         ["double"] = new(
             "Converts a number to a double, which is approximate.",
             "print(double(div(1, 3)));",
@@ -727,6 +735,10 @@ public static partial class FunctionHelp
             "Reads a number that has a point, written in another base. The digits that repeat forever are between parentheses.",
             "print(fractionFromBase(\"0.1\", 2), fractionFromBase(\"0.(3)\", 10));",
             "0.5 1/3"),
+        ["frequencies"] = new(
+            "How many times each value appears. It also works for texts.",
+            "print(frequencies([7, 9, 10, 4, 10]), frequencies([\"a\", \"b\", \"a\"]));",
+            "{4: 1, 7: 1, 9: 1, 10: 2} {\"a\": 2, \"b\": 1}"),
         ["fromBase"] = new(
             "Reads an integer written in another base.",
             "print(fromBase(\"7EA\", 16), fromBase(\"1010\", 2));",
@@ -751,6 +763,10 @@ public static partial class FunctionHelp
             print(geneticSearch((x - 7) ** 2, [x], 0, 20));
             """,
             "[7]"),
+        ["geometricMean"] = new(
+            "For n positive numbers, the root of order n of their product. It is the right mean for things that multiply, like growth.",
+            "print(geometricMean([2, 8]), geometricMean([1, 2, 3]));",
+            "4 6 ** (1/3)"),
         ["getDay"] = new(
             "The day of a date in its month.",
             "print(getDay(date(1867, 6, 19)));",
@@ -810,6 +826,10 @@ public static partial class FunctionHelp
             "The moves that solve the Towers of Hanoi. Each has the rod that a disk leaves and the rod where it goes.",
             "print(hanoi(2));",
             "[[1, 2], [1, 3], [2, 3]]"),
+        ["harmonicMean"] = new(
+            "How many numbers there are, divided by the sum of 1 divided by each of them. It is the mean speed for equal distances. The numbers must be positive.",
+            "print(harmonicMean([40, 60]));",
+            "48"),
         ["hasInput"] = new(
             "Tells if there is anything left to read.",
             """
@@ -1110,6 +1130,13 @@ public static partial class FunctionHelp
             "The point where the line through a and b meets the line through c and d, or null if they are parallel.",
             "print(lineIntersection(point(0, 0), point(2, 2), point(0, 2), point(2, 0)));",
             "(1, 1)"),
+        ["linearRegression"] = new(
+            "The line that is closest to some points, as a formula in x. It makes the sum of the squares of the vertical distances as small as possible.",
+            """
+            symbol x;
+            print(linearRegression([1, 2, 3], [2, 4, 5], x));
+            """,
+            "3 * x / 2 + 2/3"),
         ["ln"] = new(
             "The natural logarithm, with the base e.",
             "print(ln(1), ln(e), ln(8));",
@@ -1215,6 +1242,14 @@ public static partial class FunctionHelp
             print(query(t, 2, 4));
             """,
             "4"),
+        ["mean"] = new(
+            "The arithmetic mean: the sum of the numbers, divided by how many they are. In other languages it is often called average.",
+            "print(mean([7, 9, 10, 4, 10]), mean([1, 2, 4]));",
+            "8 7/3"),
+        ["median"] = new(
+            "The number in the middle, after sorting. If there are two in the middle, it is their mean. The list itself does not change.",
+            "print(median([7, 9, 10, 4, 10]), median([4, 1, 3, 2]));",
+            "9 2.5"),
         ["mergeSort"] = new(
             "Sorts a list by sorting its halves and then merging them.",
             """
@@ -1255,6 +1290,10 @@ public static partial class FunctionHelp
             "The number that multiplied by the value gives 1 modulo the modulus, or null if there is none.",
             "print(modInverse(3, 7), modInverse(2, 4));",
             "5 null"),
+        ["modes"] = new(
+            "The values that appear most often, from the smallest. There can be more of them. It also works for texts.",
+            "print(modes([7, 9, 10, 4, 10]), modes([1, 2, 2, 1, 3]));",
+            "[10] [1, 2]"),
         ["multinomial"] = new(
             "How many different orders some items have, when there are more of each kind.",
             "print(multinomial([2, 1, 1]));",
@@ -1338,14 +1377,14 @@ public static partial class FunctionHelp
             "The position of a permutation in the dictionary order, from 0.",
             "print(permutationRank([2, 0, 1]));",
             "4"),
-        ["permutations"] = new(
-            "All the orders of a list.",
-            "print(permutations([1, 2, 3]));",
-            "[[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]"),
         ["permutationSign"] = new(
             "1 for a permutation made of an even number of swaps, and -1 for an odd one.",
             "print(permutationSign([2, 1, 3]));",
             "-1"),
+        ["permutations"] = new(
+            "All the orders of a list.",
+            "print(permutations([1, 2, 3]));",
+            "[[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]]"),
         ["pickFromEnds"] = new(
             "Two players take numbers in turn from the ends of a list. The result is the most that the first one can surely get.",
             "print(pickFromEnds([4, 18, 2, 20]));",
@@ -1455,6 +1494,14 @@ public static partial class FunctionHelp
             print(s);
             """,
             "[1, 2]"),
+        ["quantile"] = new(
+            "The number at a part of the way through a sorted list, from 0 for the smallest to 1 for the largest: 0.5 gives the median, and 0.9 the 90th percentile.",
+            "print(quantile([1, 2, 3, 4, 5, 6], 0.9), quantile([1, 2, 3, 4, 5, 6], div(1, 4)));",
+            "5.5 2.25"),
+        ["quartiles"] = new(
+            "The three numbers that divide a sorted list into four parts. The second one is the median. If a place falls between two numbers, the result is between them too, as in NumPy, R and Excel.",
+            "print(quartiles([1, 2, 3, 4, 5, 6]), quartiles([7, 9, 10, 4, 10]));",
+            "[2.25, 3.5, 4.75] [7, 9, 10]"),
         ["queens"] = new(
             "Places n queens on an n x n chessboard so that they do not attack each other. Each solution has the column for each row.",
             "print(queens(4));",
@@ -1687,6 +1734,14 @@ public static partial class FunctionHelp
             "Shortens a text by writing how many times each letter repeats.",
             "print(runLength(\"aaabcc\"));",
             "a3b1c2"),
+        ["sampleStandardDeviation"] = new(
+            "The square root of the variance of a sample. It is what sd does in R.",
+            "print(sampleStandardDeviation([7, 9, 10, 4, 10]));",
+            "sqrt(26) / 2"),
+        ["sampleVariance"] = new(
+            "Estimates the variance of all the data from a sample of n numbers, so it divides by n - 1 and not by n. It is what var does in R.",
+            "print(sampleVariance([7, 9, 10, 4, 10]));",
+            "6.5"),
         ["segmentIntersection"] = new(
             "The point where the segment from a to b meets the segment from c to d, or null if they do not meet in one point.",
             "print(segmentIntersection(point(0, 0), point(2, 2), point(0, 2), point(2, 0)));",
@@ -1855,6 +1910,10 @@ public static partial class FunctionHelp
             print(pop(s), s);
             """,
             "3 [1, 2]"),
+        ["standardDeviation"] = new(
+            "The square root of the variance, for all the data. If the numbers are only a sample, use sampleStandardDeviation.",
+            "print(standardDeviation([7, 9, 10, 4, 10]), standardDeviation([2, 4, 4, 4, 5, 5, 7, 9]));",
+            "sqrt(130) / 5 2"),
         ["startsWith"] = new(
             "Tells if a text starts with another.",
             "print(startsWith(\"moisil\", \"moi\"));",
@@ -1877,14 +1936,14 @@ public static partial class FunctionHelp
             print(strongComponents(g));
             """,
             "[[0, 1], [2]]"),
-        ["subsets"] = new(
-            "All the subsets of a list.",
-            "print(subsets([1, 2, 3]));",
-            "[[], [1], [2], [1, 2], [3], [1, 3], [2, 3], [1, 2, 3]]"),
         ["subsetSum"] = new(
             "Chooses numbers from a list that have a given sum. The result has their positions, or is null if this is not possible.",
             "print(subsetSum([3, 34, 4, 12, 5, 2], 9));",
             "[2, 4]"),
+        ["subsets"] = new(
+            "All the subsets of a list.",
+            "print(subsets([1, 2, 3]));",
+            "[[], [1], [2], [1, 2], [3], [1, 3], [2, 3], [1, 2, 3]]"),
         ["substitute"] = new(
             "Puts a value in place of a symbol.",
             """
@@ -1933,13 +1992,6 @@ public static partial class FunctionHelp
             "Writes a number in another base. The digits that repeat forever are between parentheses.",
             "print(toBase(2026, 16), toBase(0.1, 2));",
             "7EA 0.0(0011)"),
-        ["today"] = new(
-            "The date on the clock of the computer.",
-            """
-            var d = today();
-            print(daysBetween(d, addDays(d, 7)));
-            """,
-            "7"),
         ["toList"] = new(
             "Puts the elements of a collection in a new list.",
             "print(toList(set([3, 1, 2])));",
@@ -1948,6 +2000,17 @@ public static partial class FunctionHelp
             "Writes a text with small letters.",
             "print(toLower(\"Turbo Moisil\"));",
             "turbo moisil"),
+        ["toUpper"] = new(
+            "Writes a text with capital letters.",
+            "print(toUpper(\"Turbo Moisil\"));",
+            "TURBO MOISIL"),
+        ["today"] = new(
+            "The date on the clock of the computer.",
+            """
+            var d = today();
+            print(daysBetween(d, addDays(d, 7)));
+            """,
+            "7"),
         ["topologicalSort"] = new(
             "The nodes of a directed graph in an order where each edge goes forward.",
             """
@@ -1971,10 +2034,6 @@ public static partial class FunctionHelp
             "How many numbers from 1 to n have no common divisor with n, except 1.",
             "print(totient(12));",
             "4"),
-        ["toUpper"] = new(
-            "Writes a text with capital letters.",
-            "print(toUpper(\"Turbo Moisil\"));",
-            "TURBO MOISIL"),
         ["trace"] = new(
             "The sum of the elements on the diagonal of a matrix.",
             "print(trace([[1, 2], [3, 4]]));",
@@ -2034,6 +2093,14 @@ public static partial class FunctionHelp
             print(values(m));
             """,
             "[1, 2]"),
+        ["variance"] = new(
+            "How far the numbers are from their mean: the mean of the squares of the differences. It divides by how many numbers there are, so it is for all the data. If the numbers are only a sample, use sampleVariance.",
+            "print(variance([7, 9, 10, 4, 10]));",
+            "5.2"),
+        ["weightedMean"] = new(
+            "The mean where each number counts as much as its weight, like an exam that counts three times.",
+            "print(weightedMean([8, 10], [1, 3]));",
+            "9.5"),
         ["wordsWithPrefix"] = new(
             "The words of a trie that start with a prefix, in order.",
             """
