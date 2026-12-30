@@ -70,7 +70,7 @@ In 1967 there was also something that was not a language. In the article [Nondet
 | 1991 | **Python** | Guido van Rossum | Easy to read. It was started as a hobby around Christmas 1989 | Integers of any size, `**`, `in`, and lists described by a rule. But the types are checked before the start |
 | 1993 | R | Ross Ihaka, Robert Gentleman | Statistics for everyone | |
 | 1993 | Lua | Roberto Ierusalimschy, Luiz Henrique de Figueiredo, Waldemar Celes | A tiny language that lives inside other programs, often games | |
-| 1995 | **Java** | James Gosling, Sun Microsystems | The same program on any computer | The types are written, objects are shared, and `case 1 ->` in a `switch`. But [there are no arrays](README.md#lists-and-arrays), only lists |
+| 1995 | **Java** | James Gosling, Sun Microsystems | The same program on any computer: "write once, run anywhere" | The same program also runs on Windows, Mac and Linux, but without compiling it first. The types are written, objects are shared, and `case 1 ->` in a `switch`. But [there are no arrays](README.md#lists-and-arrays), only lists |
 | 1995 | **JavaScript** | Brendan Eich | Programs in web pages. The first version was made in about ten days | Lists grow by themselves, and braces are used in the same way. But `"5" + 1` is `"51"` there and an error here: [more differences](comparisons.md#turbo-moisil-and-javascript) |
 | 1995 | **PHP** | Rasmus Lerdorf | Web pages made on the server | `function`, `**` and `??`. But `"5" + 1` is `6` there and an error here: [more differences](comparisons.md#turbo-moisil-and-php) |
 | 1995 | Ruby | Yukihiro Matsumoto | Programming should make the programmer happy | |
