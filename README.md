@@ -35,7 +35,7 @@ Node 3 cannot be reached, so its distance is `null`.
 
 ## Why is it a language and not a library?
 
-A library adds functions to a language that already exists, and has to obey its rules. `gcd` and `dijkstra` could be in a library, but the surrounding rules could not:
+A library can add functions to a language, but it cannot change how the language works. Functions like `gcd` and `dijkstra` could come from a library. These things could not:
 
 - **Exact numbers.** In Python, `x + 1/3` with the library [SymPy](https://www.sympy.org) gives `x + 0.333333333333333`, because Python calculates `1/3` before SymPy sees it. Here, `x + div(1, 3)` is `x + 1/3`.
 - **New statements.** In a [`search`](docs/README.md#nondeterministic-algorithms), `failure;` goes back to the last choice, and the variables become as they were there. In most languages, a library cannot add such a statement.
