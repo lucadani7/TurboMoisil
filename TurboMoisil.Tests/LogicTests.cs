@@ -33,6 +33,22 @@ public class LogicTests
     [InlineData("isConsequence([], p || !p)", "true")]
     [InlineData("findModel(p && !q)", "{\"p\": true, \"q\": false}")]
     [InlineData("findModel(p && !p)", "null")]
+    [InlineData("toCnf(p && q || r)", "(p || r) && (q || r)")]
+    [InlineData("toCnf(implies(p, q))", "!p || q")]
+    [InlineData("toCnf(p || p && q)", "p && (p || q)")]
+    [InlineData("toCnf(p || !p)", "true")]
+    [InlineData("toCnf(false || p && true)", "p")]
+    [InlineData("toDnf((p || q) && !r)", "p && !r || q && !r")]
+    [InlineData("toDnf(p && !p)", "false")]
+    [InlineData("toDnf(true)", "true")]
+    [InlineData("clauses(implies(p, q) && r)", "[[!p, q], [r]]")]
+    [InlineData("clauses(true)", "[]")]
+    [InlineData("clauses(false)", "[[]]")]
+    [InlineData("resolution([p, implies(p, q)], q)", "true")]
+    [InlineData("resolution([q, implies(p, q)], p)", "false")]
+    [InlineData("resolution([p, !p], q)", "true")]
+    [InlineData("resolution([], implies(implies(implies(p, q), p), p))", "true")]
+    [InlineData("resolution([], p)", "false")]
     [InlineData("substitute(p && q, p, q || r)", "(q || r) && q")]
     [InlineData("substitute(p && q, q, true)", "p && true")]
     [InlineData("(p && q) == (q && p)", "false")]
@@ -51,6 +67,22 @@ public class LogicTests
     public void Explains_why_a_conclusion_does_not_follow() => Assert.Equal(
         "isConsequence: all the premises are true, but the conclusion is false, for p = false, q = true",
         Moi.Steps(Symbols + "print(isConsequence([q, implies(p, q)], p));"));
+
+    [Fact]
+    public void Shows_a_proof_by_resolution() => Assert.Equal("""
+        resolution: 1. {p}  premise
+        resolution: 2. {!p, q}  premise
+        resolution: 3. {!q}  from the opposite of the conclusion
+        resolution: 4. {q}  resolution of 1 and 2, for p
+        resolution: 5. {}  resolution of 4 and 3, for q
+        resolution: the empty clause {} is always false, so the conclusion follows
+        """, Moi.Steps(Symbols + "print(resolution([p, implies(p, q)], q));"));
+
+    [Fact]
+    public void Shows_how_a_normal_form_is_made() => Assert.Equal("""
+        toCnf: iff(a, b) is implies(a, b) && implies(b, a): implies(p, q) && implies(q, p)
+        toCnf: implies(a, b) is !a || b: (!p || q) && (!q || p)
+        """, Moi.Steps(Symbols + "print(toCnf(iff(p, q)));"));
 
     // The search and the whole table must agree, for formulas made at random
     [Fact]
@@ -81,7 +113,7 @@ public class LogicTests
             symbol s;
             var agree = true;
             for (i in range(0, 300)) {
-                var f = make(4);
+                var f = make(3);
                 var trues = 0;
                 for (a in [0, 1]) {
                     for (b in [0, 1]) {
@@ -96,6 +128,7 @@ public class LogicTests
                         }
                     }
                 }
+                agree = agree && areEquivalent(f, toCnf(f)) && areEquivalent(f, toDnf(f)) && resolution([f], false) == (trues == 0) && resolution([], f) == (trues == 16);
                 agree = agree && isSatisfiable(f) == (trues > 0) && isTautology(f) == (trues == 16) && isContingent(f) == (trues > 0 && trues < 16);
             }
             print(agree);

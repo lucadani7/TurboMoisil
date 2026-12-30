@@ -42,6 +42,10 @@ public sealed partial class TypeChecker
         ["isContingent"] = new("isContingent(formula f): bool", [MoiType.Formula], MoiType.Bool),
         ["areEquivalent"] = new("areEquivalent(formula f, formula g): bool", [MoiType.Formula, MoiType.Formula], MoiType.Bool),
         ["isConsequence"] = new("isConsequence(formula[] premises, formula f): bool", [new ArrayType(MoiType.Formula), MoiType.Formula], MoiType.Bool),
+        ["toCnf"] = new("toCnf(formula f): formula", [MoiType.Formula], MoiType.Formula),
+        ["toDnf"] = new("toDnf(formula f): formula", [MoiType.Formula], MoiType.Formula),
+        ["clauses"] = new("clauses(formula f): formula[][]", [MoiType.Formula], new ArrayType(new ArrayType(MoiType.Formula))),
+        ["resolution"] = new("resolution(formula[] premises, formula conclusion): bool", [new ArrayType(MoiType.Formula), MoiType.Formula], MoiType.Bool),
         ["findModel"] = new("findModel(formula f): map<string, bool>?", [MoiType.Formula], new OptionalType(new MapType(MoiType.String, MoiType.Bool))),
 
         // Numbers

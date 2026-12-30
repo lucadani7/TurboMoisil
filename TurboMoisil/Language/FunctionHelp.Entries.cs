@@ -235,6 +235,15 @@ public static partial class FunctionHelp
             }
             """,
             "7"),
+        ["clauses"] = new(
+            "The clauses of the conjunctive normal form of a formula, each as a list of symbols and negated symbols.",
+            """
+            symbol p;
+            symbol q;
+            symbol r;
+            print(clauses(implies(p, q) && r));
+            """,
+            "[[!p, q], [r]]"),
         ["clear"] = new(
             "Takes everything out of a list or another collection. Other names of the same collection see it empty too.",
             """
@@ -1878,6 +1887,23 @@ public static partial class FunctionHelp
             print(residue(exp(z) * z ** -2, z, 0));
             """,
             "1"),
+        ["resolution"] = new(
+            "Proves by resolution that a conclusion follows from some premises. After showSteps(), it shows the proof, or for what values the conclusion is false. To prove a contradiction, the conclusion is false.",
+            """
+            symbol p;
+            symbol q;
+            showSteps();
+            print(resolution([p, implies(p, q)], q));
+            """,
+            """
+              resolution: 1. {p}  premise
+              resolution: 2. {!p, q}  premise
+              resolution: 3. {!q}  from the opposite of the conclusion
+              resolution: 4. {q}  resolution of 1 and 2, for p
+              resolution: 5. {}  resolution of 4 and 3, for q
+              resolution: the empty clause {} is always false, so the conclusion follows
+            true
+            """),
         ["reverse"] = new(
             "Gives a text written backwards, or changes a list so that its last element comes first.",
             """
@@ -2172,6 +2198,24 @@ public static partial class FunctionHelp
             "Writes a number in another base. The digits that repeat forever are between parentheses.",
             "print(toBase(2026, 16), toBase(0.1, 2));",
             "7EA 0.0(0011)"),
+        ["toCnf"] = new(
+            "The conjunctive normal form of a formula: clauses joined by &&. After showSteps(), it shows each transformation.",
+            """
+            symbol p;
+            symbol q;
+            symbol r;
+            print(toCnf(implies(p, q && r)));
+            """,
+            "(!p || q) && (!p || r)"),
+        ["toDnf"] = new(
+            "The disjunctive normal form of a formula: conjunctions like p && q, with \"or\" between them. After showSteps(), it shows each transformation.",
+            """
+            symbol p;
+            symbol q;
+            symbol r;
+            print(toDnf((p || q) && !r));
+            """,
+            "p && !r || q && !r"),
         ["toList"] = new(
             "Puts the elements of a collection in a new list.",
             "print(toList(set([3, 1, 2])));",

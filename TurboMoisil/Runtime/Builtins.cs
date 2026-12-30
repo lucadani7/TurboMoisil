@@ -188,6 +188,12 @@ public static class Builtins
             case "isContingent": return PropositionalLogic.IsContingent((Proposition)args[0]!, step);
             case "areEquivalent": return PropositionalLogic.AreEquivalent((Proposition)args[0]!, (Proposition)args[1]!, step);
             case "isConsequence": return PropositionalLogic.IsConsequence([.. List(args[0]).Select(premise => Proposition.From(premise!))], (Proposition)args[1]!, step);
+            case "toCnf": return NormalForms.Normalize((Proposition)args[0]!, Connective.And, step);
+            case "toDnf": return NormalForms.Normalize((Proposition)args[0]!, Connective.Or, step);
+            case "clauses":
+                return new List<object?>(NormalForms.Groups((Proposition)args[0]!, Connective.And, step)
+                    .Select(object? (clause) => new List<object?>(clause.Select(literal => literal.ToProposition()))));
+            case "resolution": return Resolution.Prove([.. List(args[0]).Select(premise => Proposition.From(premise!))], (Proposition)args[1]!, step);
             case "findModel": return TruthSearch.FindModel((Proposition)args[0]!);
             case "substitute" when args[0] is Proposition formula: return formula.Substitute(Text(args[1]!.ToString()), (Proposition)args[2]!);
             case "bayes": return Distribution.Bayes(List(args[0]), List(args[1]), step);

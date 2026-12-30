@@ -58,7 +58,7 @@ public partial class DocumentationTests
     [InlineData("README.md", 14)]
     [InlineData("comparisons.md", 1)]
     [InlineData("lukamoi.md", 4)]
-    [InlineData("logic.md", 6)]
+    [InlineData("logic.md", 9)]
     [InlineData("../README.md", 4)]
     public void The_programs_of_the_documentation_print_what_it_says(string page, int least)
     {

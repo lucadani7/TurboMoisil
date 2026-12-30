@@ -1,4 +1,5 @@
 using System.Numerics;
+using TurboMoisil.Logic;
 using TurboMoisil.Runtime;
 using TurboMoisil.Symbolic;
 
@@ -44,6 +45,21 @@ internal static class Steps
     public const string AlwaysTheSame = "they have the same value for all the values of the symbols";
     public static string DoesNotFollow(SortedDictionary<object, object?> values) => $"all the premises are true, but the conclusion is false, for {Assignment(values)}";
     public const string Follows = "each time when all the premises are true, the conclusion is true too";
+
+    public const string WithoutIff = "iff(a, b) is implies(a, b) && implies(b, a)";
+    public const string WithoutImplies = "implies(a, b) is !a || b";
+    public const string NegationsInside = "! goes inside, next to the symbols";
+    public static string Distributed(Connective outside) => outside == Connective.And ? "a || b && c is (a || b) && (a || c)" : "a && (b || c) is a && b || a && c";
+    public static string WithoutRepetitions(Connective outside) => outside == Connective.And
+        ? "without repetitions, and without the clauses that are always true"
+        : "without repetitions, and without the parts that are always false";
+    public static string NormalForm(string description, Proposition formula) => $"{description}: {formula}";
+    public const string Premise = "premise";
+    public const string OppositeOfConclusion = "from the opposite of the conclusion";
+    public static string Resolved(int positive, int negative, string letter) => $"resolution of {positive} and {negative}, for {letter}";
+    public static string Clause(int number, List<NormalForms.Literal> literals, string source) => $"{number}. {{{string.Join(", ", literals)}}}  {source}";
+    public const string EmptyClause = "the empty clause {} is always false, so the conclusion follows";
+    public const string NoEmptyClause = "no new clause can be made, and none is empty, so the conclusion does not follow";
 
     private static string Assignment(SortedDictionary<object, object?> values) => values.Count == 0
         ? "no symbols at all"

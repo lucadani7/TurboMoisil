@@ -78,7 +78,7 @@ public abstract record Proposition
         };
     }
 
-    protected static void RequireStack()
+    internal static void RequireStack()
     {
         if (!RuntimeHelpers.TryEnsureSufficientExecutionStack()) throw new RuntimeException(Messages.FormulaTooDeep);
     }
