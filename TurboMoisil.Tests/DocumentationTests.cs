@@ -70,6 +70,7 @@ public partial class DocumentationTests
     [InlineData("README.md")]
     [InlineData("comparisons.md")]
     [InlineData("installing.md")]
+    [InlineData("history.md")]
     [InlineData("../CONTRIBUTING.md")]
     [InlineData("../README.md")]
     public void Links_lead_somewhere(string page)

@@ -52,6 +52,7 @@ A library also has advantages: it works together with everything else in its lan
 - **[All the functions](docs/functions.md)**, each with an example. `help(gcd);` shows the same for one of them.
 - **[All the words of the language](docs/keywords.md)**, like `for` and `switch`.
 - **[Turbo Moisil and other languages](docs/comparisons.md)**: Alk, JavaScript and PHP.
+- **[A short history of programming languages](docs/history.md)**, with their creators, and what we have in common.
 - **[Examples](TurboMoisil/Examples)**: longer programs.
 
 ## Installing

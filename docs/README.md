@@ -7,6 +7,7 @@
 - **[All the functions](functions.md)**, by domain, each with an example
 - **[All the words of the language](keywords.md)**, like `for` and `switch`, with those that cannot be names
 - **[Turbo Moisil and other languages](comparisons.md)**: Alk, JavaScript and PHP
+- **[A short history of programming languages](history.md)**, with their creators, and what we have in common
 - **The language**, on this page:
   [the program](#the-program) ·
   [how a program runs](#how-a-program-runs) ·
