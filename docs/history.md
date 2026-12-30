@@ -54,7 +54,7 @@ In 1967 there was also something that was not a language. In the article [Nondet
 | 1975 | Scheme | Guy Steele, Gerald Sussman | A very small Lisp | Exact fractions |
 | about 1978 | MATLAB | Cleve Moler | First a calculator for matrices, for his students | The type `matrix` |
 | 1980 | Maple | Keith Geddes, Gaston Gonnet | Symbolic mathematics on small computers | Exact results, like `sqrt(2)` |
-| 1983 | Ada | Jean Ichbiah and his team | Programs that are not allowed to fail, as in airplanes. Named after Ada Lovelace | Also named after a person, and also `1_000_000` |
+| 1983 | Ada | Jean Ichbiah and his team | Programs that are not allowed to fail, as in airplanes. Named after Ada Lovelace | Named after Grigore Moisil, and also `1_000_000` |
 | 1983 | **Turbo Pascal** | Anders Hejlsberg, Borland | Not a new language, but a fast Pascal, with the editor and the compiler in one program | The other half of our name |
 | 1985 | **C++** | Bjarne Stroustrup | Classes for C, without losing speed | Comments with `//`, which are older, from BCPL. Its `struct` is like an `open class`. But a `switch` needs no `break` here |
 | 1986 | Eiffel | Bertrand Meyer | Rules that every object of a class must follow | `check()` in a class, but only after an object is created |
