@@ -87,6 +87,7 @@ In 1967 there was also something that was not a language. In the article [Nondet
 | 2009 | Go | Robert Griesemer, Rob Pike, Ken Thompson | A small language, easy to learn as a whole | |
 | 2009 | Dafny | Rustan Leino | The computer proves that a program is correct | Only `assert`, which checks but proves nothing |
 | 2011 | Kotlin | JetBrains, with Andrey Breslav | A shorter Java, which is careful with `null` | `?` for types. The words `open class` [mean something else there](README.md#open-class-or-final-class) |
+| 2011 | Dart | Lars Bak, Kasper Lund, Google | First an alternative to JavaScript in web pages, and later the language of Flutter, for applications on phones | `int?`, `a ?? b`, and two separate divisions: `/` and `~/` there, `div` and `intdiv` here |
 | 2012 | Julia | Jeff Bezanson, Stefan Karpinski, Viral Shah, Alan Edelman | Science without choosing between easy and fast | Exact fractions, `1//3` there and `div(1, 3)` here |
 | 2012 | TypeScript | Anders Hejlsberg and his team, Microsoft | Types for JavaScript | Mistakes with types are found before the start |
 | 2014 | Swift | Chris Lattner and others, Apple | A safer language for phones | `int?` and `??` |
