@@ -37,6 +37,25 @@ public class ProbabilityTests
     [InlineData("mean(distribution([div(1, 2), div(1, 3)], [0.5, 0.5]))", "5/12")]
     [InlineData("uniformDistribution(1, 2) == binomialDistribution(1, 0.5)", "false")]
     [InlineData("uniformDistribution(0, 1) == binomialDistribution(1, 0.5)", "true")]
+    [InlineData("probability(poissonDistribution(2), 3)", "4 / (3 * e ** 2)")]
+    [InlineData("probability(poissonDistribution(2), 0, 3)", "19 / (3 * e ** 2)")]
+    [InlineData("probability(poissonDistribution(2), 1, infinity)", "1 - 1 / e ** 2")]
+    [InlineData("probability(poissonDistribution(2), 0, infinity)", "1")]
+    [InlineData("probability(poissonDistribution(2), 1.5)", "0")]
+    [InlineData("probability(poissonDistribution(2), -3, -1)", "0")]
+    [InlineData("standardDeviation(poissonDistribution(2))", "sqrt(2)")]
+    [InlineData("poissonDistribution(1) + poissonDistribution(0.5)", "poissonDistribution(1.5)")]
+    [InlineData("probability(exponentialDistribution(0.5), 3, infinity)", "1 / e ** (3/2)")]
+    [InlineData("probability(exponentialDistribution(2), -infinity, 1)", "1 - 1 / e ** 2")]
+    [InlineData("probability(exponentialDistribution(2), 1)", "0")]
+    [InlineData("mean(exponentialDistribution(4))", "0.25")]
+    [InlineData("decimals(probability(normalDistribution(100, 15), 85, 115), 10)", "0.6826894921")]
+    [InlineData("decimals(probability(normalDistribution(0, 1), -1.96, 1.96), 10)", "0.9500042097")]
+    [InlineData("decimals(10 ** 24 * probability(normalDistribution(0, 1), 10, infinity), 6)", "7.619853")]
+    [InlineData("decimals(10 ** 24 * probability(normalDistribution(0, 1), -infinity, -10), 6)", "7.619853")]
+    [InlineData("probability(normalDistribution(5, 1), -infinity, 5)", "0.5")]
+    [InlineData("probability(normalDistribution(5, 1), 5)", "0")]
+    [InlineData("normalDistribution(1, 1) + normalDistribution(2, 1)", "normalDistribution(3, sqrt(2))")]
     public void Calculates(string expression, string expected) => Assert.Equal(expected, Moi.Eval(expression));
 
     // The same results come from the definitions
@@ -73,6 +92,9 @@ public class ProbabilityTests
     [InlineData("uniformDistribution(1, 6)", 3.5)]
     [InlineData("distribution([0, 10], [0.9, 0.1])", 1)]
     [InlineData("geometricDistribution(0.2)", 5)]
+    [InlineData("poissonDistribution(3)", 3)]
+    [InlineData("normalDistribution(10, 2)", 10)]
+    [InlineData("exponentialDistribution(0.5)", 2)]
     public void Random_values_have_the_right_mean(string distribution, double mean)
     {
         var result = Moi.Run($"randomSeed(7); var d = {distribution}; print(double(mean([randomFrom(d) for (k in range(0, 20000))])));");
@@ -86,7 +108,10 @@ public class ProbabilityTests
     [InlineData("print(distribution([1, 2], [0.5, 0.4]));", "The probabilities must add up to 1, but their sum is 0.9")]
     [InlineData("print(distribution([1, 2], [1]));", "The two lists must have the same length, but one has 2 and the other has 1")]
     [InlineData("print(geometricDistribution(0));", "With the probability 0, no trial ever succeeds")]
-    [InlineData("var g = geometricDistribution(0.5); print(g + g);", "Only distributions with a last value can be added")]
+    [InlineData("print(poissonDistribution(0));", "The mean must be positive")]
+    [InlineData("print(normalDistribution(1, 0));", "The standard deviation must be positive")]
+    [InlineData("print(exponentialDistribution(-1));", "The rate must be positive")]
+    [InlineData("var g = geometricDistribution(0.5); print(g + g);", "Only two distributions with a last value, two Poisson ones or two normal ones can be added")]
     [InlineData("print(probability(uniformDistribution(1, 6), 5, 2));", "There is nothing from 5 to 2: write the smaller one first")]
     [InlineData("print(hypergeometricDistribution(5, 6, 1));", "There are only 5 items, so there cannot be more good or drawn ones")]
     [InlineData("print(bayes([0.5, 0.5], [0, 0]));", "What was observed has the probability 0 for each cause, so it cannot happen")]

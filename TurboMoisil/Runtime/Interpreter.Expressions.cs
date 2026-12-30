@@ -33,6 +33,11 @@ public sealed partial class Interpreter
     {
         if (expr is IntegerExpr number) return Always(Operations.Box(number.Value));
         if (_program.Integers.Contains(expr) && TryPrepareInteger(expr) is { } integer) return frame => integer(frame).ToObject();
+        if (_program.ThreeValued.Contains(expr))
+        {
+            var logic = PrepareLogic(expr);
+            return frame => logic(frame);
+        }
         switch (expr)
         {
             case DoubleExpr e: return Always(e.Value);
@@ -87,7 +92,7 @@ public sealed partial class Interpreter
     private Value PrepareName(NameExpr e)
     {
         // After a loop with the counter i, the name i is the imaginary unit again
-        if (_program.Constants.Contains(e)) return Always(NumberSet.Named(e.Name) ?? (object)Expression.ConstantNamed(e.Name));
+        if (_program.Constants.Contains(e)) return Always(e.Name == Words.Possible ? Lukamoi.Possible : NumberSet.Named(e.Name) ?? (object)Expression.ConstantNamed(e.Name));
         if (_program.OwnMembers.Contains(e)) return frame => frame.Self![e.Name];
 
         // A variable is declared before it is used, so a name without a place is a constant from outside functions
@@ -190,6 +195,29 @@ public sealed partial class Interpreter
                 var value = PrepareValue(expr);
                 return frame => (bool)value(frame)!;
         }
+    }
+
+    // The right side of && and || is calculated only if it can still change the result, as for bool
+    private Func<Frame, Lukamoi> PrepareLogic(Expr expr)
+    {
+        if (!_program.ThreeValued.Contains(expr))
+        {
+            var value = PrepareValue(expr);
+            return frame => LukamoiLogic.From(value(frame));
+        }
+        if (expr is UnaryExpr not)
+        {
+            var opposite = PrepareLogic(not.Operand);
+            return frame => LukamoiLogic.Not(opposite(frame));
+        }
+
+        var e = (BinaryExpr)expr;
+        var (left, right) = (PrepareLogic(e.Left), PrepareLogic(e.Right));
+        if (e.Operator.Type == TokenType.AmpersandAmpersand)
+        {
+            return frame => left(frame) is var a and not Lukamoi.False ? LukamoiLogic.And(a, right(frame)) : Lukamoi.False;
+        }
+        return frame => left(frame) is var a and not Lukamoi.True ? LukamoiLogic.Or(a, right(frame)) : Lukamoi.True;
     }
 
     private static bool IsIn(object? item, object? collection, Expr place)

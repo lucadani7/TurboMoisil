@@ -10,6 +10,7 @@ public abstract record MoiType
     public static readonly MoiType Expr = new SimpleType("expr");
     public static readonly MoiType Symbol = new SimpleType("symbol");
     public static readonly MoiType Bool = new SimpleType("bool");
+    public static readonly MoiType Lukamoi = new SimpleType("lukamoi");
     public static readonly MoiType BitSet = new SimpleType("bitset");
     public static readonly MoiType Graph = new SimpleType("graph");
     public static readonly MoiType Point = new SimpleType("point");
@@ -49,7 +50,7 @@ public abstract record MoiType
     public bool IsOrdered => IsRealNumber || this == String || this == Date || this == Unknown;
 
     /// <summary>True for values that can be in a set or be the key of a map: they have an order and never change.</summary>
-    public bool IsKey => IsOrdered || this == Bool || this == Point;
+    public bool IsKey => IsOrdered || this == Bool || this == Lukamoi || this == Point;
 
     /// <summary>True for values that a priority queue can order. Lists are compared like words in a dictionary.</summary>
     public bool HasPriority => IsOrdered || this is ArrayType { Element.HasPriority: true };
@@ -73,6 +74,7 @@ public abstract record MoiType
             return this is OptionalType own ? own.Inner.ConvertsTo(optional.Inner) : ConvertsTo(optional.Inner);
         }
         if (target == Expr) return IsNumber || this == Symbol;
+        if (target == Lukamoi) return this == Bool;
 
         // A matrix is a copy of the list, so nothing is shared
         if (target == Matrix && this is ArrayType { Element: ArrayType { Element: var element } }) return element.IsNumber || element.IsSymbolic || element == Unknown;

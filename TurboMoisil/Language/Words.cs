@@ -5,6 +5,9 @@ namespace TurboMoisil.Language;
 /// <summary>The words that mean something in the language, for the page docs/keywords.md.</summary>
 public static class Words
 {
+    /// <summary>The third value of lukamoi.</summary>
+    public const string Possible = "possible";
+
     /// <summary>Since is the first release with the word, or null if no release has it yet.</summary>
     public sealed record Word(string Name, string Meaning, string Example, string? Since = null);
 
@@ -87,10 +90,12 @@ public static class Words
             new("trie", "words, found by how they start", "trie t = trie([\"car\", \"card\"]);", "0.1.0"),
             new("matrix", "a matrix", "matrix m = matrix([[1, 2], [3, 4]]);", "0.1.0"),
             new("date", "a day", "date d = date(2024, 2, 29);", "0.4.0"),
-            new("distribution", "a random variable, like the result of a die", "distribution die = uniformDistribution(1, 6);")
+            new("distribution", "a random variable, like the result of a die", "distribution die = uniformDistribution(1, 6);", "0.7.0"),
+            new("lukamoi", "like `bool`, but it can also be `possible`", "lukamoi rain = possible;", "0.7.0")
         ]),
-        ("Mathematics",
+        ("Mathematics and logic",
         [
+            new(Possible, "the third value of `lukamoi`, between `false` and `true`", "print(possible || true);", "0.7.0"),
             new("pi", "the number pi, exactly", "print(sin(pi));", "0.1.0"),
             new("e", "the base of the natural logarithm, exactly", "print(ln(e));", "0.1.0"),
             new("i", "the imaginary unit, also written `1i`", "print(i ** 2);", "0.1.0"),

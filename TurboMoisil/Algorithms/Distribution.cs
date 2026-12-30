@@ -28,9 +28,25 @@ public abstract class Distribution
     }
 
     /// <summary>The sum of two variables that do not depend on each other.</summary>
-    public static Distribution operator +(Distribution a, Distribution b) => a is FiniteDistribution first && b is FiniteDistribution second
-        ? FiniteDistribution.Sum(first, second)
-        : throw new RuntimeException(Messages.InfiniteSum);
+    public static Distribution operator +(Distribution a, Distribution b) => a.Plus(b) ?? throw new RuntimeException(Messages.CannotAddDistributions);
+
+    /// <summary>The sum, or null if it is not one of the known distributions.</summary>
+    protected virtual Distribution? Plus(Distribution other) => null;
+
+    // ---------- Random values ----------
+
+    // The time until the next of some random moments, when there is one in each unit of time
+    protected static double NextExponential(RandomNumbers random) => -Math.Log(1 - random.NextDouble());
+
+    // More decimals would be shown as a long fraction
+    protected static Rational Rounded(double value) => Rational.FromDouble(value).Round(RandomDecimals);
+
+    private const int RandomDecimals = 10;
+
+    protected static void RequirePositive(string name, Rational number)
+    {
+        if (number.Numerator.Sign <= 0) throw new RuntimeException(Messages.MustBePositive(name));
+    }
 
     // ---------- Numbers from a program ----------
 

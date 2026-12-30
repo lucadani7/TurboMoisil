@@ -30,7 +30,11 @@ public static partial class FunctionHelp
         ("Probability",
         [
             "bayes", "distribution", "uniformDistribution", "binomialDistribution", "geometricDistribution", "hypergeometricDistribution",
-            "probability", "randomFrom"
+            "poissonDistribution", "normalDistribution", "exponentialDistribution", "probability", "randomFrom"
+        ]),
+        ("Three-valued logic",
+        [
+            "isPossible", "isCertain", "implies"
         ]),
         ("Exact functions",
         [

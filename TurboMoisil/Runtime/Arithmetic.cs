@@ -43,10 +43,11 @@ public static class Arithmetic
         return (ToRank(a, rank), ToRank(b, rank));
     }
 
-    /// <summary>Changes a number or a formula to int, rational, double, complex or expr.</summary>
+    /// <summary>Changes a number or a formula to int, rational, double, complex or expr, and a bool to lukamoi.</summary>
     public static object Convert(object number, string type) => type switch
     {
         "matrix" => Matrix.From(number),
+        "lukamoi" => LukamoiLogic.From(number),
         "expr" => Expression.From(number),
         _ when number is Expression formula => formula.ToNumber(type),
         "int" => ToInt(number),

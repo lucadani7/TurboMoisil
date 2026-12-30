@@ -97,7 +97,9 @@ public sealed class FiniteDistribution : Distribution
         return new FiniteDistribution(weights);
     }
 
-    internal static FiniteDistribution Sum(FiniteDistribution a, FiniteDistribution b)
+    protected override Distribution? Plus(Distribution other) => other is FiniteDistribution finite ? Sum(this, finite) : null;
+
+    private static FiniteDistribution Sum(FiniteDistribution a, FiniteDistribution b)
     {
         if ((long)a._values.Length * b._values.Length > MaxValues) throw new RuntimeException(Messages.TooManyValues(MaxValues));
         var weights = new Dictionary<Rational, BigInteger>();

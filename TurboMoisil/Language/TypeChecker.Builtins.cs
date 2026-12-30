@@ -31,6 +31,11 @@ public sealed partial class TypeChecker
         ["showSteps"] = new("showSteps(): void", [], MoiType.Void),
         ["hideSteps"] = new("hideSteps(): void", [], MoiType.Void),
 
+        // Three-valued logic
+        ["isPossible"] = new("isPossible(lukamoi a): bool, false only for false", [MoiType.Lukamoi], MoiType.Bool),
+        ["isCertain"] = new("isCertain(lukamoi a): bool, true only for true", [MoiType.Lukamoi], MoiType.Bool),
+        ["implies"] = new("implies(lukamoi a, lukamoi b): lukamoi", [MoiType.Lukamoi, MoiType.Lukamoi], MoiType.Lukamoi),
+
         // Numbers
         ["mod"] = new("mod(int a, int b): int, from 0 to b - 1", [MoiType.Int, MoiType.Int], MoiType.Int),
         ["gcd"] = new("gcd(int a, int b): int", [MoiType.Int, MoiType.Int], MoiType.Int),
@@ -310,6 +315,9 @@ public sealed partial class TypeChecker
         ["binomialDistribution"] = ("binomialDistribution(int trials, rational p): distribution", 2, 2),
         ["geometricDistribution"] = ("geometricDistribution(rational p): distribution", 1, 1),
         ["hypergeometricDistribution"] = ("hypergeometricDistribution(int total, int good, int drawn): distribution", 3, 3),
+        ["poissonDistribution"] = ("poissonDistribution(rational mean): distribution", 1, 1),
+        ["normalDistribution"] = ("normalDistribution(rational mean, rational deviation): distribution", 2, 2),
+        ["exponentialDistribution"] = ("exponentialDistribution(rational rate): distribution, with the mean 1 / rate", 1, 1),
         ["probability"] = ("probability(distribution d, value): expr, or probability(distribution d, from, to): expr, where both ends count", 2, 3),
         ["randomFrom"] = ("randomFrom(distribution d): rational", 1, 1),
 
@@ -605,6 +613,10 @@ public sealed partial class TypeChecker
             case "binomialDistribution" or "geometricDistribution":
                 if (args.Count == 2) Expect(args[0], MoiType.Int);
                 RequireReal(args[^1]);
+                return MoiType.Distribution;
+
+            case "poissonDistribution" or "normalDistribution" or "exponentialDistribution":
+                foreach (var argument in args) RequireReal(argument);
                 return MoiType.Distribution;
 
             case "probability":

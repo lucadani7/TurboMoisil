@@ -6,6 +6,7 @@
 
 - **[All the functions](functions.md)**, by domain, each with an example
 - **[All the words of the language](keywords.md)**, like `for` and `switch`, with those that cannot be names
+- **[`lukamoi`: true, false and possible](lukamoi.md)**, the third value of logic
 - **[Turbo Moisil and other languages](comparisons.md)**: Alk, JavaScript and PHP
 - **[A short history of programming languages](history.md)**, with their creators, and what we have in common
 - **The language**, on this page:
@@ -95,6 +96,7 @@ function main(): void {
 | `expr` | an exact formula, like `sqrt(2)` or `x ** 2 + 1` |
 | `symbol` | an unknown, like `x` |
 | `bool` | `true` or `false` |
+| `lukamoi` | `true`, `false` or [`possible`](lukamoi.md) |
 | `string` | a text |
 | `point`, `graph`, `matrix`, `bitset`, `trie`, `date`, `distribution` | what their names say |
 | `int[]`, `string[][]` | a list, and a list of lists |
@@ -219,6 +221,29 @@ weekend
 - In a `switch`, a case with **one statement needs no braces**. With more statements, they are mandatory: `case 1 -> { ... }`. Everywhere else, as in `if` and `for`, the braces are always written.
 - **No `break` is needed.** In C++, and in Java with `case 1:`, a case without `break` also runs the next one. Here, only the case that fits is run.
 - Inside a loop, a `break` in a `switch` leaves the loop. In C++, it would leave only the `switch`.
+
+### When the answer is only possible
+
+*Since 0.7.0*
+
+A `lukamoi` is like a `bool` with a third value, `possible`, for things that are not decided yet. It cannot be a condition by itself, so you say what you mean:
+
+```moi
+function main(): void {
+    lukamoi rain = possible;
+    if (isPossible(rain)) {
+        print("take the umbrella");
+    }
+    print(isCertain(rain), rain && true, rain || true);
+}
+```
+
+```
+take the umbrella
+false possible true
+```
+
+The name comes from Łukasiewicz and Moisil. [Another page](lukamoi.md) tells who they were, all the rules, and what happens to the laws of logic.
 
 ## Loops
 
@@ -932,7 +957,7 @@ With one real solution, it comes from Cardano's formula, with cube roots. With t
 
 ## Statistics
 
-***Work in progress...***
+*Since 0.7.0*
 
 ```moi
 function main(): void {
@@ -1005,7 +1030,7 @@ The variance is the mean of the squares of the differences from the mean. For th
 
 ## Probability
 
-***Work in progress...***
+*Since 0.7.0*
 
 A `distribution` is a random variable: something whose result is not known, like a die, but where each result has a known chance. You describe it once, and then ask what you want about it:
 
@@ -1036,12 +1061,32 @@ function main(): void {
 | `geometricDistribution(p)` | which trial is the first that succeeds |
 | `hypergeometricDistribution(49, 6, 6)` | how many good items are among 6 drawn from 49, where 6 are good and none is put back |
 | `distribution([0, 10], [percent(90), percent(10)])` | any table with values and their probabilities |
+| `poissonDistribution(2)` | how many times something happens, at random moments, if the mean is 2 |
+| `normalDistribution(100, 15)` | the bell curve, with the mean 100 and the standard deviation 15 |
+| `exponentialDistribution(2)` | the time until something happens, if it happens 2 times in a unit of time |
 
 - `probability(d, 3)` is the chance of one value, and `probability(d, 3, 5)` the chance of a value from 3 to 5, with both ends. They can also be `infinity` and `-infinity`.
 - `mean`, `variance` and `standardDeviation` are the same functions as for [lists](#statistics). For a die they give what they give for the list `[1, 2, 3, 4, 5, 6]`, because `variance` divides by `n`.
-- **`die + die` means two different dice**, which do not depend on each other. It is not the same die counted twice.
-- **Results are exact.** A chance written as a `double` is taken as it looks, so `0.25` is 1/4.
+- **`die + die` means two different dice**, which do not depend on each other. It is not the same die counted twice. Two Poisson distributions, or two normal ones, can also be added.
+- **Results are exact,** like `4 / (3 * e ** 2)` for a Poisson distribution. Only the probabilities of a normal one are doubles, because they cannot be written with powers and roots. A chance written as a `double` is taken as it looks, so `0.25` is 1/4.
+- **For a normal or an exponential distribution, ask for an interval.** One value alone, like a height of exactly 170 cm with infinitely many zeros after it, has the probability 0.
 - `probability` gives an `expr`. To compare it with `<`, write `rational(probability(d, 3))`.
+
+```moi
+function main(): void {
+    var calls = poissonDistribution(2);
+    print(probability(calls, 3), decimals(100 * probability(calls, 1, infinity), 1));
+
+    // How many people are at most one or two standard deviations away from the mean
+    var points = normalDistribution(100, 15);
+    print(decimals(100 * probability(points, 85, 115), 1), decimals(100 * probability(points, 70, 130), 1));
+}
+```
+
+```
+4 / (3 * e ** 2) 86.5
+68.3 95.4
+```
 
 ### An experiment
 

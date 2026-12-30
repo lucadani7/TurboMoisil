@@ -42,6 +42,11 @@ public static partial class FunctionHelp
             """),
         ("0.6.0", """
             fileExists primesRange printTable printTo readFrom readLines showFactors timeInSeconds
+            """),
+        ("0.7.0", """
+            bayes binomialDistribution correlation covariance distribution exponentialDistribution frequencies geometricDistribution geometricMean harmonicMean
+            hypergeometricDistribution implies isCertain isPossible linearRegression mean median modes normalDistribution percent poissonDistribution probability
+            quantile quartiles randomFrom sampleStandardDeviation sampleVariance standardDeviation uniformDistribution variance weightedMean
             """));
 
     // Functions that changed after their first version. A change that no release has yet ends with InProgress.

@@ -632,6 +632,13 @@ public static partial class FunctionHelp
             print(expandLog(ln(x * y)));
             """,
             "ln(x) + ln(y), for x > 0, y > 0"),
+        ["exponentialDistribution"] = new(
+            "The time until something happens, if it happens at random moments. The rate is how many times it happens in a unit of time, so the mean is 1 / rate. One moment alone has the probability 0, so ask for an interval.",
+            """
+            var wait = exponentialDistribution(2);
+            print(mean(wait), probability(wait, 0, 1), probability(wait, 1, infinity));
+            """,
+            "0.5 1 - 1 / e ** 2 1 / e ** 2"),
         ["expr"] = new(
             "Converts a number to an exact expression.",
             "print(expr(2) ** div(1, 2));",
@@ -916,6 +923,10 @@ public static partial class FunctionHelp
             "The identity matrix, with 1 on its diagonal and 0 elsewhere.",
             "print(identity(2));",
             "[[1, 0], [0, 1]]"),
+        ["implies"] = new(
+            "If a, then b: the implication of Lukasiewicz. It is true if b is at least as true as a. For bool values it is the usual one, false only if a is true and b is false.",
+            "print(implies(possible, possible), implies(true, possible), implies(true, false));",
+            "true possible false"),
         ["inCalendar"] = new(
             "Writes a date in another calendar: gregorian, julian, hebrew, islamic, persian, coptic, french, juche or minguo.",
             """
@@ -1021,6 +1032,13 @@ public static partial class FunctionHelp
             print(isBipartite(g));
             """,
             "false"),
+        ["isCertain"] = new(
+            "Whether a lukamoi is true, and not only possible.",
+            """
+            lukamoi rain = possible;
+            print(isCertain(rain), isCertain(true));
+            """,
+            "false true"),
         ["isDigit"] = new(
             "Tells if a character is a digit.",
             "print(isDigit(\"7\"), isDigit(\"a\"));",
@@ -1040,6 +1058,13 @@ public static partial class FunctionHelp
         ["isPalindrome"] = new(
             "Tells if a text is the same when read backwards.",
             "print(isPalindrome(\"level\"), isPalindrome(\"moi\"));",
+            "true false"),
+        ["isPossible"] = new(
+            "Whether a lukamoi is not false, so it is true or possible.",
+            """
+            lukamoi rain = possible;
+            print(isPossible(rain), isPossible(false));
+            """,
             "true false"),
         ["isPrime"] = new(
             "Tells if a number is prime.",
@@ -1355,6 +1380,17 @@ public static partial class FunctionHelp
             print(nextSetBit(b, 0), nextSetBit(b, 6));
             """,
             "5 null"),
+        ["normalDistribution"] = new(
+            "The bell curve, from its mean and its standard deviation, for things made of many small causes, like heights. Its probabilities are doubles, and one value alone has the probability 0, so ask for an interval.",
+            """
+            var points = normalDistribution(100, 15);
+            print(probability(points, 85, 115));
+            print(decimals(100 * probability(points, 130, infinity), 2));
+            """,
+            """
+            0.682689492137086
+            2.28
+            """),
         ["orientation"] = new(
             "Tells how the way from a to b and then to c turns: 1 to the left, -1 to the right, and 0 straight ahead.",
             "print(orientation(point(0, 0), point(1, 0), point(1, 1)));",
@@ -1430,6 +1466,17 @@ public static partial class FunctionHelp
             "Creates a point from its two coordinates.",
             "print(point(1, div(5, 2)));",
             "(1, 2.5)"),
+        ["poissonDistribution"] = new(
+            "How many times something happens, if it happens at random moments and its mean is known, like the calls that come in an hour.",
+            """
+            var calls = poissonDistribution(2);
+            print(probability(calls, 0), probability(calls, 3));
+            print(decimals(100 * probability(calls, 1, infinity), 1));
+            """,
+            """
+            1 / e ** 2 4 / (3 * e ** 2)
+            86.5
+            """),
         ["polygonArea"] = new(
             "The area of a polygon, from its corners in order.",
             "print(polygonArea([point(0, 0), point(4, 0), point(4, 3)]));",
@@ -1596,7 +1643,7 @@ public static partial class FunctionHelp
             """,
             "4 2"),
         ["randomFrom"] = new(
-            "A random value of a distribution, where the likely ones come more often. After randomSeed, the same values come again.",
+            "A random value of a distribution, where the likely ones come more often. After randomSeed, the same values come again. Those of a normal or an exponential distribution are rounded to 10 decimals.",
             """
             randomSeed(1);
             var die = uniformDistribution(1, 6);

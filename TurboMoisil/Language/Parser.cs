@@ -234,7 +234,7 @@ public sealed class Parser
 
     private bool IsClassName(Token token) => token.Type == TokenType.Identifier && _classes.Contains(token.Text);
 
-    private static bool IsTypeWord(Token token) => token is { Type: TokenType.Identifier, Text: "trie" or "matrix" or "date" or "distribution" };
+    private static bool IsTypeWord(Token token) => token is { Type: TokenType.Identifier, Text: "trie" or "matrix" or "date" or "distribution" or "lukamoi" };
 
     private static bool IsTypeName(TokenType type) => type is
         TokenType.Int or TokenType.Rational or TokenType.Double or TokenType.Complex or

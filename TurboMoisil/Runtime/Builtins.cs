@@ -178,12 +178,18 @@ public static class Builtins
             case "round" when args.Length == 2: return Round(args[0]!, Int(args[1]));
             case "floor" or "ceil" or "round": return Arithmetic.ToInteger(function, args[0]!);
             case "sum": return Arithmetic.Combine(TokenType.Plus, List(args[0]), 0);
+            case "isPossible": return (Lukamoi)args[0]! != Lukamoi.False;
+            case "isCertain": return (Lukamoi)args[0]! == Lukamoi.True;
+            case "implies": return LukamoiLogic.Implies((Lukamoi)args[0]!, (Lukamoi)args[1]!);
             case "bayes": return Distribution.Bayes(List(args[0]), List(args[1]), step);
             case "distribution": return FiniteDistribution.Of(List(args[0]), List(args[1]));
             case "uniformDistribution": return FiniteDistribution.Uniform(Int(args[0]), Int(args[1]));
             case "binomialDistribution": return FiniteDistribution.Binomial(Int(args[0]), Distribution.Chance(args[1]!));
             case "geometricDistribution": return new GeometricDistribution(Distribution.Chance(args[0]!));
             case "hypergeometricDistribution": return FiniteDistribution.Hypergeometric(Int(args[0]), Int(args[1]), Int(args[2]));
+            case "poissonDistribution": return new PoissonDistribution(Distribution.Exact(args[0]!));
+            case "normalDistribution": return NormalDistribution.Of(Distribution.Exact(args[0]!), Distribution.Exact(args[1]!));
+            case "exponentialDistribution": return new ExponentialDistribution(Distribution.Exact(args[0]!));
             case "probability" when args.Length == 2: return ((Distribution)args[0]!).Probability(Distribution.Exact(args[1]!));
             case "probability": return ProbabilityBetween((Distribution)args[0]!, args[1]!, args[2]!);
             case "mean" when args[0] is Distribution variable: return variable.Mean(step);

@@ -1,10 +1,13 @@
 ## What is new
 
-- **Many numbers on one line are read quickly again.** In 0.6.0, reading 40,000 numbers from a single line took almost a minute. Now it takes less than a second. If you have 0.6.0, please update.
-- **Loops with integers are faster.** Programs with long loops usually need between a third and two thirds less time. Integers still have no limit: small ones are kept in 64 bits, and larger ones become big by themselves.
-- **Writing to files is faster** too, when a program writes many lines.
+- **Statistics.** `mean`, `median`, `quartiles`, `variance`, `correlation`, `linearRegression` and others, with exact results: the standard deviation of `[7, 9, 10, 4, 10]` is `sqrt(130) / 5`. After `showSteps()`, most of them explain what they calculate. [More about statistics](https://github.com/lucadani7/TurboMoisil/blob/main/docs/README.md#statistics)
+- **Probability.** The new type `distribution` is a random variable, like a die: `probability(die + die, 7)` is `1/6`. There are binomial, geometric, hypergeometric, Poisson, normal and exponential distributions, and also your own tables. `bayes` tells how sure a test really is. [More about probability](https://github.com/lucadani7/TurboMoisil/blob/main/docs/README.md#probability)
+- **`percent`.** 19% is `percent(19)`, exactly.
+- **`lukamoi`: a `bool` with a third value, `possible`.** The name comes from Łukasiewicz, who proposed the third value, and Moisil, who made an algebra for it. [Who they were, and what happens to the laws of logic](https://github.com/lucadani7/TurboMoisil/blob/main/docs/lukamoi.md)
 
-Nothing has to change in your programs.
+## What may need a change in your programs
+
+Nothing. The new names, like `mean` and `possible`, can still be names in your programs, and then yours are used.
 
 ## Installing, or updating
 

@@ -202,8 +202,9 @@ public static class Messages
     public static string MissingElementType(string kind) => kind == "map"
         ? "Write the types of the keys and values, for example map<string, int>"
         : $"Write the type of the elements, for example {kind}<int>";
+    public const string MayBePossible = "This can also be possible, so it is not a yes or a no: write isPossible(...) or isCertain(...)";
     public static string InvalidKey(MoiType type) =>
-        $"{type} cannot be in a set or be a key: only int, rational, double, string, bool and point can";
+        $"{type} cannot be in a set or be a key: only int, rational, double, string, bool, lukamoi and point can";
     public static string TreeNeedsNumbers(MoiType type) =>
         $"Trees work on int, rational and double, not on {type}";
     public static string NoPriority(MoiType type) =>
@@ -412,7 +413,7 @@ public static class Messages
     public const string ImpossibleObservation = "What was observed has the probability 0 for each cause, so it cannot happen";
     public const string NeverSucceeds = "With the probability 0, no trial ever succeeds";
     public static string MoreThanTotal(int total) => $"There are only {total} items, so there cannot be more good or drawn ones";
-    public const string InfiniteSum = "Only distributions with a last value can be added";
+    public const string CannotAddDistributions = "Only two distributions with a last value, two Poisson ones or two normal ones can be added";
     public static string NothingBetween(string from, string to) => $"There is nothing from {from} to {to}: write the smaller one first";
     public const string ZeroWeights = "At least one weight must be different from 0";
     public static string EqualValues(string function) => $"In {function}, each list needs at least two different values";

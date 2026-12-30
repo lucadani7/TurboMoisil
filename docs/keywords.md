@@ -97,12 +97,14 @@ A variable can also have one of these names, and then it comes first: after `int
 | `trie` | words, found by how they start | `trie t = trie(["car", "card"]);` | 0.1.0 |
 | `matrix` | a matrix | `matrix m = matrix([[1, 2], [3, 4]]);` | 0.1.0 |
 | `date` | a day | `date d = date(2024, 2, 29);` | 0.4.0 |
-| `distribution` | a random variable, like the result of a die | `distribution die = uniformDistribution(1, 6);` | *Work in progress...* |
+| `distribution` | a random variable, like the result of a die | `distribution die = uniformDistribution(1, 6);` | 0.7.0 |
+| `lukamoi` | like `bool`, but it can also be `possible` | `lukamoi rain = possible;` | 0.7.0 |
 
-### Mathematics
+### Mathematics and logic
 
 | Word | What it is | Example | Since |
 |---|---|---|---|
+| `possible` | the third value of `lukamoi`, between `false` and `true` | `print(possible || true);` | 0.7.0 |
 | `pi` | the number pi, exactly | `print(sin(pi));` | 0.1.0 |
 | `e` | the base of the natural logarithm, exactly | `print(ln(e));` | 0.1.0 |
 | `i` | the imaginary unit, also written `1i` | `print(i ** 2);` | 0.1.0 |

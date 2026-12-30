@@ -56,7 +56,7 @@ public sealed class GeometricDistribution : Distribution
     public override Rational Pick(RandomNumbers random)
     {
         if (Failure.Numerator.IsZero) return new Rational(1, 1);
-        var trials = Math.Floor(Math.Log(1 - random.NextDouble()) / double.LogP1(-_chance.ToDouble())) + 1;
+        var trials = Math.Floor(NextExponential(random) / -double.LogP1(-_chance.ToDouble())) + 1;
         return double.IsFinite(trials) ? new Rational((BigInteger)trials, 1) : throw new RuntimeException(Messages.DoubleOverflow);
     }
 

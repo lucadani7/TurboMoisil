@@ -18,7 +18,7 @@ public sealed partial class TypeChecker
     private void Widen(Expr expr, MoiType actual, MoiType expected)
     {
         var (from, to) = (actual.WithoutNull, expected.WithoutNull);
-        if (from != to && (from.IsNumber && (to.IsNumber || to == MoiType.Expr) || from is ArrayType && to == MoiType.Matrix)) _conversions[expr] = to;
+        if (from != to && (from.IsNumber && (to.IsNumber || to == MoiType.Expr) || from is ArrayType && to == MoiType.Matrix || from == MoiType.Bool && to == MoiType.Lukamoi)) _conversions[expr] = to;
     }
 
     private void RequireConversion(MoiType actual, MoiType expected, Expr expr)
@@ -29,6 +29,7 @@ public sealed partial class TypeChecker
             throw Error(expr, MayBeNull(expr));
         }
         if (actual == MoiType.Expr && expr is NameExpr { Name: "i" } && FindVariable("i") is null) throw Error(expr, Messages.ImaginaryUnitHere(expected));
+        if (actual == MoiType.Lukamoi && expected == MoiType.Bool) throw Error(expr, Messages.MayBePossible);
         var canConvertByHand = expected.IsRealNumber && actual.IsRealNumber || expected.IsNumber && actual == MoiType.Expr;
         throw Error(expr, canConvertByHand ? Messages.NeedsConversion(expected, actual) : Messages.WrongType(expected, actual));
     }
@@ -142,6 +143,7 @@ public sealed partial class TypeChecker
             return name.Name switch
             {
                 "pi" or "e" or "i" or "infinity" => MoiType.Expr,
+                Words.Possible => MoiType.Lukamoi,
                 "N" or "Z" or "Q" or "R" or "C" => MoiType.NumberSet,
                 "I" => throw Error(name, Messages.UseSmallI),
                 _ => throw Error(name, Messages.UnknownName(name.Name))
@@ -467,47 +469,63 @@ public sealed partial class TypeChecker
     private MoiType CheckLogical(Expr expr)
     {
         var before = _state;
-        CheckCondition(expr);
+        var (_, _, type) = CheckTruth(expr);
         _state = before;
-        return MoiType.Bool;
+        return type;
     }
 
     // What is known after a condition: x != null makes x usable where it is true
     private (FlowState WhenTrue, FlowState WhenFalse) CheckCondition(Expr condition)
     {
+        var (whenTrue, whenFalse, type) = CheckTruth(condition);
+        return type == MoiType.Bool ? (whenTrue, whenFalse) : throw Error(condition, Messages.MayBePossible);
+    }
+
+    // The type is bool or lukamoi. For a lukamoi, the states are for "not false" and "not true": they decide whether the right side of && and || is calculated.
+    private (FlowState WhenTrue, FlowState WhenFalse, MoiType Type) CheckTruth(Expr condition)
+    {
         switch (condition)
         {
             case BoolExpr { Value: true }:
-                return (_state, FlowState.Unreachable);
+                return (_state, FlowState.Unreachable, MoiType.Bool);
 
             case BoolExpr { Value: false }:
-                return (FlowState.Unreachable, _state);
+                return (FlowState.Unreachable, _state, MoiType.Bool);
 
             case UnaryExpr { Operator.Type: TokenType.Bang } not:
-                var (whenTrue, whenFalse) = CheckCondition(not.Operand);
-                return (whenFalse, whenTrue);
+                var (whenTrue, whenFalse, type) = CheckTruth(not.Operand);
+                return (whenFalse, whenTrue, Remember(type, type));
 
             case BinaryExpr { Operator.Type: TokenType.AmpersandAmpersand } and:
-                var andLeft = CheckCondition(and.Left);
+                var andLeft = CheckTruth(and.Left);
                 _state = andLeft.WhenTrue;
-                var andRight = CheckCondition(and.Right);
-                return (andRight.WhenTrue, andLeft.WhenFalse.Join(andRight.WhenFalse));
+                var andRight = CheckTruth(and.Right);
+                return (andRight.WhenTrue, andLeft.WhenFalse.Join(andRight.WhenFalse), Remember(andLeft.Type, andRight.Type));
 
             case BinaryExpr { Operator.Type: TokenType.PipePipe } or:
-                var orLeft = CheckCondition(or.Left);
+                var orLeft = CheckTruth(or.Left);
                 _state = orLeft.WhenFalse;
-                var orRight = CheckCondition(or.Right);
-                return (orLeft.WhenTrue.Join(orRight.WhenTrue), orRight.WhenFalse);
+                var orRight = CheckTruth(or.Right);
+                return (orLeft.WhenTrue.Join(orRight.WhenTrue), orRight.WhenFalse, Remember(orLeft.Type, orRight.Type));
         }
 
-        Expect(condition, MoiType.Bool);
-        if (condition is not BinaryExpr comparison || ComparedWithNull(comparison) is not { } variable) return (_state, _state);
+        var actual = CheckValue(condition);
+        if (actual == MoiType.Lukamoi) return (_state, _state, actual);
+        RequireConversion(actual, MoiType.Bool, condition);
+        if (condition is not BinaryExpr comparison || ComparedWithNull(comparison) is not { } variable) return (_state, _state, MoiType.Bool);
         return comparison.Operator.Type switch
         {
-            TokenType.BangEqual => (_state.WithNotNull(variable), _state),
-            TokenType.EqualEqual => (_state, _state.WithNotNull(variable)),
-            _ => (_state, _state)
+            TokenType.BangEqual => (_state.WithNotNull(variable), _state, MoiType.Bool),
+            TokenType.EqualEqual => (_state, _state.WithNotNull(variable), MoiType.Bool),
+            _ => (_state, _state, MoiType.Bool)
         };
+
+        MoiType Remember(MoiType left, MoiType right)
+        {
+            if (left == MoiType.Bool && right == MoiType.Bool) return left;
+            _threeValued.Add(condition);
+            return MoiType.Lukamoi;
+        }
     }
 
     private Variable? ComparedWithNull(BinaryExpr e) => (e.Left, e.Right) switch

@@ -57,6 +57,7 @@ public partial class DocumentationTests
     [Theory]
     [InlineData("README.md", 14)]
     [InlineData("comparisons.md", 1)]
+    [InlineData("lukamoi.md", 4)]
     [InlineData("../README.md", 4)]
     public void The_programs_of_the_documentation_print_what_it_says(string page, int least)
     {
@@ -71,6 +72,7 @@ public partial class DocumentationTests
     [InlineData("comparisons.md")]
     [InlineData("installing.md")]
     [InlineData("history.md")]
+    [InlineData("lukamoi.md")]
     [InlineData("../CONTRIBUTING.md")]
     [InlineData("../README.md")]
     public void Links_lead_somewhere(string page)

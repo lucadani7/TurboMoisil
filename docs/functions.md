@@ -9,7 +9,8 @@ Each function has the first version where it is available. **Work in progress...
 - **Files**: [`readFrom`](#readfrom), [`readLines`](#readlines), [`fileExists`](#fileexists), [`printTo`](#printto)
 - **Numbers**: [`div`](#div), [`percent`](#percent), [`intdiv`](#intdiv), [`mod`](#mod), [`abs`](#abs), [`floor`](#floor), [`ceil`](#ceil), [`round`](#round), [`decimals`](#decimals), [`min`](#min), [`max`](#max), [`sum`](#sum), [`product`](#product), [`int`](#int), [`rational`](#rational), [`double`](#double), [`complex`](#complex), [`expr`](#expr)
 - **Statistics**: [`mean`](#mean), [`weightedMean`](#weightedmean), [`geometricMean`](#geometricmean), [`harmonicMean`](#harmonicmean), [`median`](#median), [`quartiles`](#quartiles), [`quantile`](#quantile), [`modes`](#modes), [`frequencies`](#frequencies), [`variance`](#variance), [`standardDeviation`](#standarddeviation), [`sampleVariance`](#samplevariance), [`sampleStandardDeviation`](#samplestandarddeviation), [`covariance`](#covariance), [`correlation`](#correlation), [`linearRegression`](#linearregression)
-- **Probability**: [`bayes`](#bayes), [`distribution`](#distribution), [`uniformDistribution`](#uniformdistribution), [`binomialDistribution`](#binomialdistribution), [`geometricDistribution`](#geometricdistribution), [`hypergeometricDistribution`](#hypergeometricdistribution), [`probability`](#probability), [`randomFrom`](#randomfrom)
+- **Probability**: [`bayes`](#bayes), [`distribution`](#distribution), [`uniformDistribution`](#uniformdistribution), [`binomialDistribution`](#binomialdistribution), [`geometricDistribution`](#geometricdistribution), [`hypergeometricDistribution`](#hypergeometricdistribution), [`poissonDistribution`](#poissondistribution), [`normalDistribution`](#normaldistribution), [`exponentialDistribution`](#exponentialdistribution), [`probability`](#probability), [`randomFrom`](#randomfrom)
+- **Three-valued logic**: [`isPossible`](#ispossible), [`isCertain`](#iscertain), [`implies`](#implies)
 - **Exact functions**: [`sqrt`](#sqrt), [`exp`](#exp), [`ln`](#ln), [`log`](#log), [`sin`](#sin), [`cos`](#cos), [`tan`](#tan), [`arcsin`](#arcsin), [`arccos`](#arccos), [`arctan`](#arctan)
 - **Number theory**: [`gcd`](#gcd), [`lcm`](#lcm), [`extendedGcd`](#extendedgcd), [`isPrime`](#isprime), [`primes`](#primes), [`primesRange`](#primesrange), [`factorize`](#factorize), [`showFactors`](#showfactors), [`divisors`](#divisors), [`divisorCount`](#divisorcount), [`divisorSum`](#divisorsum), [`totient`](#totient), [`powMod`](#powmod), [`modInverse`](#modinverse), [`chineseRemainder`](#chineseremainder), [`fibonacci`](#fibonacci)
 - **Numeral systems**: [`toBase`](#tobase), [`fromBase`](#frombase), [`fractionFromBase`](#fractionfrombase), [`convertBase`](#convertbase)
@@ -495,7 +496,7 @@ print(div(7, 2), div(1, 3));
 
 `percent(value): rational, or the type of the value if it is wider`
 
-*Work in progress...*
+*Since 0.7.0*
 
 A percentage: 19% is percent(19). Use it for everything that you would say with "percent", like a discount or a chance. For any other division use div, even if it is by 100, like changing 250 centimeters into meters: div(250, 100). Both calculate the same thing, so the choice only shows what you mean.
 
@@ -769,7 +770,7 @@ sqrt(2)
 
 `mean(T[] v): rational, or double for doubles, or mean(distribution d): rational`
 
-*Work in progress...*
+*Since 0.7.0*
 
 The arithmetic mean: the sum of the numbers, divided by how many they are. In other languages it is often called average. For a distribution, it is the expected value.
 
@@ -785,7 +786,7 @@ print(mean([7, 9, 10, 4, 10]), mean([1, 2, 4]), mean(uniformDistribution(1, 6)))
 
 `weightedMean(T[] v, T[] weights): rational, or double for doubles`
 
-*Work in progress...*
+*Since 0.7.0*
 
 The mean where each number counts as much as its weight, like an exam that counts three times.
 
@@ -801,7 +802,7 @@ print(weightedMean([8, 10], [1, 3]));
 
 `geometricMean(T[] v): expr, or double for doubles`
 
-*Work in progress...*
+*Since 0.7.0*
 
 For n positive numbers, the root of order n of their product. It is the right mean for things that multiply, like growth.
 
@@ -817,7 +818,7 @@ print(geometricMean([2, 8]), geometricMean([1, 2, 3]));
 
 `harmonicMean(T[] v): rational, or double for doubles`
 
-*Work in progress...*
+*Since 0.7.0*
 
 How many numbers there are, divided by the sum of 1 divided by each of them. It is the mean speed for equal distances. The numbers must be positive.
 
@@ -833,7 +834,7 @@ print(harmonicMean([40, 60]));
 
 `median(T[] v): rational, or double for doubles`
 
-*Work in progress...*
+*Since 0.7.0*
 
 The number in the middle, after sorting. If there are two in the middle, it is their mean. The list itself does not change.
 
@@ -849,7 +850,7 @@ print(median([7, 9, 10, 4, 10]), median([4, 1, 3, 2]));
 
 `quartiles(T[] v): rational[], or double[] for doubles`
 
-*Work in progress...*
+*Since 0.7.0*
 
 The three numbers that divide a sorted list into four parts. The second one is the median. If a place falls between two numbers, the result is between them too, as in NumPy, R and Excel.
 
@@ -865,7 +866,7 @@ print(quartiles([1, 2, 3, 4, 5, 6]), quartiles([7, 9, 10, 4, 10]));
 
 `quantile(T[] v, rational p): rational, or double for doubles, where p is from 0 to 1`
 
-*Work in progress...*
+*Since 0.7.0*
 
 The number at a part of the way through a sorted list, from 0 for the smallest to 1 for the largest: 0.5 gives the median, and 0.9 the 90th percentile.
 
@@ -881,7 +882,7 @@ print(quantile([1, 2, 3, 4, 5, 6], 0.9), quantile([1, 2, 3, 4, 5, 6], div(1, 4))
 
 `modes(T[] v): T[]`
 
-*Work in progress...*
+*Since 0.7.0*
 
 The values that appear most often, from the smallest. There can be more of them. It also works for texts.
 
@@ -897,7 +898,7 @@ print(modes([7, 9, 10, 4, 10]), modes([1, 2, 2, 1, 3]));
 
 `frequencies(T[] v): map<T, int>`
 
-*Work in progress...*
+*Since 0.7.0*
 
 How many times each value appears. It also works for texts.
 
@@ -913,7 +914,7 @@ print(frequencies([7, 9, 10, 4, 10]), frequencies(["a", "b", "a"]));
 
 `variance(T[] v): rational, or double for doubles, or variance(distribution d): rational`
 
-*Work in progress...*
+*Since 0.7.0*
 
 How far the numbers are from their mean: the mean of the squares of the differences. It divides by how many numbers there are, so it is for all the data. If the numbers are only a sample, use sampleVariance.
 
@@ -929,7 +930,7 @@ print(variance([7, 9, 10, 4, 10]));
 
 `standardDeviation(T[] v): expr, or double for doubles, or standardDeviation(distribution d): expr`
 
-*Work in progress...*
+*Since 0.7.0*
 
 The square root of the variance, for all the data. If the numbers are only a sample, use sampleStandardDeviation.
 
@@ -945,7 +946,7 @@ sqrt(130) / 5 2
 
 `sampleVariance(T[] v): rational, or double for doubles`
 
-*Work in progress...*
+*Since 0.7.0*
 
 Estimates the variance of all the data from a sample of n numbers, so it divides by n - 1 and not by n. It is what var does in R.
 
@@ -961,7 +962,7 @@ print(sampleVariance([7, 9, 10, 4, 10]));
 
 `sampleStandardDeviation(T[] v): expr, or double for doubles`
 
-*Work in progress...*
+*Since 0.7.0*
 
 The square root of the variance of a sample. It is what sd does in R.
 
@@ -977,7 +978,7 @@ sqrt(26) / 2
 
 `covariance(T[] xs, T[] ys): rational, or double for doubles`
 
-*Work in progress...*
+*Since 0.7.0*
 
 Tells if two lists grow together: positive if they do, negative if one falls when the other grows. It divides by how many pairs there are.
 
@@ -993,7 +994,7 @@ print(covariance([1, 2, 3], [2, 4, 5]), covariance([1, 2, 3], [6, 4, 2]));
 
 `correlation(T[] xs, T[] ys): expr, or double for doubles`
 
-*Work in progress...*
+*Since 0.7.0*
 
 How close the pairs from two lists are to a line, from -1 to 1. At 1 they are exactly on a line that goes up, and at -1 on one that goes down.
 
@@ -1009,7 +1010,7 @@ print(correlation([1, 2, 3], [2, 4, 5]), correlation([1, 2, 3], [6, 4, 2]));
 
 `linearRegression(T[] xs, T[] ys, symbol x): expr`
 
-*Work in progress...*
+*Since 0.7.0*
 
 The line that is closest to some points, as a formula in x. It makes the sum of the squares of the vertical distances as small as possible.
 
@@ -1028,7 +1029,7 @@ print(linearRegression([1, 2, 3], [2, 4, 5], x));
 
 `bayes(T[] before, T[] observed): rational[]`
 
-*Work in progress...*
+*Since 0.7.0*
 
 The chance of each cause, after something was observed. The first list has the chance of each cause without knowing that, and the second one how likely the observation is for each cause. In the example, 1% of the people are ill, and a test finds 99% of them, but it is also wrong for 5% of the healthy ones. After a positive test, the chance to be ill is only 1/6.
 
@@ -1044,7 +1045,7 @@ print(bayes([percent(1), percent(99)], [percent(99), percent(5)]));
 
 `distribution(T[] values, T[] probabilities): distribution`
 
-*Work in progress...*
+*Since 0.7.0*
 
 A random variable from its table: the possible values, and the probability of each. The probabilities add up to 1.
 
@@ -1063,7 +1064,7 @@ print(mean(d));
 
 `uniformDistribution(int from, int to): distribution`
 
-*Work in progress...*
+*Since 0.7.0*
 
 A random variable whose values are all the integers between two others, equally likely, like a die.
 
@@ -1082,7 +1083,7 @@ print(die + die);
 
 `binomialDistribution(int trials, rational p): distribution`
 
-*Work in progress...*
+*Since 0.7.0*
 
 How many trials succeed, if there are some independent ones with the same chance p, like the heads in 10 throws of a coin.
 
@@ -1099,7 +1100,7 @@ print(probability(heads, 3), mean(heads), variance(heads));
 
 `geometricDistribution(rational p): distribution`
 
-*Work in progress...*
+*Since 0.7.0*
 
 Which trial is the first that succeeds, if each has the chance p: 1, 2, 3 and so on, without an end.
 
@@ -1116,7 +1117,7 @@ print(probability(first, 1), probability(first, 4, infinity), mean(first));
 
 `hypergeometricDistribution(int total, int good, int drawn): distribution`
 
-*Work in progress...*
+*Since 0.7.0*
 
 How many good items are among those drawn, if none is put back. The example is a lottery with 49 numbers, where 6 are drawn.
 
@@ -1128,11 +1129,66 @@ print(probability(hypergeometricDistribution(49, 6, 6), 6));
 1/13983816
 ```
 
+### poissonDistribution
+
+`poissonDistribution(rational mean): distribution`
+
+*Since 0.7.0*
+
+How many times something happens, if it happens at random moments and its mean is known, like the calls that come in an hour.
+
+```moi
+var calls = poissonDistribution(2);
+print(probability(calls, 0), probability(calls, 3));
+print(decimals(100 * probability(calls, 1, infinity), 1));
+```
+
+```
+1 / e ** 2 4 / (3 * e ** 2)
+86.5
+```
+
+### normalDistribution
+
+`normalDistribution(rational mean, rational deviation): distribution`
+
+*Since 0.7.0*
+
+The bell curve, from its mean and its standard deviation, for things made of many small causes, like heights. Its probabilities are doubles, and one value alone has the probability 0, so ask for an interval.
+
+```moi
+var points = normalDistribution(100, 15);
+print(probability(points, 85, 115));
+print(decimals(100 * probability(points, 130, infinity), 2));
+```
+
+```
+0.682689492137086
+2.28
+```
+
+### exponentialDistribution
+
+`exponentialDistribution(rational rate): distribution, with the mean 1 / rate`
+
+*Since 0.7.0*
+
+The time until something happens, if it happens at random moments. The rate is how many times it happens in a unit of time, so the mean is 1 / rate. One moment alone has the probability 0, so ask for an interval.
+
+```moi
+var wait = exponentialDistribution(2);
+print(mean(wait), probability(wait, 0, 1), probability(wait, 1, infinity));
+```
+
+```
+0.5 1 - 1 / e ** 2 1 / e ** 2
+```
+
 ### probability
 
 `probability(distribution d, value): expr, or probability(distribution d, from, to): expr, where both ends count`
 
-*Work in progress...*
+*Since 0.7.0*
 
 The chance of a value of a distribution, or of a value between two others, which count too. The ends can also be infinity and -infinity.
 
@@ -1149,9 +1205,9 @@ print(probability(die, 6), probability(die, 2, 4), probability(die + die, 10, in
 
 `randomFrom(distribution d): rational`
 
-*Work in progress...*
+*Since 0.7.0*
 
-A random value of a distribution, where the likely ones come more often. After randomSeed, the same values come again.
+A random value of a distribution, where the likely ones come more often. After randomSeed, the same values come again. Those of a normal or an exponential distribution are rounded to 10 decimals.
 
 ```moi
 randomSeed(1);
@@ -1161,6 +1217,58 @@ print([randomFrom(die) for (i in range(0, 10))]);
 
 ```
 [5, 6, 4, 4, 5, 3, 4, 5, 4, 5]
+```
+
+## Three-valued logic
+
+### isPossible
+
+`isPossible(lukamoi a): bool, false only for false`
+
+*Since 0.7.0*
+
+Whether a lukamoi is not false, so it is true or possible.
+
+```moi
+lukamoi rain = possible;
+print(isPossible(rain), isPossible(false));
+```
+
+```
+true false
+```
+
+### isCertain
+
+`isCertain(lukamoi a): bool, true only for true`
+
+*Since 0.7.0*
+
+Whether a lukamoi is true, and not only possible.
+
+```moi
+lukamoi rain = possible;
+print(isCertain(rain), isCertain(true));
+```
+
+```
+false true
+```
+
+### implies
+
+`implies(lukamoi a, lukamoi b): lukamoi`
+
+*Since 0.7.0*
+
+If a, then b: the implication of Lukasiewicz. It is true if b is at least as true as a. For bool values it is the usual one, false only if a is true and b is false.
+
+```moi
+print(implies(possible, possible), implies(true, possible), implies(true, false));
+```
+
+```
+true possible false
 ```
 
 ## Exact functions

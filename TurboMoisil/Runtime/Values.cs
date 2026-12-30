@@ -21,6 +21,7 @@ public static class Values
         null => "null",
         BigInteger n => n.ToString(CultureInfo.InvariantCulture),
         bool b => b ? "true" : "false",
+        Lukamoi logic => LukamoiLogic.ToText(logic),
         double d => FormatDouble(d),
         Rational r => r.ToShortText(),
         Complex c => FormatComplex(c),
@@ -97,6 +98,8 @@ public static class Values
                 return FirstDifference(x, y) is null;
             case (BitSet x, BitSet y):
                 return x.HasSameBits(y);
+            case (Lukamoi, _) or (_, Lukamoi):
+                return LukamoiLogic.From(a) == LukamoiLogic.From(b);
             case (bool or string or Point or Date or Graph or NumberSet or Distribution, _): // graphs are equal only to themselves
                 return a.Equals(b);
             case (Expression, _) or (_, Expression):
@@ -125,6 +128,7 @@ public static class Values
         // Null comes first. SortedSet also compares with null when a set is empty.
         if (a is null || b is null) return (a is null ? 0 : 1) - (b is null ? 0 : 1);
         if (a is bool p && b is bool q) return p.CompareTo(q);
+        if (a is Lukamoi first && b is Lukamoi second) return first.CompareTo(second);
         if (a is Point from && b is Point to) return from.CompareTo(to);
         if (a is Date day && b is Date other) return day.CompareTo(other);
         if (a is List<object?> x && b is List<object?> y)
