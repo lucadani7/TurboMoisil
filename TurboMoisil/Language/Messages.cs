@@ -202,6 +202,11 @@ public static class Messages
     public static string MissingElementType(string kind) => kind == "map"
         ? "Write the types of the keys and values, for example map<string, int>"
         : $"Write the type of the elements, for example {kind}<int>";
+    public const string FormulaIsNotAnswer = "This is a formula, so it is not true or false until its symbols have values. To ask something about it, write isTautology(...) or isSatisfiable(...)";
+    public const string PossibleInFormula = "A formula contains only symbols, true and false. To see what happens when a symbol is possible, use lukamoiTable";
+    public const string UseIff = "== asks only if two formulas are written in the same way, and it comes before && and ||. In a formula, write iff(p, q)";
+    public const string FormulaTooDeep = "This formula has too many parts inside each other";
+    public static string TableTooLong(int letters, int max) => $"A table for {letters} symbols has more than {max} rows. isTautology and the other questions do not need a table";
     public const string MayBePossible = "This can also be possible, so it is not a yes or a no: write isPossible(...) or isCertain(...)";
     public static string InvalidKey(MoiType type) =>
         $"{type} cannot be in a set or be a key: only int, rational, double, string, bool, lukamoi and point can";

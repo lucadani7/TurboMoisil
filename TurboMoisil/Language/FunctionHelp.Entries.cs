@@ -57,6 +57,14 @@ public static partial class FunctionHelp
             "The angle, in radians, that has the given tangent.",
             "print(arctan(1));",
             "pi / 4"),
+        ["areEquivalent"] = new(
+            "Whether two formulas have the same value for all the values of their symbols. The operator == only asks if they are written in the same way.",
+            """
+            symbol p;
+            symbol q;
+            print(areEquivalent(implies(p, q), !p || q), areEquivalent(p, q));
+            """,
+            "true false"),
         ["arrangements"] = new(
             "All the ordered choices of k elements from a list.",
             "print(arrangements([1, 2, 3], 2));",
@@ -722,6 +730,14 @@ public static partial class FunctionHelp
             print(findCycle(g));
             """,
             "[0, 1, 2, 0]"),
+        ["findModel"] = new(
+            "Values of the symbols that make a formula true, or null if there are none.",
+            """
+            symbol p;
+            symbol q;
+            print(findModel(p && !q), findModel(p && !p));
+            """,
+            "{\"p\": true, \"q\": false} null"),
         ["flip"] = new(
             "Changes the bits of a bitset at the positions from..to-1.",
             """
@@ -923,10 +939,22 @@ public static partial class FunctionHelp
             "The identity matrix, with 1 on its diagonal and 0 elsewhere.",
             "print(identity(2));",
             "[[1, 0], [0, 1]]"),
+        ["iff"] = new(
+            "a if and only if b: true if both have the same value. With symbols, it is a formula.",
+            """
+            symbol p;
+            symbol q;
+            print(iff(true, false), iff(p, !q));
+            """,
+            "false iff(p, !q)"),
         ["implies"] = new(
-            "If a, then b: the implication of Lukasiewicz. It is true if b is at least as true as a. For bool values it is the usual one, false only if a is true and b is false.",
-            "print(implies(possible, possible), implies(true, possible), implies(true, false));",
-            "true possible false"),
+            "If a, then b. For bool values it is false only if a is true and b is false. With possible, it follows the rule of Lukasiewicz: true if b is at least as true as a. With symbols, it is a formula.",
+            """
+            symbol p;
+            symbol q;
+            print(implies(true, false), implies(possible, possible), implies(p, q));
+            """,
+            "false true implies(p, q)"),
         ["inCalendar"] = new(
             "Writes a date in another calendar: gregorian, julian, hebrew, islamic, persian, coptic, french, juche or minguo.",
             """
@@ -1039,6 +1067,30 @@ public static partial class FunctionHelp
             print(isCertain(rain), isCertain(true));
             """,
             "false true"),
+        ["isConsequence"] = new(
+            "Whether a formula is true each time when all the premises are true.",
+            """
+            symbol p;
+            symbol q;
+            print(isConsequence([p, implies(p, q)], q), isConsequence([q, implies(p, q)], p));
+            """,
+            "true false"),
+        ["isContingent"] = new(
+            "Whether a formula is true for some values of its symbols, and false for others.",
+            """
+            symbol p;
+            symbol q;
+            print(isContingent(p && q), isContingent(p || !p));
+            """,
+            "true false"),
+        ["isContradiction"] = new(
+            "Whether a formula is false for all the values of its symbols.",
+            """
+            symbol p;
+            symbol q;
+            print(isContradiction(p && !p), isContradiction(p && q));
+            """,
+            "true false"),
         ["isDigit"] = new(
             "Tells if a character is a digit.",
             "print(isDigit(\"7\"), isDigit(\"a\"));",
@@ -1070,9 +1122,25 @@ public static partial class FunctionHelp
             "Tells if a number is prime.",
             "print(isPrime(97), isPrime(91));",
             "true false"),
+        ["isSatisfiable"] = new(
+            "Whether a formula is true for some values of its symbols.",
+            """
+            symbol p;
+            symbol q;
+            print(isSatisfiable(p && !q), isSatisfiable(p && !p));
+            """,
+            "true false"),
         ["isSpace"] = new(
             "Tells if a character is a space, a tab or a new line.",
             "print(isSpace(\" \"), isSpace(\"a\"));",
+            "true false"),
+        ["isTautology"] = new(
+            "Whether a formula is true for all the values of its symbols.",
+            """
+            symbol p;
+            symbol q;
+            print(isTautology(p || !p), isTautology(p || q));
+            """,
             "true false"),
         ["jarvis"] = new(
             "The convex hull of some points, by Jarvis's algorithm, which goes around them.",
@@ -1230,6 +1298,19 @@ public static partial class FunctionHelp
             print(lowestCommonAncestor(t, 0, 3, 4));
             """,
             "1"),
+        ["lukamoiTable"] = new(
+            "Like truthTable, but the symbols can also be possible.",
+            """
+            symbol p;
+            lukamoiTable(p || !p, implies(p, p));
+            """,
+            """
+            p        | p || !p  | implies(p, p)
+            ---------+----------+--------------
+            false    | true     | true
+            possible | possible | true
+            true     | true     | true
+            """),
         ["makeList"] = new(
             "Makes a list with a number of elements, all with the same value. With more sizes, it makes a list of lists, where each row is separate.",
             """
@@ -2167,6 +2248,21 @@ public static partial class FunctionHelp
             "Takes out the spaces at the start and at the end of a text.",
             "print(concat(\"[\", trim(\"  moi  \"), \"]\"));",
             "[moi]"),
+        ["truthTable"] = new(
+            "Prints the values of some formulas for all the values of their symbols.",
+            """
+            symbol p;
+            symbol q;
+            truthTable(p && q, implies(p, q));
+            """,
+            """
+            p     | q     | p && q | implies(p, q)
+            ------+-------+--------+--------------
+            false | false | false  | true
+            false | true  | false  | true
+            true  | false | false  | false
+            true  | true  | true   | true
+            """),
         ["uniformDistribution"] = new(
             "A random variable whose values are all the integers between two others, equally likely, like a die.",
             """

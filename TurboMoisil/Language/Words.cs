@@ -91,7 +91,8 @@ public static class Words
             new("matrix", "a matrix", "matrix m = matrix([[1, 2], [3, 4]]);", "0.1.0"),
             new("date", "a day", "date d = date(2024, 2, 29);", "0.4.0"),
             new("distribution", "a random variable: uniform, binomial, geometric, hypergeometric, Poisson, normal, exponential, or from a table", "distribution die = uniformDistribution(1, 6);", "0.7.0"),
-            new("lukamoi", "like `bool`, but it can also be `possible`", "lukamoi rain = possible;", "0.7.0")
+            new("lukamoi", "like `bool`, but it can also be `possible`", "lukamoi rain = possible;", "0.7.0"),
+            new("formula", "a formula of logic, whose symbols have no values yet", "formula f = p || !p;")
         ]),
         ("Mathematics and logic",
         [

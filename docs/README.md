@@ -6,6 +6,7 @@
 
 - **[All the functions](functions.md)**, by domain, each with an example
 - **[All the words of the language](keywords.md)**, like `for` and `switch`, with those that cannot be names
+- **[Logic for computer science](logic.md)**: formulas, truth tables, and what follows from what
 - **[`lukamoi`: true, false and possible](lukamoi.md)**, the third value of logic
 - **[Turbo Moisil and other languages](comparisons.md)**: Alk, JavaScript and PHP
 - **[A short history of programming languages](history.md)**, with their creators, and what we have in common
@@ -97,6 +98,7 @@ function main(): void {
 | `symbol` | an unknown, like `x` |
 | `bool` | `true` or `false` |
 | `lukamoi` | `true`, `false` or [`possible`](lukamoi.md) |
+| `formula` | a [formula of logic](logic.md), like `p && !q`, whose symbols have no values yet |
 | `string` | a text |
 | `point` | a point in the plane, like `point(3, 4)` |
 | `date` | a day, in any of [9 calendars](#dates) |

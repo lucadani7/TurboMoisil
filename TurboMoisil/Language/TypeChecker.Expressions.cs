@@ -18,7 +18,7 @@ public sealed partial class TypeChecker
     private void Widen(Expr expr, MoiType actual, MoiType expected)
     {
         var (from, to) = (actual.WithoutNull, expected.WithoutNull);
-        if (from != to && (from.IsNumber && (to.IsNumber || to == MoiType.Expr) || from is ArrayType && to == MoiType.Matrix || from == MoiType.Bool && to == MoiType.Lukamoi)) _conversions[expr] = to;
+        if (from != to && (from.IsNumber && (to.IsNumber || to == MoiType.Expr) || from is ArrayType && to == MoiType.Matrix || to == MoiType.Lukamoi || to == MoiType.Formula)) _conversions[expr] = to;
     }
 
     private void RequireConversion(MoiType actual, MoiType expected, Expr expr)
@@ -30,6 +30,8 @@ public sealed partial class TypeChecker
         }
         if (actual == MoiType.Expr && expr is NameExpr { Name: "i" } && FindVariable("i") is null) throw Error(expr, Messages.ImaginaryUnitHere(expected));
         if (actual == MoiType.Lukamoi && expected == MoiType.Bool) throw Error(expr, Messages.MayBePossible);
+        if (actual == MoiType.Lukamoi && expected == MoiType.Formula) throw Error(expr, Messages.PossibleInFormula);
+        if (IsFormula(actual) && expected.WithoutNull is var logic && (logic == MoiType.Bool || logic == MoiType.Lukamoi)) throw Error(expr, Messages.FormulaIsNotAnswer);
         var canConvertByHand = expected.IsRealNumber && actual.IsRealNumber || expected.IsNumber && actual == MoiType.Expr;
         throw Error(expr, canConvertByHand ? Messages.NeedsConversion(expected, actual) : Messages.WrongType(expected, actual));
     }
@@ -478,12 +480,18 @@ public sealed partial class TypeChecker
     private (FlowState WhenTrue, FlowState WhenFalse) CheckCondition(Expr condition)
     {
         var (whenTrue, whenFalse, type) = CheckTruth(condition);
-        return type == MoiType.Bool ? (whenTrue, whenFalse) : throw Error(condition, Messages.MayBePossible);
+        return type == MoiType.Bool ? (whenTrue, whenFalse) : throw Error(condition, type == MoiType.Formula ? Messages.FormulaIsNotAnswer : Messages.MayBePossible);
     }
 
-    // The type is bool or lukamoi. For a lukamoi, the states are for "not false" and "not true": they decide whether the right side of && and || is calculated.
+    private bool ComparesFormulas(Expr expr) =>
+        expr is BinaryExpr { Operator.Type: TokenType.EqualEqual or TokenType.BangEqual } e && IsFormula(CheckValue(e.Left)) && IsFormula(CheckValue(e.Right));
+
+    private static bool IsFormula(MoiType type) => type == MoiType.Formula || type == MoiType.Symbol;
+
+    // The type is bool, lukamoi or formula. For a lukamoi, the states are for "not false" and "not true": they decide whether the right side of && and || is calculated.
     private (FlowState WhenTrue, FlowState WhenFalse, MoiType Type) CheckTruth(Expr condition)
     {
+        var before = _state;
         switch (condition)
         {
             case BoolExpr { Value: true }:
@@ -499,18 +507,19 @@ public sealed partial class TypeChecker
             case BinaryExpr { Operator.Type: TokenType.AmpersandAmpersand } and:
                 var andLeft = CheckTruth(and.Left);
                 _state = andLeft.WhenTrue;
-                var andRight = CheckTruth(and.Right);
+                var andRight = CheckRightSide(andLeft.Type, and.Right);
                 return (andRight.WhenTrue, andLeft.WhenFalse.Join(andRight.WhenFalse), Remember(andLeft.Type, andRight.Type));
 
             case BinaryExpr { Operator.Type: TokenType.PipePipe } or:
                 var orLeft = CheckTruth(or.Left);
                 _state = orLeft.WhenFalse;
-                var orRight = CheckTruth(or.Right);
+                var orRight = CheckRightSide(orLeft.Type, or.Right);
                 return (orLeft.WhenTrue.Join(orRight.WhenTrue), orRight.WhenFalse, Remember(orLeft.Type, orRight.Type));
         }
 
         var actual = CheckValue(condition);
         if (actual == MoiType.Lukamoi) return (_state, _state, actual);
+        if (IsFormula(actual)) return (_state, _state, MoiType.Formula);
         RequireConversion(actual, MoiType.Bool, condition);
         if (condition is not BinaryExpr comparison || ComparedWithNull(comparison) is not { } variable) return (_state, _state, MoiType.Bool);
         return comparison.Operator.Type switch
@@ -520,9 +529,26 @@ public sealed partial class TypeChecker
             _ => (_state, _state, MoiType.Bool)
         };
 
+        // Both sides of a formula are always calculated, so the left one cannot protect the right one from null
+        (FlowState WhenTrue, FlowState WhenFalse, MoiType Type) CheckRightSide(MoiType left, Expr right)
+        {
+            var result = CheckTruth(right);
+            if (left != MoiType.Bool || result.Type != MoiType.Formula) return result;
+            _state = before;
+            return CheckTruth(right);
+        }
+
         MoiType Remember(MoiType left, MoiType right)
         {
             if (left == MoiType.Bool && right == MoiType.Bool) return left;
+            if (left == MoiType.Formula || right == MoiType.Formula)
+            {
+                if (left == MoiType.Lukamoi || right == MoiType.Lukamoi) throw Error(condition, Messages.PossibleInFormula);
+                Expr[] parts = condition is BinaryExpr both ? [both.Left, both.Right] : [((UnaryExpr)condition).Operand];
+                if (Array.Find(parts, ComparesFormulas) is { } comparison) throw Error(comparison, Messages.UseIff);
+                _formulas.Add(condition);
+                return MoiType.Formula;
+            }
             _threeValued.Add(condition);
             return MoiType.Lukamoi;
         }

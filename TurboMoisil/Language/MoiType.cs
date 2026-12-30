@@ -11,6 +11,7 @@ public abstract record MoiType
     public static readonly MoiType Symbol = new SimpleType("symbol");
     public static readonly MoiType Bool = new SimpleType("bool");
     public static readonly MoiType Lukamoi = new SimpleType("lukamoi");
+    public static readonly MoiType Formula = new SimpleType("formula");
     public static readonly MoiType BitSet = new SimpleType("bitset");
     public static readonly MoiType Graph = new SimpleType("graph");
     public static readonly MoiType Point = new SimpleType("point");
@@ -75,6 +76,7 @@ public abstract record MoiType
         }
         if (target == Expr) return IsNumber || this == Symbol;
         if (target == Lukamoi) return this == Bool;
+        if (target == Formula) return this == Bool || this == Symbol;
 
         // A matrix is a copy of the list, so nothing is shared
         if (target == Matrix && this is ArrayType { Element: ArrayType { Element: var element } }) return element.IsNumber || element.IsSymbolic || element == Unknown;

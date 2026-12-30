@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using TurboMoisil.Algorithms;
 using TurboMoisil.Language;
+using TurboMoisil.Logic;
 using TurboMoisil.Symbolic;
 
 namespace TurboMoisil.Runtime;
@@ -98,6 +99,8 @@ public static class Values
                 return FirstDifference(x, y) is null;
             case (BitSet x, BitSet y):
                 return x.HasSameBits(y);
+            case (Proposition, _) or (_, Proposition):
+                return Proposition.From(a).IsWrittenLike(Proposition.From(b));
             case (Lukamoi, _) or (_, Lukamoi):
                 return LukamoiLogic.From(a) == LukamoiLogic.From(b);
             case (bool or string or Point or Date or Graph or NumberSet or Distribution, _): // graphs are equal only to themselves

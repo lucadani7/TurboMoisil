@@ -1,6 +1,6 @@
 # lukamoi: true, false and possible
 
-***Work in progress...***
+*Since 0.7.0*
 
 A `lukamoi` is like a `bool`, but with a third value: `possible`.
 
@@ -154,6 +154,7 @@ contraction: false
 - **The law of excluded middle fails.** "It will rain tomorrow or it will not" is only `possible` here, because both sides are. Not everybody agrees with this, since most people feel that it should be true.
 - **"If a, then a" is still a law**, because of the way Łukasiewicz defined `implies`. If it were only `!a || b`, it would fail too.
 - With `[false, true]` instead of `VALUES`, all four are laws.
+- For formulas with symbols, [`lukamoiTable`](logic.md#with-a-third-value) writes the whole table by itself.
 
 ## Possible, null and percent
 

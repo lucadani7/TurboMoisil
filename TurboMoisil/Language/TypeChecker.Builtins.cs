@@ -34,7 +34,15 @@ public sealed partial class TypeChecker
         // Three-valued logic
         ["isPossible"] = new("isPossible(lukamoi a): bool, false only for false", [MoiType.Lukamoi], MoiType.Bool),
         ["isCertain"] = new("isCertain(lukamoi a): bool, true only for true", [MoiType.Lukamoi], MoiType.Bool),
-        ["implies"] = new("implies(lukamoi a, lukamoi b): lukamoi", [MoiType.Lukamoi, MoiType.Lukamoi], MoiType.Lukamoi),
+
+        // Formulas
+        ["isTautology"] = new("isTautology(formula f): bool", [MoiType.Formula], MoiType.Bool),
+        ["isSatisfiable"] = new("isSatisfiable(formula f): bool", [MoiType.Formula], MoiType.Bool),
+        ["isContradiction"] = new("isContradiction(formula f): bool", [MoiType.Formula], MoiType.Bool),
+        ["isContingent"] = new("isContingent(formula f): bool", [MoiType.Formula], MoiType.Bool),
+        ["areEquivalent"] = new("areEquivalent(formula f, formula g): bool", [MoiType.Formula, MoiType.Formula], MoiType.Bool),
+        ["isConsequence"] = new("isConsequence(formula[] premises, formula f): bool", [new ArrayType(MoiType.Formula), MoiType.Formula], MoiType.Bool),
+        ["findModel"] = new("findModel(formula f): map<string, bool>?", [MoiType.Formula], new OptionalType(new MapType(MoiType.String, MoiType.Bool))),
 
         // Numbers
         ["mod"] = new("mod(int a, int b): int, from 0 to b - 1", [MoiType.Int, MoiType.Int], MoiType.Int),
@@ -62,7 +70,7 @@ public sealed partial class TypeChecker
         ["simplify"] = new("simplify(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["expand"] = new("expand(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["substitute"] =
-            new("substitute(expr f, symbol x, expr value): expr", [MoiType.Expr, MoiType.Symbol, MoiType.Expr], MoiType.Expr),
+            new("substitute(expr f, symbol x, expr value): expr, or substitute(formula f, symbol p, formula g): formula", [MoiType.Expr, MoiType.Symbol, MoiType.Expr], MoiType.Expr),
         ["factor"] = new("factor(expr f): expr", [MoiType.Expr], MoiType.Expr),
         ["degree"] = new("degree(expr f, symbol x): int", [MoiType.Expr, MoiType.Symbol], MoiType.Int),
         ["coefficients"] =
@@ -307,6 +315,12 @@ public sealed partial class TypeChecker
         ["covariance"] = ("covariance(T[] xs, T[] ys): rational, or double for doubles", 2, 2),
         ["correlation"] = ("correlation(T[] xs, T[] ys): expr, or double for doubles", 2, 2),
         ["linearRegression"] = ("linearRegression(T[] xs, T[] ys, symbol x): expr", 3, 3),
+
+        // Logic
+        ["implies"] = ("implies(a, b): bool, lukamoi or formula, like a and b", 2, 2),
+        ["iff"] = ("iff(a, b): bool, lukamoi or formula, like a and b", 2, 2),
+        ["truthTable"] = ("truthTable(formula f, formula g...): void", 1, int.MaxValue),
+        ["lukamoiTable"] = ("lukamoiTable(formula f, formula g...): void", 1, int.MaxValue),
 
         // Probability
         ["bayes"] = ("bayes(T[] before, T[] observed): rational[]", 2, 2),
@@ -597,6 +611,16 @@ public sealed partial class TypeChecker
                 var quantile = CheckNumberLists(call, [args[0]]) == MoiType.Double ? MoiType.Double : MoiType.Rational;
                 RequireReal(args[1]);
                 return quantile;
+
+            case "implies" or "iff":
+                var sides = args.Select(CheckNotNull).ToList();
+                var logic = sides.Exists(IsFormula) ? MoiType.Formula : sides.Contains(MoiType.Lukamoi) ? MoiType.Lukamoi : MoiType.Bool;
+                foreach (var side in args) Expect(side, logic);
+                return logic;
+
+            case "truthTable" or "lukamoiTable":
+                foreach (var argument in args) Expect(argument, MoiType.Formula);
+                return MoiType.Void;
 
             case "bayes":
                 CheckNumberLists(call, args);
@@ -1032,6 +1056,12 @@ public sealed partial class TypeChecker
     private MoiType CheckFixedFunction(CallExpr call, FixedFunction function)
     {
         if (call.Arguments.Count != function.Parameters.Length) throw Error(call, Messages.Usage(function.Signature));
+        if (call.Function == "substitute" && CheckNotNull(call.Arguments[0]) == MoiType.Formula)
+        {
+            Expect(call.Arguments[1], MoiType.Symbol);
+            Expect(call.Arguments[2], MoiType.Formula);
+            return MoiType.Formula;
+        }
 
         // These also work on each element of a matrix
         var isForMatrix = call.Function is "simplify" or "expand" or "substitute" && (IsRows(call.Arguments[0]) || CheckNotNull(call.Arguments[0]) == MoiType.Matrix);

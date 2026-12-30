@@ -35,6 +35,20 @@ internal static class Steps
         ? $"sort by the digit for {unit}: {List(v)}"
         : $"after subtracting {smallest}, sort by the digit for {unit}: {List(v)}";
 
+    // Logic
+    public static string TrueFor(SortedDictionary<object, object?> values) => $"it is true for {Assignment(values)}";
+    public const string NeverTrue = "it is false for all the values of its symbols";
+    public static string FalseFor(SortedDictionary<object, object?> values) => $"it is false for {Assignment(values)}";
+    public const string NeverFalse = "it is true for all the values of its symbols";
+    public static string DifferentFor(SortedDictionary<object, object?> values) => $"they have different values for {Assignment(values)}";
+    public const string AlwaysTheSame = "they have the same value for all the values of the symbols";
+    public static string DoesNotFollow(SortedDictionary<object, object?> values) => $"all the premises are true, but the conclusion is false, for {Assignment(values)}";
+    public const string Follows = "each time when all the premises are true, the conclusion is true too";
+
+    private static string Assignment(SortedDictionary<object, object?> values) => values.Count == 0
+        ? "no symbols at all"
+        : string.Join(", ", values.Select(pair => $"{pair.Key} = {Values.Format(pair.Value)}"));
+
     // Statistics
     public static string Mean(int count, object sum, object mean) =>
         $"the sum is {Values.Format(sum)}, and there are {count} values, so the mean is {Values.Format(mean)}";

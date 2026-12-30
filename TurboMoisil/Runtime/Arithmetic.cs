@@ -1,6 +1,7 @@
 using System.Numerics;
 using TurboMoisil.Algorithms;
 using TurboMoisil.Language;
+using TurboMoisil.Logic;
 using TurboMoisil.Symbolic;
 
 namespace TurboMoisil.Runtime;
@@ -43,11 +44,12 @@ public static class Arithmetic
         return (ToRank(a, rank), ToRank(b, rank));
     }
 
-    /// <summary>Changes a number or a formula to int, rational, double, complex or expr, and a bool to lukamoi.</summary>
+    /// <summary>Changes a number or a formula to int, rational, double, complex or expr, a bool to lukamoi, and a bool or a symbol to a formula of logic.</summary>
     public static object Convert(object number, string type) => type switch
     {
         "matrix" => Matrix.From(number),
         "lukamoi" => LukamoiLogic.From(number),
+        "formula" => Proposition.From(number),
         "expr" => Expression.From(number),
         _ when number is Expression formula => formula.ToNumber(type),
         "int" => ToInt(number),

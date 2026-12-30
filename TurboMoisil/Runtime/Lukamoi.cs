@@ -1,4 +1,5 @@
 using TurboMoisil.Language;
+using TurboMoisil.Logic;
 
 namespace TurboMoisil.Runtime;
 
@@ -28,6 +29,14 @@ public static class LukamoiLogic
     public static Lukamoi Not(Lukamoi a) => Lukamoi.True - (int)a;
     public static Lukamoi And(Lukamoi a, Lukamoi b) => a < b ? a : b;
     public static Lukamoi Or(Lukamoi a, Lukamoi b) => a > b ? a : b;
+
+    public static Lukamoi Combine(Connective connective, Lukamoi a, Lukamoi b) => connective switch
+    {
+        Connective.And => And(a, b),
+        Connective.Or => Or(a, b),
+        Connective.Implies => Implies(a, b),
+        _ => And(Implies(a, b), Implies(b, a))
+    };
 
     /// <summary>The implication of Lukasiewicz: false only as much as b is below a.</summary>
     public static Lukamoi Implies(Lukamoi a, Lukamoi b) => a <= b ? Lukamoi.True : Lukamoi.True - (a - b);

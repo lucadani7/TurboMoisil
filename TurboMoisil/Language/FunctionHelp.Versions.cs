@@ -52,7 +52,8 @@ public static partial class FunctionHelp
     // Functions that changed after their first version. A change that no release has yet ends with InProgress.
     private static readonly Dictionary<string, string> Changes = new()
     {
-        ["factorize"] = "Until 0.5.1, it gave a list, like [2, 2, 3] for 12"
+        ["factorize"] = "Until 0.5.1, it gave a list, like [2, 2, 3] for 12",
+        ["implies"] = $"For formulas, and a bool from two bool values: {InProgress}"
     };
 
     /// <summary>All the functions named here, for the tests.</summary>

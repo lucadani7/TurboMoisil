@@ -10,7 +10,7 @@ Each function has the first version where it is available. **Work in progress...
 - **Numbers**: [`div`](#div), [`percent`](#percent), [`intdiv`](#intdiv), [`mod`](#mod), [`abs`](#abs), [`floor`](#floor), [`ceil`](#ceil), [`round`](#round), [`decimals`](#decimals), [`min`](#min), [`max`](#max), [`sum`](#sum), [`product`](#product), [`int`](#int), [`rational`](#rational), [`double`](#double), [`complex`](#complex), [`expr`](#expr)
 - **Statistics**: [`mean`](#mean), [`weightedMean`](#weightedmean), [`geometricMean`](#geometricmean), [`harmonicMean`](#harmonicmean), [`median`](#median), [`quartiles`](#quartiles), [`quantile`](#quantile), [`modes`](#modes), [`frequencies`](#frequencies), [`variance`](#variance), [`standardDeviation`](#standarddeviation), [`sampleVariance`](#samplevariance), [`sampleStandardDeviation`](#samplestandarddeviation), [`covariance`](#covariance), [`correlation`](#correlation), [`linearRegression`](#linearregression)
 - **Probability**: [`bayes`](#bayes), [`distribution`](#distribution), [`uniformDistribution`](#uniformdistribution), [`binomialDistribution`](#binomialdistribution), [`geometricDistribution`](#geometricdistribution), [`hypergeometricDistribution`](#hypergeometricdistribution), [`poissonDistribution`](#poissondistribution), [`normalDistribution`](#normaldistribution), [`exponentialDistribution`](#exponentialdistribution), [`probability`](#probability), [`randomFrom`](#randomfrom)
-- **Three-valued logic**: [`isPossible`](#ispossible), [`isCertain`](#iscertain), [`implies`](#implies)
+- **Logic**: [`implies`](#implies), [`iff`](#iff), [`truthTable`](#truthtable), [`isTautology`](#istautology), [`isSatisfiable`](#issatisfiable), [`isContradiction`](#iscontradiction), [`isContingent`](#iscontingent), [`areEquivalent`](#areequivalent), [`isConsequence`](#isconsequence), [`findModel`](#findmodel), [`isPossible`](#ispossible), [`isCertain`](#iscertain), [`lukamoiTable`](#lukamoitable)
 - **Exact functions**: [`sqrt`](#sqrt), [`exp`](#exp), [`ln`](#ln), [`log`](#log), [`sin`](#sin), [`cos`](#cos), [`tan`](#tan), [`arcsin`](#arcsin), [`arccos`](#arccos), [`arctan`](#arctan)
 - **Number theory**: [`gcd`](#gcd), [`lcm`](#lcm), [`extendedGcd`](#extendedgcd), [`isPrime`](#isprime), [`primes`](#primes), [`primesRange`](#primesrange), [`factorize`](#factorize), [`showFactors`](#showfactors), [`divisors`](#divisors), [`divisorCount`](#divisorcount), [`divisorSum`](#divisorsum), [`totient`](#totient), [`powMod`](#powmod), [`modInverse`](#modinverse), [`chineseRemainder`](#chineseremainder), [`fibonacci`](#fibonacci)
 - **Numeral systems**: [`toBase`](#tobase), [`fromBase`](#frombase), [`fractionFromBase`](#fractionfrombase), [`convertBase`](#convertbase)
@@ -1219,7 +1219,192 @@ print([randomFrom(die) for (i in range(0, 10))]);
 [5, 6, 4, 4, 5, 3, 4, 5, 4, 5]
 ```
 
-## Three-valued logic
+## Logic
+
+### implies
+
+`implies(a, b): bool, lukamoi or formula, like a and b`
+
+*Since 0.7.0. For formulas, and a bool from two bool values: Work in progress...*
+
+If a, then b. For bool values it is false only if a is true and b is false. With possible, it follows the rule of Lukasiewicz: true if b is at least as true as a. With symbols, it is a formula.
+
+```moi
+symbol p;
+symbol q;
+print(implies(true, false), implies(possible, possible), implies(p, q));
+```
+
+```
+false true implies(p, q)
+```
+
+### iff
+
+`iff(a, b): bool, lukamoi or formula, like a and b`
+
+*Work in progress...*
+
+a if and only if b: true if both have the same value. With symbols, it is a formula.
+
+```moi
+symbol p;
+symbol q;
+print(iff(true, false), iff(p, !q));
+```
+
+```
+false iff(p, !q)
+```
+
+### truthTable
+
+`truthTable(formula f, formula g...): void`
+
+*Work in progress...*
+
+Prints the values of some formulas for all the values of their symbols.
+
+```moi
+symbol p;
+symbol q;
+truthTable(p && q, implies(p, q));
+```
+
+```
+p     | q     | p && q | implies(p, q)
+------+-------+--------+--------------
+false | false | false  | true
+false | true  | false  | true
+true  | false | false  | false
+true  | true  | true   | true
+```
+
+### isTautology
+
+`isTautology(formula f): bool`
+
+*Work in progress...*
+
+Whether a formula is true for all the values of its symbols.
+
+```moi
+symbol p;
+symbol q;
+print(isTautology(p || !p), isTautology(p || q));
+```
+
+```
+true false
+```
+
+### isSatisfiable
+
+`isSatisfiable(formula f): bool`
+
+*Work in progress...*
+
+Whether a formula is true for some values of its symbols.
+
+```moi
+symbol p;
+symbol q;
+print(isSatisfiable(p && !q), isSatisfiable(p && !p));
+```
+
+```
+true false
+```
+
+### isContradiction
+
+`isContradiction(formula f): bool`
+
+*Work in progress...*
+
+Whether a formula is false for all the values of its symbols.
+
+```moi
+symbol p;
+symbol q;
+print(isContradiction(p && !p), isContradiction(p && q));
+```
+
+```
+true false
+```
+
+### isContingent
+
+`isContingent(formula f): bool`
+
+*Work in progress...*
+
+Whether a formula is true for some values of its symbols, and false for others.
+
+```moi
+symbol p;
+symbol q;
+print(isContingent(p && q), isContingent(p || !p));
+```
+
+```
+true false
+```
+
+### areEquivalent
+
+`areEquivalent(formula f, formula g): bool`
+
+*Work in progress...*
+
+Whether two formulas have the same value for all the values of their symbols. The operator == only asks if they are written in the same way.
+
+```moi
+symbol p;
+symbol q;
+print(areEquivalent(implies(p, q), !p || q), areEquivalent(p, q));
+```
+
+```
+true false
+```
+
+### isConsequence
+
+`isConsequence(formula[] premises, formula f): bool`
+
+*Work in progress...*
+
+Whether a formula is true each time when all the premises are true.
+
+```moi
+symbol p;
+symbol q;
+print(isConsequence([p, implies(p, q)], q), isConsequence([q, implies(p, q)], p));
+```
+
+```
+true false
+```
+
+### findModel
+
+`findModel(formula f): map<string, bool>?`
+
+*Work in progress...*
+
+Values of the symbols that make a formula true, or null if there are none.
+
+```moi
+symbol p;
+symbol q;
+print(findModel(p && !q), findModel(p && !p));
+```
+
+```
+{"p": true, "q": false} null
+```
 
 ### isPossible
 
@@ -1255,20 +1440,25 @@ print(isCertain(rain), isCertain(true));
 false true
 ```
 
-### implies
+### lukamoiTable
 
-`implies(lukamoi a, lukamoi b): lukamoi`
+`lukamoiTable(formula f, formula g...): void`
 
-*Since 0.7.0*
+*Work in progress...*
 
-If a, then b: the implication of Lukasiewicz. It is true if b is at least as true as a. For bool values it is the usual one, false only if a is true and b is false.
+Like truthTable, but the symbols can also be possible.
 
 ```moi
-print(implies(possible, possible), implies(true, possible), implies(true, false));
+symbol p;
+lukamoiTable(p || !p, implies(p, p));
 ```
 
 ```
-true possible false
+p        | p || !p  | implies(p, p)
+---------+----------+--------------
+false    | true     | true
+possible | possible | true
+true     | true     | true
 ```
 
 ## Exact functions
@@ -5530,7 +5720,7 @@ print(factor(x ** 2 - 5 * x + 6));
 
 ### substitute
 
-`substitute(expr f, symbol x, expr value): expr`
+`substitute(expr f, symbol x, expr value): expr, or substitute(formula f, symbol p, formula g): formula`
 
 *Since 0.1.0*
 

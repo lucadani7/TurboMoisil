@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Numerics;
 using TurboMoisil.Algorithms;
 using TurboMoisil.Language;
+using TurboMoisil.Logic;
 using TurboMoisil.Symbolic;
 
 namespace TurboMoisil.Runtime;
@@ -180,7 +181,15 @@ public static class Builtins
             case "sum": return Arithmetic.Combine(TokenType.Plus, List(args[0]), 0);
             case "isPossible": return (Lukamoi)args[0]! != Lukamoi.False;
             case "isCertain": return (Lukamoi)args[0]! == Lukamoi.True;
-            case "implies": return LukamoiLogic.Implies((Lukamoi)args[0]!, (Lukamoi)args[1]!);
+            case "implies" or "iff": return Connect(function == "iff" ? Connective.Iff : Connective.Implies, args[0]!, args[1]!);
+            case "isTautology": return PropositionalLogic.IsTautology((Proposition)args[0]!, step);
+            case "isSatisfiable": return PropositionalLogic.IsSatisfiable((Proposition)args[0]!, step);
+            case "isContradiction": return !PropositionalLogic.IsSatisfiable((Proposition)args[0]!, step);
+            case "isContingent": return PropositionalLogic.IsContingent((Proposition)args[0]!, step);
+            case "areEquivalent": return PropositionalLogic.AreEquivalent((Proposition)args[0]!, (Proposition)args[1]!, step);
+            case "isConsequence": return PropositionalLogic.IsConsequence([.. List(args[0]).Select(premise => Proposition.From(premise!))], (Proposition)args[1]!, step);
+            case "findModel": return TruthSearch.FindModel((Proposition)args[0]!);
+            case "substitute" when args[0] is Proposition formula: return formula.Substitute(Text(args[1]!.ToString()), (Proposition)args[2]!);
             case "bayes": return Distribution.Bayes(List(args[0]), List(args[1]), step);
             case "distribution": return FiniteDistribution.Of(List(args[0]), List(args[1]));
             case "uniformDistribution": return FiniteDistribution.Uniform(Int(args[0]), Int(args[1]));
@@ -517,6 +526,14 @@ public static class Builtins
     private static RangeTree Tree(object? value) => (RangeTree)value!;
     private static string Text(object? value) => (string)value!;
     private static Graph GraphOf(object? value) => (Graph)value!;
+    // The type checker has given both sides the same type
+    private static object Connect(Connective connective, object a, object b) => a switch
+    {
+        bool known => LukamoiLogic.Combine(connective, LukamoiLogic.From(known), LukamoiLogic.From(b)) == Lukamoi.True,
+        Lukamoi value => LukamoiLogic.Combine(connective, value, (Lukamoi)b),
+        _ => new Proposition.Pair(connective, (Proposition)a, (Proposition)b)
+    };
+
     private static Expression ProbabilityBetween(Distribution distribution, object from, object to)
     {
         Rational? least = from is Expression { IsNegativeInfinity: true } ? null : Distribution.Exact(from);

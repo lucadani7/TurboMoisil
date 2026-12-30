@@ -1,6 +1,7 @@
 using System.Numerics;
 using TurboMoisil.Algorithms;
 using TurboMoisil.Language;
+using TurboMoisil.Logic;
 using TurboMoisil.Symbolic;
 
 namespace TurboMoisil.Runtime;
@@ -33,6 +34,7 @@ public sealed partial class Interpreter
     {
         if (expr is IntegerExpr number) return Always(Operations.Box(number.Value));
         if (_program.Integers.Contains(expr) && TryPrepareInteger(expr) is { } integer) return frame => integer(frame).ToObject();
+        if (_program.Formulas.Contains(expr)) return PrepareFormula(expr);
         if (_program.ThreeValued.Contains(expr))
         {
             var logic = PrepareLogic(expr);
@@ -197,6 +199,20 @@ public sealed partial class Interpreter
         }
     }
 
+    // A formula is only written, so both sides are always needed
+    private Value PrepareFormula(Expr expr)
+    {
+        if (expr is UnaryExpr not)
+        {
+            var operand = PrepareValue(not.Operand);
+            return frame => new Proposition.Not(Proposition.From(operand(frame)!));
+        }
+        var e = (BinaryExpr)expr;
+        var connective = e.Operator.Type == TokenType.AmpersandAmpersand ? Connective.And : Connective.Or;
+        var (left, right) = (PrepareValue(e.Left), PrepareValue(e.Right));
+        return frame => new Proposition.Pair(connective, Proposition.From(left(frame)!), Proposition.From(right(frame)!));
+    }
+
     // The right side of && and || is calculated only if it can still change the result, as for bool
     private Func<Frame, Lukamoi> PrepareLogic(Expr expr)
     {
@@ -324,6 +340,13 @@ public sealed partial class Interpreter
                     var arguments = Evaluate(values, frame);
                     var lines = Operations.At(e, () => Table.Lines(arguments.Length == 2 ? (List<object?>)arguments[0]! : null, (List<object?>)arguments[^1]!));
                     foreach (var line in lines) Show(() => _print(line));
+                    return null;
+                };
+            case "truthTable" or "lukamoiTable":
+                return frame =>
+                {
+                    var formulas = Evaluate(values, frame).Cast<Proposition>().ToList();
+                    foreach (var line in Operations.At(e, () => PropositionalLogic.Table(formulas, function == "lukamoiTable"))) Show(() => _print(line));
                     return null;
                 };
             case "showFactors":

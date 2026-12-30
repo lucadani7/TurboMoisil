@@ -99,6 +99,7 @@ A variable can also have one of these names, and then it comes first: after `int
 | `date` | a day | `date d = date(2024, 2, 29);` | 0.4.0 |
 | `distribution` | a random variable: uniform, binomial, geometric, hypergeometric, Poisson, normal, exponential, or from a table | `distribution die = uniformDistribution(1, 6);` | 0.7.0 |
 | `lukamoi` | like `bool`, but it can also be `possible` | `lukamoi rain = possible;` | 0.7.0 |
+| `formula` | a formula of logic, whose symbols have no values yet | `formula f = p || !p;` | *Work in progress...* |
 
 ### Mathematics and logic
 
