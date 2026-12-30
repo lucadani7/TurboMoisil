@@ -33,6 +33,19 @@ Node 3 cannot be reached, so its distance is `null`.
 - **Results are exact.** `div(1, 3)` stays `1/3` and `sqrt(2)` stays `sqrt(2)`. You get approximate numbers only when you ask for them.
 - **Algorithms explain themselves.** After `showSteps()`, they print what they do, like on a blackboard.
 
+## Why is it a language and not a library?
+
+A library adds functions to a language that already exists, and has to obey its rules. `gcd` and `dijkstra` could be in a library, but the rules around them could not:
+
+- **Exact numbers.** In Python, `x + 1/3` with the library [SymPy](https://www.sympy.org) gives `x + 0.333333333333333`, because Python calculates `1/3` before SymPy sees it. Here, `x + div(1, 3)` is `x + 1/3`.
+- **New statements.** In a [`search`](docs/README.md#nondeterministic-algorithms), `failure;` goes back to the last choice, and the variables become as they were there. In most languages, a library cannot add such a statement.
+- **What is forbidden.** `"5" + 1` and [operations with `null`](docs/README.md#operations-with-null-are-forbidden) are errors before the program starts. A library cannot take away something that its language allows.
+- **Nothing else to learn first.** There is one program to install, without packages, imports or another language to know.
+
+`moisil` is written in C#, but C# never sees your program: Turbo Moisil has its own grammar, types and checks. In the same way, the usual interpreter of Python is written in C, and Python is not a library for C.
+
+A library also has advantages: it works together with everything else in its language, and Turbo Moisil cannot use the libraries of Python or Java. For a website or a large application, a general language is the better choice.
+
 ## Documentation
 
 - **[The guide](docs/README.md)** explains the whole language, with examples. `readDocs();` opens it from a program.
