@@ -229,7 +229,7 @@ The functions, by domain: [Printing, help and checks](docs/functions.md#printing
 - `geneticSearch` gives the best integers it found, which may not be the best possible.
 - `search` tries the choices one by one, so its time can grow exponentially with their number.
 - Programs are interpreted, so a long loop is slower than in a compiled language. Prefer the built-in algorithms.
-- The downloaded programs are not signed, so Windows and macOS may show a warning at the first start.
+- The programs do not have a certificate that Windows and macOS recognize. With the installer there should be no question about it, but if you download them with a browser, you may see a [warning at the first start](docs/installing.md#by-hand).
 
 ## Contributing
 
