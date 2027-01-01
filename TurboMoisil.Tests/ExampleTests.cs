@@ -113,19 +113,19 @@ public class ExampleTests
         pi / 2
         true
         -x ** 2 * cos(x) + 2 * x * sin(x) + 2 * cos(x)
-        -1/2 + e / 2
+        e / 2 - 1/2
         """)]
     [InlineData("laplace",
         """
         2 / s ** 3, for s > 0
         1 / (s - 2), for s > 2
         3 / (s ** 2 + 9), for s > 0
-        -arctan(s) + pi / 2, for s > 0
-        -e ** (-t) + 1
-        -t * cos(t) / 2 + sin(t) / 2
-        -cos(t) + 1
+        pi / 2 - arctan(s), for s > 0
+        1 - e ** (-t)
+        sin(t) / 2 - t * cos(t) / 2
+        1 - cos(t)
         2 * (s - 2) / ((s - 2) ** 2 + 1) ** 2, for s > 2
-        -(3 * cos(2 * t) - sin(2 * t)) * e ** (-t) / 5 + 3/5
+        3/5 - (3 * cos(2 * t) - sin(2 * t)) * e ** (-t) / 5
         """)]
     [InlineData("laurent",
         """
@@ -172,7 +172,7 @@ public class ExampleTests
     [InlineData("ode",
         """
         C1 * cos(t) + C2 * sin(t) + 1
-        -cos(t) + 1
+        1 - cos(t)
         5 * e ** (a * t)
         t ** 3 + 3 * t ** 2
         1 / (e ** (-t) + 1)
@@ -195,7 +195,7 @@ public class ExampleTests
         z * (2 * z - 1) / (2 * (z ** 2 - z + 1)), for |z| > 1
         n
         2 ** n / 2, for n ≠ 0
-        -2 ** n + 3 ** n
+        3 ** n - 2 ** n
         """)]
     [InlineData("sieve",
         """
@@ -244,7 +244,7 @@ public class ExampleTests
         [pi / 6, pi / 2, 5 * pi / 6, 3 * pi / 2]
         [2]
         pi / 2 5 * pi / 2
-        pi / 6 pi / 2 pi / 4 sqrt(-x ** 2 + 1), for x ≥ -1, x ≤ 1
+        pi / 6 pi / 2 pi / 4 sqrt(1 - x ** 2), for x ≥ -1, x ≤ 1
         1 / (x ** 2 + 1)
         [(2 * k * pi, for k in Z), (pi / 2 + 2 * k * pi, for k in Z)]
         """)]
@@ -327,7 +327,7 @@ public class ExampleTests
         2432902008176640000
         3141592653589793238462643383279
         6 * x (x - 1) * (x + 1)
-        sqrt(x ** 2) [-2, 4]
+        abs(x) [-2, 4]
         """)]
     [InlineData("stirling",
         """

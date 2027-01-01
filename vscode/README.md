@@ -7,7 +7,7 @@ This extension adds, for `.moi` programs:
 - colors
 - errors while you type, and warnings about variables that are never used
 - completion and signatures for all the functions, the built-in ones and yours
-- what a built-in function does, with an example, when the mouse is over it
+- what a function does, when the mouse is over it: the built-in ones with an example, and yours with their `<summary>`
 - a message when there is a new version of `moisil`
 - a Run button, or F5
 

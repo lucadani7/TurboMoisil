@@ -11,7 +11,7 @@ Each function has the first version where it is available. **Work in progress...
 - **Statistics**: [`mean`](#mean), [`weightedMean`](#weightedmean), [`geometricMean`](#geometricmean), [`harmonicMean`](#harmonicmean), [`median`](#median), [`quartiles`](#quartiles), [`quantile`](#quantile), [`modes`](#modes), [`frequencies`](#frequencies), [`variance`](#variance), [`standardDeviation`](#standarddeviation), [`sampleVariance`](#samplevariance), [`sampleStandardDeviation`](#samplestandarddeviation), [`covariance`](#covariance), [`correlation`](#correlation), [`linearRegression`](#linearregression)
 - **Probability**: [`bayes`](#bayes), [`distribution`](#distribution), [`uniformDistribution`](#uniformdistribution), [`binomialDistribution`](#binomialdistribution), [`geometricDistribution`](#geometricdistribution), [`hypergeometricDistribution`](#hypergeometricdistribution), [`poissonDistribution`](#poissondistribution), [`normalDistribution`](#normaldistribution), [`exponentialDistribution`](#exponentialdistribution), [`probability`](#probability), [`randomFrom`](#randomfrom)
 - **Logic**: [`implies`](#implies), [`iff`](#iff), [`truthTable`](#truthtable), [`isTautology`](#istautology), [`isSatisfiable`](#issatisfiable), [`isContradiction`](#iscontradiction), [`isContingent`](#iscontingent), [`areEquivalent`](#areequivalent), [`isConsequence`](#isconsequence), [`findModel`](#findmodel), [`syntaxTree`](#syntaxtree), [`subformulas`](#subformulas), [`formulaHeight`](#formulaheight), [`formulaSize`](#formulasize), [`toCnf`](#tocnf), [`toDnf`](#todnf), [`clauses`](#clauses), [`complement`](#complement), [`resolution`](#resolution), [`checkProof`](#checkproof), [`isPossible`](#ispossible), [`isCertain`](#iscertain), [`lukamoiTable`](#lukamoitable)
-- **Exact functions**: [`sqrt`](#sqrt), [`exp`](#exp), [`ln`](#ln), [`log`](#log), [`sin`](#sin), [`cos`](#cos), [`tan`](#tan), [`arcsin`](#arcsin), [`arccos`](#arccos), [`arctan`](#arctan)
+- **Exact functions**: [`sqrt`](#sqrt), [`exp`](#exp), [`ln`](#ln), [`log`](#log), [`lg`](#lg), [`sin`](#sin), [`cos`](#cos), [`tan`](#tan), [`arcsin`](#arcsin), [`arccos`](#arccos), [`arctan`](#arctan)
 - **Number theory**: [`gcd`](#gcd), [`lcm`](#lcm), [`extendedGcd`](#extendedgcd), [`isPrime`](#isprime), [`primes`](#primes), [`primesRange`](#primesrange), [`factorize`](#factorize), [`showFactors`](#showfactors), [`divisors`](#divisors), [`divisorCount`](#divisorcount), [`divisorSum`](#divisorsum), [`totient`](#totient), [`powMod`](#powmod), [`modInverse`](#modinverse), [`chineseRemainder`](#chineseremainder), [`fibonacci`](#fibonacci)
 - **Numeral systems**: [`toBase`](#tobase), [`fromBase`](#frombase), [`fractionFromBase`](#fractionfrombase), [`convertBase`](#convertbase)
 - **Random numbers**: [`random`](#random), [`randomSeed`](#randomseed), [`shuffle`](#shuffle), [`geneticSearch`](#geneticsearch)
@@ -1720,7 +1720,7 @@ print(ln(1), ln(e), ln(8));
 
 *Since 0.1.0*
 
-The logarithm of a number in a given base.
+The logarithm of a number in a given base. For the base 10 there is also lg, and for the base e there is ln.
 
 ```moi
 print(log(8, 2), log(1000, 10));
@@ -1728,6 +1728,22 @@ print(log(8, 2), log(1000, 10));
 
 ```
 3 3
+```
+
+### lg
+
+`lg(x): expr, or double for a double`
+
+*Since 0.8.5*
+
+The logarithm with the base 10.
+
+```moi
+print(lg(1000), lg(0.01), lg(50));
+```
+
+```
+3 -2.0 lg(50)
 ```
 
 ### sin

@@ -103,6 +103,7 @@ internal sealed partial class Integrator
         }
 
         return Try(() => FindInTable(formula))
+            ?? Try(() => FindWithLogarithm(formula))
             ?? Try(() => FindForSum(formula))
             ?? Try(() => FindForFraction(formula))
             ?? Try(() => FindBySubstitution(formula))
@@ -162,6 +163,7 @@ internal sealed partial class Integrator
             return Explain("table", formula, Algebra.Divide(result, rate));
         }
         if (formula is not FunctionCall call || Slope(call.Argument) is not { } a) return null;
+        if (Try(() => ExplainFunction(call)) is { } explained) return explained;
         var u = call.Argument;
         var one = Number.One;
         var square = Algebra.Multiply(u, u);
@@ -176,6 +178,28 @@ internal sealed partial class Integrator
             _ => Algebra.Subtract(Algebra.Multiply(u, call), Algebra.Multiply(Number.Half, Functions.Ln(Algebra.Add(one, square)))) // arctan
         };
         return Explain(call.Name, formula, Algebra.Divide(antiderivative, a));
+    }
+
+    // tan(x) is sin(x)/cos(x), and ln(x) is ln(x) * 1, where 1 is the derivative of x
+    private Formula? ExplainFunction(FunctionCall call)
+    {
+        if (call.Name is "sin" or "cos") return null;
+        if (call.Argument is not Symbol) return SubstituteWith(call, call.Argument);
+        if (call.Name != "tan") return ByParts(call, Number.One);
+        var cos = Functions.Apply("cos", call.Argument);
+        var fraction = Algebra.Divide(Functions.Apply("sin", call.Argument), cos);
+        _steps.Add(Steps.Equality(call, fraction));
+        return SubstituteWith(fraction, cos);
+    }
+
+    // x*ln(x): the logarithm is differentiated, and the polynomial is integrated
+    private Formula? FindWithLogarithm(Formula formula)
+    {
+        var factors = Algebra.FactorsOf(formula);
+        return factors.Any(factor => Algebra.Split(factor).Base is FunctionCall { Name: "ln" })
+            && factors.All(factor => Algebra.Split(factor).Base is FunctionCall { Name: "ln", Argument: Symbol } || Univariate.Coefficients(factor, _symbol) is not null)
+            ? FindByParts(formula)
+            : null;
     }
 
     // The a from a*x + b, or null if the formula has another form
@@ -198,11 +222,16 @@ internal sealed partial class Integrator
     {
         var candidates = new List<Formula>();
         Collect(formula);
-        return candidates;
+        // For sin(x)*cos(x) both are good, but with t = sin(x) there is no minus
+        return Algebra.FactorsOf(formula).Where(Depends).All(factor => factor is FunctionCall { Name: "sin" or "cos" })
+            ? [.. candidates.OrderBy(candidate => candidate is FunctionCall { Name: "cos" })]
+            : candidates;
 
         void Collect(Formula part)
         {
             if (!Depends(part) || part is Symbol) return;
+            // In x * e**(x**2), t = x**2 is simpler than t = e**(x**2)
+            if (part is Power { Base: var number, Exponent: var inExponent } && !Depends(number)) Collect(inExponent);
             if (!part.Equals(formula)) Add(part);
             if (part is Power power)
             {
@@ -211,6 +240,11 @@ internal sealed partial class Integrator
                 if (power.Exponent is Number { Fraction: { Denominator.IsOne: false } fraction })
                 {
                     Add(Algebra.Raise(power.Base, new Number(new Rational(1, fraction.Denominator))));
+                }
+                // sin(x)**3 is (1 - cos(x)**2) * sin(x)
+                if (power is { Base: FunctionCall { Name: "sin" or "cos" } call, Exponent: Number { Integer: { IsEven: false, Sign: > 0 } } } && Slope(call.Argument) is not null)
+                {
+                    Add(Functions.Apply(call.Name == "sin" ? "cos" : "sin", call.Argument));
                 }
                 // x**5 * e**(x**3)
                 if (power.Base is Symbol && power.Exponent is Number { Integer: { } whole } && whole.IsEven && whole > 2) Add(Algebra.Raise(_symbol, Number.Of(2)));
@@ -338,7 +372,7 @@ internal sealed partial class Integrator
         v = Tidy(v, _symbol);
         var derivativeOfU = Differentiator.Differentiate(u, _symbol, null);
         var next = Simplifier.Simplify(Algebra.Multiply(derivativeOfU, v));
-        _steps.Add(Steps.ByParts(u, v, next, _symbol));
+        _steps.Add(Steps.ByParts(u, derivativeOfU, v, derivativeOfV, next, _symbol));
         return FindNext(next) is { } rest ? Algebra.Subtract(Algebra.Multiply(u, v), rest) : null;
     }
 
@@ -356,6 +390,17 @@ internal sealed partial class Integrator
             : Algebra.Add(Algebra.Multiply(a, cos), Algebra.Multiply(b, sin));
         var size = Algebra.Add(Algebra.Multiply(a, a), Algebra.Multiply(b, b));
         var formula = Algebra.Multiply(factors);
-        return Explain("by parts twice", formula, Algebra.Divide(Algebra.Multiply([.. powers, top]), size));
+        var result = Algebra.Divide(Algebra.Multiply([.. powers, top]), size);
+
+        // u is the sine or the cosine both times, and after two derivatives it is the same, times -b**2
+        var exponential = Algebra.Multiply(powers);
+        var v = Algebra.Divide(exponential, a);
+        var derivative = Differentiator.Differentiate(call, _symbol, null);
+        var second = Differentiator.Differentiate(derivative, _symbol, null);
+        _steps.Add(Steps.ByParts(call, derivative, v, exponential, Algebra.Multiply(derivative, v), _symbol));
+        _steps.Add(Steps.ByParts(derivative, second, Algebra.Divide(v, a), v, Algebra.Divide(Algebra.Multiply(second, v), a), _symbol));
+        _steps.Add(Steps.SameIntegral(formula, _symbol, Algebra.Subtract(Algebra.Multiply(call, v), Algebra.Divide(Algebra.Multiply(derivative, v), a)),
+            Algebra.Divide(Algebra.Multiply(b, b), Algebra.Multiply(a, a)), result));
+        return result;
     }
 }

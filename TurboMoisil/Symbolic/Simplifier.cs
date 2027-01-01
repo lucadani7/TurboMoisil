@@ -85,7 +85,7 @@ public static class Simplifier
                 shortest = forms.Select(Rewriter.UseTangents).MinBy(Size)!;
             }
             if (shortest.Equals(fraction) && !fraction.Equals(parts)) steps.ForEach(text => step!(text));
-            return shortest;
+            return AbsoluteValue.Cancel(shortest);
         }
         catch (RuntimeException error) when (error.Message == Messages.TooManyTerms)
         {
@@ -106,7 +106,7 @@ public static class Simplifier
     private static Formula SimplifyParts(Formula formula) => formula switch
     {
         Sum sum => Algebra.Add(sum.Terms.Select(SimplifyParts)),
-        Product product => Algebra.Multiply(product.Parts.Select(SimplifyParts)),
+        Product product => AbsoluteValue.Cancel(Algebra.Multiply(product.Parts.Select(SimplifyParts))),
         Power { Exponent: Number { Integer: not null } } power => Algebra.Raise(SimplifyParts(power.Base), power.Exponent),
         Power power => Algebra.Raise(Simplify(power.Base), Simplify(power.Exponent)),
         FunctionCall call => Functions.Apply(call.Name, Simplify(call.Argument)),
@@ -188,8 +188,9 @@ public static class Simplifier
         if (Polynomial.Gcd(a, b) is not { IsNumber: false } gcd) return (numerator, denominator);
         var common = gcd.ToFormula(variables);
         if (common is Sum sum) common = Algebra.TakeContent(sum).Primitive;
-        step?.Invoke(Steps.CommonFactor(common));
-        return (a.DivideExactly(gcd)!.ToFormula(variables), b.DivideExactly(gcd)!.ToFormula(variables));
+        var (top, bottom) = (a.DivideExactly(gcd)!.ToFormula(variables), b.DivideExactly(gcd)!.ToFormula(variables));
+        step?.Invoke(Steps.CommonFactor(common, Algebra.Divide(top, bottom)));
+        return (top, bottom);
     }
 
     /// <summary>The greatest common divisor, up to a number, or 1 if there is none.</summary>

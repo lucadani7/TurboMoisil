@@ -1,17 +1,19 @@
 ## What is new
 
-This version is about **logic for computer science**, for a course of propositional logic. [The whole page, with examples](https://github.com/lucadani7/TurboMoisil/blob/main/docs/logic.md)
+This version is about **explanations**, ours and yours. The results of limits, equations and integrals were already exact, but their steps jumped over many things. [The whole page, with examples](https://github.com/lucadani7/TurboMoisil/blob/main/docs/steps.md)
 
-- **Formulas.** The new type `formula` is made from symbols: `implies(p && !q, r)`. `truthTable` writes the truth table, `isTautology`, `isSatisfiable` and `isConsequence` answer the usual questions, and `syntaxTree` draws the formula as a tree.
-- **Normal forms and resolution.** `toCnf` and `toDnf` show each transformation after `showSteps()`, and `resolution` writes a proof in numbered lines, or tells for what values the conclusion is false.
-- **Natural deduction.** Write your own proof inside `proof { ... }`, and it is checked before the program runs. A wrong line tells what is wrong with it: another rule, another order, or something that cannot be proved at all.
-- **`checkProof`, for teachers.** It checks proofs from texts or files, and a wrong one does not stop the program. [When to use each](https://github.com/lucadani7/TurboMoisil/blob/main/docs/logic.md#natural-deduction)
-
-The page follows the lecture notes of the course [Logic for Computer Science](https://logicincs.github.io/) from Alexandru Ioan Cuza University of Iași.
+- **Limits.** After `showSteps()`, the solution without L'Hôpital and the one with it are separate, so you can follow the one that you have learned. There are also conjugates, a comparison of what grows faster, and both sides of a point when they differ.
+- **Equations with sines, cosines and tangents.** Each step tells why it is allowed: where the two angles come from, why you can divide by the cosine, and which solutions are lost because of a fraction.
+- **Equations with logarithms.** The conditions are written first, and each solution is compared with them. The new function `lg` is the logarithm with the base 10.
+- **Integrals.** Integration by parts shows all its parts, absolute values are integrated on parts of the interval, and odd functions between `-a` and `a` give 0 at once, even if they have no simple antiderivative.
+- **Absolute values.** `abs(x)` stays `abs(x)` in the results, and its derivative tells where there is a corner.
+- **`<summary>`.** Write what your function does between `<summary>` and `</summary>`, above it, on as many lines as you need. `help` shows it, and so does VS Code. [When to use it, and when `//`](https://github.com/lucadani7/TurboMoisil/blob/main/docs/README.md#comment-or-summary)
+- **For other values.** After you run a program, its functions may be called once more with other values, so that you see results that you did not expect. Nobody says that something is wrong: [what it shows, and when](https://github.com/lucadani7/TurboMoisil/blob/main/docs/README.md#for-other-values)
 
 ## What may need a change in your programs
 
-Almost nothing. The new names, like `proof` and `complement`, can still be names in your programs, and then yours are used. Only `implies` changed: from two `bool` values it now gives a `bool`, not a `lukamoi`. If a variable made with `var x = implies(a, b);` must become `possible` later, write `lukamoi x = implies(a, b);`.
+- **Two cases with the same value in a `switch`** are now an error, which shows both lines. Until now, the second one was never run, and nothing told you.
+- **Some results are written in another way:** `1 - cos(x)` instead of `-cos(x) + 1`, `abs(x)` instead of `sqrt(x ** 2)`, and `log(x, 3)` instead of `ln(x) / ln(3)`. This matters only if you compare them as texts.
 
 ## Installing, or updating
 

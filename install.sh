@@ -26,6 +26,7 @@ case ":$PATH:" in
     *":$folder:"*) ;;
     *)
         echo "To use the command moisil in a terminal, add this line to ~/.zprofile (or ~/.profile) and open a new terminal:"
+        # shellcheck disable=SC2016
         echo '  export PATH="$HOME/.local/bin:$PATH"'
         ;;
 esac

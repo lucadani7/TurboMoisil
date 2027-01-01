@@ -22,7 +22,7 @@ internal sealed partial class Solver
     {
         if (function != "tan" && !IsBetweenMinusOneAndOne(value))
         {
-            _step?.Invoke(Steps.BetweenMinusOneAndOne(new FunctionCall(function, angle)));
+            _step?.Invoke(Steps.BetweenMinusOneAndOne(new FunctionCall(function, angle), value));
             return [];
         }
 
@@ -40,6 +40,7 @@ internal sealed partial class Solver
             "sin" => [Algebra.Add(first, twoTurns), Algebra.Add(Algebra.Subtract(Constant.Pi, first), twoTurns)],
             _ => [Algebra.Add(first, twoTurns), Algebra.Add(Algebra.Negate(first), twoTurns)]
         };
+        _step?.Invoke(Steps.WhereItHasTheValue(function, first, value, angles.Count > 1, function == "tan" || isZero));
         _step?.Invoke(Steps.Angles(angle, angles));
         if (angle.Equals(_symbol)) return angles;
         return [.. angles.SelectMany(found => SolveNext(Algebra.Subtract(angle, found)))];
@@ -70,6 +71,7 @@ internal sealed partial class Solver
         {
             changed = Replace(changed, call, new FunctionCall(call.Name, Algebra.Multiply(Number.Of(count), unknown)));
         }
+        if (_step is not null) ExplainCalls();
         changed = Simplifier.ToFraction(Rewriter.Unify(changed)).Numerator;
         if (Depends(changed)) return null;
 
@@ -77,6 +79,16 @@ internal sealed partial class Solver
         var polynomial = Replace(Replace(changed, new FunctionCall("sin", unknown), sin), new FunctionCall("cos", unknown), cos);
         if (Univariate.Depends(polynomial, unknown)) return null;
         return SolvePair(polynomial, sin, cos, angle);
+
+        // sin(2*x) = 2*sin(x)*cos(x)
+        void ExplainCalls()
+        {
+            foreach (var (call, count) in calls.Zip(times))
+            {
+                var simple = Simplifier.Substitute(Rewriter.Unify(new FunctionCall(call.Name, Algebra.Multiply(Number.Of(count), unknown))), unknown.Name, angle);
+                if (!simple.Equals(call)) _step(Steps.Equality(call, simple));
+            }
+        }
     }
 
     // The largest angle that fits a whole number of times in all of them
@@ -121,7 +133,8 @@ internal sealed partial class Solver
         {
             var changed = Simplifier.Expand(Rewriter.RemoveSquares(WithCalls(polynomial), function));
             if (changed.Contains(part => part is FunctionCall call && call.Name == function)) continue;
-            _step?.Invoke(Steps.Equation(changed));
+            var (removed, other) = function == "sin" ? (sinOfAngle, cosOfAngle) : (cosOfAngle, sinOfAngle);
+            _step?.Invoke(Steps.UseSquares(removed, other, changed));
             return SolveNext(changed);
         }
 
@@ -144,11 +157,15 @@ internal sealed partial class Solver
         var same = Simplifier.Expand(Algebra.Add([.. Algebra.TermsOf(polynomial).Zip(degrees,
             (term, own) => Algebra.Multiply(term, Algebra.Raise(one, Number.Of((degree - own) / 2))))]));
         var inTangent = Simplifier.Substitute(Simplifier.Substitute(same, cos.Name, Number.One), sin.Name, new FunctionCall("tan", angle));
-        _step?.Invoke(Steps.DivideByCosine(new FunctionCall("cos", angle), degree, inTangent));
-
         // cos(x) = 0 is a solution only when there is no term with sin(x) alone
+        var hasZeros = Univariate.Coefficients(same, sin)!.Count - 1 < degree;
+        var (sinOfAngle, cosOfAngle) = (new FunctionCall("sin", angle), new FunctionCall("cos", angle));
+        if (degrees.Exists(own => own < degree)) _step?.Invoke(Steps.OneIsSumOfSquares(sinOfAngle, cosOfAngle));
+        _step?.Invoke(hasZeros ? Steps.Equation(cosOfAngle) : Steps.CosineIsNotZero(sinOfAngle, cosOfAngle));
+        _step?.Invoke(Steps.DivideByCosine(cosOfAngle, degree, inTangent));
+
         var solutions = new List<Formula>();
-        if (Univariate.Coefficients(same, sin)!.Count - 1 < degree) solutions.AddRange(SolveForAngle("cos", angle, Number.Zero));
+        if (hasZeros) solutions.AddRange(SolveForAngle("cos", angle, Number.Zero));
         if (Depends(inTangent)) solutions.AddRange(SolveNext(inTangent));
         return solutions;
     }
@@ -167,6 +184,7 @@ internal sealed partial class Solver
         var shift = Functions.Apply("arctan", Simplifier.Expand(Algebra.Divide(b, a)));
         var value = Simplifier.Expand(Algebra.Divide(Algebra.Negate(c), r));
         var shifted = Algebra.Add(angle, shift);
+        _step?.Invoke(Steps.OneSine(new FunctionCall("sin", angle), new FunctionCall("cos", angle), a, b, r, shift));
         _step?.Invoke(Steps.AuxiliaryAngle(r, new FunctionCall("sin", shifted), value));
         return SolveForAngle("sin", shifted, value);
     }
@@ -207,14 +225,14 @@ internal sealed partial class Solver
         Algebra.Add(family.First, Algebra.Multiply(family.Period, family.Integer));
 
     // Keeps only the values of k that respect the conditions: from k*pi/2, where cos(x) is not 0, only k*pi remains
-    private static IEnumerable<Formula> KeepGoodTurns(Formula solution, IReadOnlyList<Condition> conditions, string symbol)
+    private static IEnumerable<Formula> KeepGoodTurns(Formula solution, IReadOnlyList<Condition> conditions, Symbol symbol, Action<string>? explain)
     {
         if (SplitFamily(solution) is not var (first, period, k)) return [solution];
         var turns = BigInteger.One;
         var repeating = new List<Condition>();
         foreach (var condition in conditions)
         {
-            var changed = Simplifier.Substitute(condition.Formula, symbol, solution);
+            var changed = Simplifier.Substitute(condition.Formula, symbol.Name, solution);
             if (condition.Relation == Relation.Integer || !changed.Contains(IsIntegerSymbol) || PeriodOf(changed, k) is not { } own) continue;
             turns = turns / BigInteger.GreatestCommonDivisor(turns, own) * own;
             repeating.Add(condition);
@@ -223,12 +241,14 @@ internal sealed partial class Solver
         if (turns > MaxTurns) throw new RuntimeException(Messages.TooManyTurns);
 
         var isGood = Enumerable.Range(0, (int)turns).Select(i =>
-            repeating.TrueForAll(condition => !condition.IsBrokenBy(symbol, Simplifier.Substitute(solution, k.Name, Number.Of(i))))).ToArray();
+            repeating.TrueForAll(condition => !condition.IsBrokenBy(symbol.Name, Simplifier.Substitute(solution, k.Name, Number.Of(i))))).ToArray();
         if (isGood.All(good => good)) return [solution];
         var step = Enumerable.Range(1, isGood.Length).First(size => isGood.Length % size == 0
             && Enumerable.Range(0, isGood.Length).All(i => isGood[i] == isGood[i % size]));
-        return Enumerable.Range(0, step).Where(i => isGood[i]).Select(i => ToFamily((
-            Algebra.Add(first, Algebra.Multiply(period, Number.Of(i))), Algebra.Multiply(period, Number.Of(step)), k)));
+        var good = MergeFamilies([.. Enumerable.Range(0, step).Where(i => isGood[i]).Select(i => ToFamily((
+            Algebra.Add(first, Algebra.Multiply(period, Number.Of(i))), Algebra.Multiply(period, Number.Of(step)), k)))]);
+        explain?.Invoke(Steps.SomeTurnsAreNotGood(symbol, solution, repeating.Select(condition => condition.ToString()).Distinct(), good));
+        return good;
     }
 
     /// <summary>True for formulas like cos(k*pi), which has only the values 1 and -1.</summary>

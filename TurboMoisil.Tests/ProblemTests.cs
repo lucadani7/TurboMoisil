@@ -84,6 +84,26 @@ public class ProblemTests
     }
 
     [Fact]
+    public void Two_equal_cases_are_shown_one_under_the_other()
+    {
+        const string source = """
+            switch (day) {
+                case 2 -> print("Tuesday");
+                case 2 -> print("Wednesday");
+            }
+            """;
+        var error = new LanguageException("2 already has a case", 3, 10) { Earlier = (2, 10) };
+        Assert.Equal(
+            """
+            Line 3, column 10: 2 already has a case
+              2 |     case 2 -> print("Tuesday");
+                |          ^
+              3 |     case 2 -> print("Wednesday");
+                |          ^
+            """, ErrorReport.Describe(error, source), ignoreLineEndingDifferences: true);
+    }
+
+    [Fact]
     public void A_deep_recursion_shows_only_the_last_calls()
     {
         var error = Assert.Throws<LanguageException>(() => Moi.RunProgram(

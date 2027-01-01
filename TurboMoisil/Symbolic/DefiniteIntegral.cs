@@ -36,6 +36,8 @@ internal static class DefiniteIntegral
         {
             if (double.IsNaN(function(x)) && !IsAtLargeNumbers(x)) throw new RuntimeException(Messages.NotRealAt(formula.ToString(), symbol.Name, Values.Format(x)));
         }
+        if (!formula.HasDecimals && !from.HasDecimals && !to.HasDecimals && FindByParity(formula, symbol, from, to, step) is { } byParity) return byParity;
+        if (step is not null && !formula.HasDecimals && FindOnParts(formula, symbol, from, to, step) is { } onParts) return onParts;
         var approximate = Quadrature.IntegrateAnywhere(function, low, high, out var isPrecise);
 
         // A double anywhere asks for an approximate result
@@ -49,13 +51,15 @@ internal static class DefiniteIntegral
             throw new RuntimeException(Messages.NoAntiderivative(formula.ToString()));
         }
 
+        var original = antiderivative;
         antiderivative = ForInterval(antiderivative, symbol, Middle(low, high));
+        if (step is not null) ExplainLogarithms(original, symbol, Middle(low, high), step);
         var top = ValueAt(antiderivative, symbol, to, isFromLeft: true);
         var bottom = ValueAt(antiderivative, symbol, from, isFromLeft: false);
         if (top is null || bottom is null) throw new RuntimeException(Messages.EndNotDefined(antiderivative.ToString(), symbol.Name));
         if (IsInfinite(top) || IsInfinite(bottom)) throw new RuntimeException(Messages.IntegralDiverges(formula.ToString()));
         var jumps = Jumps(antiderivative, symbol, from, to);
-        var result = Simplifier.Simplify(Simplifier.Expand(Algebra.Subtract(Algebra.Add(top, jumps), bottom)));
+        var result = WithSimpleLogarithms(Simplifier.Simplify(Simplifier.Expand(Algebra.Subtract(Algebra.Add(top, jumps), bottom))));
 
         // Without an approximate value, the antiderivative must exist everywhere
         var isGood = approximate is { } expected
@@ -63,9 +67,122 @@ internal static class DefiniteIntegral
             : !Condition.Of(antiderivative).Any(condition => condition.Relation != Relation.NotNegative && Univariate.Depends(condition.Formula, symbol)
                 && !IsOnlyAtEnd(condition, symbol, from, to));
         if (!isGood) throw new RuntimeException(Messages.NoExactIntegral(formula.ToString()));
-        step?.Invoke(Steps.Newton(antiderivative, symbol, from, to, top, bottom, result));
+        if (IsInfinite(from) || IsInfinite(to)) step?.Invoke(Steps.LimitAtInfinity);
+        step?.Invoke(Steps.Newton(antiderivative, symbol, from, to, WithSimpleLogarithms(top), WithSimpleLogarithms(bottom), result));
         if (jumps is not Number { IsZero: true }) step?.Invoke(Steps.Jumps(jumps));
         return result;
+    }
+
+    // ln(sqrt(2)/2) is -ln(2)/2
+    private static Formula WithSimpleLogarithms(Formula formula)
+    {
+        var changed = Simplifier.Expand(Rewriter.Map(formula, call => call is { Name: "ln", Argument: Product or Power, HasSymbols: false } ? Functions.SplitLn(call.Argument) : call));
+        return changed.PrintedLength < formula.PrintedLength ? changed : formula;
+    }
+
+    private static void ExplainLogarithms(Formula formula, Symbol symbol, double middle, Action<string> step)
+    {
+        var texts = new List<string>();
+        Rewriter.Map(formula, call =>
+        {
+            if (call.Name == "ln" && Univariate.Depends(call, symbol) && Quadrature.Compile(call.Argument, symbol)(middle) < 0)
+            {
+                texts.Add(Steps.LogarithmOfOpposite(call.Argument, Simplifier.Expand(Algebra.Negate(call.Argument))));
+            }
+            return call;
+        });
+        foreach (var text in texts.Distinct()) step(text);
+    }
+
+    // Between -a and a, the areas of an odd function cancel out, and those of an even function are equal
+    private static Formula? FindByParity(Formula formula, Symbol symbol, Formula from, Formula to, Action<string>? step)
+    {
+        if (!Univariate.Depends(formula, symbol) || !to.Equals(Algebra.Negate(from))) return null;
+        if (IsOdd(formula, symbol))
+        {
+            // Without a value at the ends, like x up to infinity, each half must have a finite area
+            if (!HasValue(formula, symbol, from) || !HasValue(formula, symbol, to)) Find(formula, symbol, Number.Zero, to, null);
+            step?.Invoke(Steps.OddFunction(symbol, from, to));
+            return Number.Zero;
+        }
+        // From x**3 + x**2, only x**2 remains
+        if (formula is Sum sum && HasValue(formula, symbol, from) && HasValue(formula, symbol, to))
+        {
+            var odd = sum.Terms.Where(term => IsOdd(term, symbol)).ToList();
+            if (odd.Count > 0)
+            {
+                var rest = Algebra.Add(sum.Terms.Except(odd));
+                step?.Invoke(Steps.OddPart(Algebra.Add(odd), from, to, rest));
+                return Find(rest, symbol, from, to, step);
+            }
+        }
+        if (step is null || Simplifier.IsZero(Algebra.Subtract(Simplifier.Substitute(formula, symbol.Name, Algebra.Negate(symbol)), formula)) != true) return null;
+        var steps = new List<string> { Steps.EvenFunction(symbol, from, to) };
+        try
+        {
+            var half = Find(formula, symbol, Number.Zero, to, steps.Add);
+            var result = WithSimpleLogarithms(Simplifier.Simplify(Simplifier.Expand(Algebra.Multiply(Number.Of(2), half))));
+            if (Steps.TwoHalves(half, result) is { } text) steps.Add(text);
+            steps.ForEach(step);
+            return result;
+        }
+        catch (RuntimeException)
+        {
+            return null; // the whole integral has the better message
+        }
+    }
+
+    private static bool IsOdd(Formula formula, Symbol symbol) => Univariate.Depends(formula, symbol)
+        && Simplifier.IsZero(Algebra.Add(Simplifier.Substitute(formula, symbol.Name, Algebra.Negate(symbol)), formula)) == true;
+
+    private static bool HasValue(Formula formula, Symbol symbol, Formula point)
+    {
+        if (IsInfinite(point)) return false;
+        try
+        {
+            return !Simplifier.Substitute(formula, symbol.Name, point).HasImaginaryUnit;
+        }
+        catch (RuntimeException)
+        {
+            return false;
+        }
+    }
+
+    // abs(x - 1) is 1 - x until 1, and x - 1 after it
+    private static Formula? FindOnParts(Formula formula, Symbol symbol, Formula from, Formula to, Action<string> step)
+    {
+        if (IsInfinite(from) || IsInfinite(to) || AbsoluteValue.FindIn(formula, symbol) is not { } function) return null;
+        var (inside, exponent) = AbsoluteValue.Find(function)!.Value;
+        var steps = new List<string>();
+        try
+        {
+            var ends = Solver.Solve(inside, [], symbol, NumberSet.Real, (from, to), null).Solutions
+                .Where(point => IsLess(from, point) && IsLess(point, to)).Prepend(from).Append(to).ToList();
+            var parts = ends.Zip(ends.Skip(1), (start, end) =>
+            {
+                var isNegative = Quadrature.Compile(inside, symbol)((ToDouble(start) + ToDouble(end)) / 2) < 0;
+                return (Value: isNegative ? Simplifier.Expand(Algebra.Negate(inside)) : inside, From: start, To: end);
+            }).ToList();
+            steps.Add(Steps.AbsoluteOnParts(Algebra.SquareRoot(Algebra.Multiply(inside, inside)), parts, symbol));
+            var results = new List<Formula>();
+            foreach (var (value, start, end) in parts)
+            {
+                if (parts.Count > 1) steps.Add(Steps.PartOfIntegral(start, end));
+                results.Add(Find(Simplifier.Simplify(Solver.Replace(formula, function, Algebra.Raise(value, Number.Of(exponent)))), symbol, start, end, steps.Add));
+            }
+            var result = Simplifier.Simplify(Algebra.Add(results));
+            if (parts.Count > 1)
+            {
+                steps.Add(Steps.AllParts);
+                steps.Add(Steps.AddIntegrals(results, result));
+            }
+            steps.ForEach(step);
+            return result;
+        }
+        catch (RuntimeException)
+        {
+            return null; // the whole integral may still be found
+        }
     }
 
     // The difference F(to) - F(from) can have more good digits
@@ -169,6 +286,10 @@ internal static class DefiniteIntegral
                 part is Power { Exponent: Number { Integer: null } } root && Univariate.Depends(root.Base, symbol)))
         {
             throw new RuntimeException(Messages.EndsNeedValues(formula.ToString()));
+        }
+        if (FindByParity(formula, symbol, from, to, step) is { } byParity)
+        {
+            return byParity;
         }
         if (Integrator.Integrate(formula, symbol, step) is not { } antiderivative)
         {

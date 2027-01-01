@@ -6,6 +6,8 @@ namespace TurboMoisil.Language;
 public sealed class Lexer
 {
     private const char EndOfText = '\0';
+    private const string SummaryStart = "<summary>";
+    private const string SummaryEnd = "</summary>";
 
     private static readonly Dictionary<string, TokenType> Keywords = new()
     {
@@ -117,6 +119,10 @@ public sealed class Lexer
         {
             ReadString();
         }
+        else if (IsDeclarationStart && IsHere(SummaryStart))
+        {
+            ReadSummary();
+        }
         else
         {
             ReadOperator();
@@ -197,6 +203,35 @@ public sealed class Lexer
         Add(TokenType.StringLiteral, value.ToString());
     }
 
+    // In stack<summary>, where summary is a class, the same signs mean something else
+    private bool IsDeclarationStart => _tokens.Count == 0
+        || _tokens[^1].Type is TokenType.Semicolon or TokenType.LeftBrace or TokenType.RightBrace or TokenType.Summary;
+
+    private bool IsHere(string text) => string.CompareOrdinal(_source, _position, text, 0, text.Length) == 0;
+
+    private void ReadSummary()
+    {
+        Advance(SummaryStart.Length);
+        var start = _position;
+        while (!IsHere(SummaryEnd))
+        {
+            if (IsAtEnd) throw ErrorAtStart(Messages.UnterminatedSummary);
+            Advance();
+        }
+        var text = _source[start.._position];
+        Advance(SummaryEnd.Length);
+        Add(TokenType.Summary, WithoutIndentation(text));
+    }
+
+    // The text can be indented together with the function
+    private static string WithoutIndentation(string text)
+    {
+        var lines = text.ReplaceLineEndings("\n").Split('\n').Select(line => line.TrimEnd()).ToList();
+        lines[0] = lines[0].TrimStart(); // right after the tag
+        var common = lines.Skip(1).Where(line => line != "").Select(line => line.Length - line.TrimStart().Length).DefaultIfEmpty(0).Min();
+        return string.Join("\n", lines.Select((line, i) => i == 0 || line == "" ? line : line[common..])).Trim('\n');
+    }
+
     private char ReadEscape()
     {
         if (_position + 1 >= _source.Length || Next is '\n' or '\r') throw ErrorAtStart(Messages.UnterminatedString);
@@ -235,6 +270,7 @@ public sealed class Lexer
             ('%', '=') => TokenType.PercentEqual,
             ('-', '>') => TokenType.Arrow,
             ('<', '>') => throw ErrorAtStart(Messages.UseBangEqual),
+            ('<', '/') when IsHere(SummaryEnd) => throw ErrorAtStart(Messages.SummaryNotStarted),
             ('/', '*') => throw ErrorAtStart(Messages.UseLineComments),
             _ => null
         };
@@ -273,10 +309,21 @@ public sealed class Lexer
             ':' => TokenType.Colon,
             ';' => TokenType.Semicolon,
             '/' => throw ErrorAtStart(Messages.UseDivisionFunctions),
+            '#' when IsDirective("define") => throw ErrorAtStart(Messages.NoMacros),
+            '#' when IsDirective("include") => throw ErrorAtStart(Messages.NothingToInclude),
             _ => throw ErrorAtStart(Messages.UnexpectedCharacter(CurrentSymbol()))
         };
         Advance();
         Add(type);
+    }
+
+    // #define from C and C++, where there can be spaces after the #
+    private bool IsDirective(string word)
+    {
+        var place = _position + 1;
+        while (place < _source.Length && _source[place] is ' ' or '\t') place++;
+        var end = place + word.Length;
+        return string.CompareOrdinal(_source, place, word, 0, word.Length) == 0 && (end >= _source.Length || !IsIdentifierPart(_source[end]));
     }
 
     // An emoji takes two chars, so show both
@@ -296,6 +343,11 @@ public sealed class Lexer
         _start = _position;
         _startLine = _line;
         _startColumn = _column;
+    }
+
+    private void Advance(int count)
+    {
+        for (var i = 0; i < count; i++) Advance();
     }
 
     private void Advance()

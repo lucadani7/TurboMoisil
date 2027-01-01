@@ -4,7 +4,8 @@
 // What the extension finds in the text of a program by itself, without the moisil program.
 // It also works while a line is being typed, when the program is not correct yet.
 
-const TEXTS = /\/\/.*|"(?:\\.|[^"\\\n])*"?/g;
+// A summary can have several lines. In stack<summary>, where summary is a class, the same signs mean something else.
+const TEXTS = /(?<![\p{L}0-9_])<summary>(?:(?!<\/summary>)[^])*(?:<\/summary>)?|\/\/.*|"(?:\\.|[^"\\\n])*"?/gu;
 const WORD = /[\p{L}_][\p{L}0-9_]*/gu;
 const OPENING = '([{';
 const CLOSING = ')]}';
@@ -16,6 +17,7 @@ const withoutTexts = text => text.replace(TEXTS, found => ' '.repeat(found.lengt
 function isInsideText(before) {
     const last = [...before.matchAll(TEXTS)].at(-1);
     if (!last || last.index + last[0].length < before.length) return false;
+    if (last[0].startsWith('<')) return !last[0].endsWith('</summary>');
     return last[0].startsWith('//') || !/^"(?:\\.|[^"\\])*"$/.test(last[0]);
 }
 
@@ -24,6 +26,18 @@ function functionsIn(text) {
     const declarations = withoutTexts(text).matchAll(/\bfunction\s+([\p{L}_][\p{L}0-9_]*)\s*(\([^()]*\))\s*:\s*([^{}\n;]*)/gu);
     return new Map([...declarations].map(([, name, parameters, result]) =>
         [name, `${name}${parameters.replace(/\s+/g, ' ')}: ${result.trim()}`]));
+}
+
+/** What the summaries above the functions of a program say: name -> text. @param {string} text @returns {Map<string, string>} */
+function summariesIn(text) {
+    const summaries = new Map();
+    for (const { 0: found, index } of text.matchAll(TEXTS)) {
+        if (!found.startsWith('<') || !found.endsWith('</summary>')) continue;
+        const name = /^\s*function\s+([\p{L}_][\p{L}0-9_]*)/u.exec(withoutTexts(text.slice(index + found.length)))?.[1];
+        const lines = found.slice('<summary>'.length, -'</summary>'.length).split('\n').map(line => line.trim());
+        if (name) summaries.set(name, lines.join('\n').trim());
+    }
+    return summaries;
 }
 
 /** The words of a program and how many times each appears. @param {string} text @returns {Map<string, number>} */
@@ -113,4 +127,4 @@ function isNewer(latest, installed) {
     return false;
 }
 
-module.exports = { isInsideText, isNewer, functionsIn, wordsIn, findCall, formsOf };
+module.exports = { isInsideText, isNewer, functionsIn, summariesIn, wordsIn, findCall, formsOf };

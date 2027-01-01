@@ -64,7 +64,7 @@ public class ZTransformTests
     [InlineData("zTransform(div(1, n), n, z)", "I did not find the Z transform of 1 / n")]
     [InlineData("inverseZTransform(z, z, n)", "No sequence that starts at n = 0 has the Z transform z, because it grows without end when z does")]
     [InlineData("substitute(zTransform(2 ** n, n, z), z, 1)", "z cannot be 1: the expression needs |z| > 2")]
-    [InlineData("solveRecurrence(f(n + 1), n * f(n), f, n)", "I do not know how to solve the recurrence -n * f(n) + f(n + 1) = 0")]
+    [InlineData("solveRecurrence(f(n + 1), n * f(n), f, n)", "I do not know how to solve the recurrence f(n + 1) - n * f(n) = 0")]
     [InlineData("solveRecurrence(f(2 * n), f(n), f, n)", "A recurrence can have only values like f(n + 1) or f(n - 2), not f(2 * n)")]
     [InlineData("solveRecurrence(f(n + 2), f(n), f, n, [1])", "This recurrence needs 2 first values, but there is 1")]
     [InlineData("solveRecurrence(f(n + 1), g(n), f, n)", "The equation can have only one unknown function, but it has f(n) and g(n)")]

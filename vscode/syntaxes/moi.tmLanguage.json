@@ -5,6 +5,13 @@
   "patterns": [
     { "name": "comment.line.double-slash.moi", "match": "//.*$" },
     {
+      "name": "comment.block.documentation.moi",
+      "begin": "(?<![\\p{L}0-9_])<summary>",
+      "end": "</summary>",
+      "beginCaptures": { "0": { "name": "entity.name.tag.moi" } },
+      "endCaptures": { "0": { "name": "entity.name.tag.moi" } }
+    },
+    {
       "name": "string.quoted.double.moi",
       "begin": "\"",
       "end": "\"|$",

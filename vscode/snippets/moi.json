@@ -7,6 +7,10 @@
     "prefix": "function",
     "body": ["function ${1:name}(${2:int n}): ${3:int} {", "    return $0;", "}"]
   },
+  "Summary of a function": {
+    "prefix": "summary",
+    "body": ["<summary>", "${0:What does it do?}", "</summary>"]
+  },
   "Constant": {
     "prefix": "const",
     "body": ["const ${1:int} ${2:NAME} = ${3:value};"]

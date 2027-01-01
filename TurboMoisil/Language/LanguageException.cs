@@ -6,6 +6,9 @@ public sealed class LanguageException(string message, int line, int column) : Ex
     public int Line { get; } = line;
     public int Column { get; } = column;
 
+    /// <summary>An earlier place that the error is about too, as the first of two cases with the same value.</summary>
+    public (int Line, int Column)? Earlier { get; init; }
+
     private const int MaxCalls = 5;
     private readonly List<(string Caller, int Line)> _calls = [];
 

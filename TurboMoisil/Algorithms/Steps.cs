@@ -343,25 +343,113 @@ internal static class Steps
     public static string Simplified(Formula formula) => $"simplify: {formula}";
     public static string Derivative(string rule, Formula formula, Formula derivative) =>
         $"{rule} rule: ({formula})' = {derivative}";
+    public static string AbsoluteDerivative(Formula function, Formula inside, Formula derivative) =>
+        $"{function} is {inside} where this is positive, and {Negative(inside)} where it is negative, so ({function})' = {derivative}";
+    public static string Corner(Formula function, Formula symbol, Formula point) =>
+        $"{function} has a corner at {symbol} = {point}, so there is no derivative there";
+    public static string NoCorner(Formula function, Formula symbol, Formula point, Formula whole, Formula value) =>
+        $"{function} has a corner at {symbol} = {point}, but {whole} does not: its derivative there is {value}";
+    private static string Negative(Formula formula) => formula is Symbolic.Sum ? $"-({formula})" : $"{Algebra.Negate(formula)}";
     // Limits
     public const string NeverSettles = "L'Hopital does not work with functions that go up and down forever";
 
     public static string Indeterminate(string form, Formula changed) => $"{form} says nothing yet, so write it as {changed}";
+    public const string UseDerivatives = "so use L'Hopital";
     public static string LHopital(string form, Formula top, Formula bottom, Formula ratio) =>
-        $"{form}, so use L'Hopital: ({top})' / ({bottom})' = {ratio}";
-    public static string AsFraction(Formula top, Formula bottom) => $"0 * infinity says nothing yet, so write it as ({top}) / ({bottom})";
+        $"{form}, {UseDerivatives}: ({top})' / ({bottom})' = {ratio}";
+    public static string AsFraction(Formula top, Formula bottom) => $"0 * infinity says nothing yet, so write it as {InProduct(top)} / {Below(bottom)}";
+    public static string WriteAs(Formula product, Formula top, Formula bottom) => $"write {product} as {InProduct(top)} / {Below(bottom)}";
+    public static string GrowsSlower(Symbol symbol, KnownGrowth.Speed slower, KnownGrowth.Speed faster, Formula top, Formula bottom, string limit)
+    {
+        return $"{Name(slower)} grow slower than {Name(faster)}, so {InProduct(top)} / {Below(bottom)} goes to {limit}";
+
+        string Name(KnownGrowth.Speed speed) => speed switch
+        {
+            KnownGrowth.Speed.Logarithm => "logarithms",
+            KnownGrowth.Speed.Power => $"powers of {symbol}",
+            _ => "exponentials"
+        };
+    }
+    public static string SplitLogarithm(Formula inside, Formula simple) =>
+        $"so write ln({inside}) as ln({InProduct(inside)} / {Below(simple)}) + ln({simple})";
+    public static string FirstPart(Formula multiplier, Formula inside, Formula simple, Formula limit)
+    {
+        var logarithm = $"ln({InProduct(inside)} / {Below(simple)})";
+        return $"{logarithm} goes to the number ln({limit}), so {InProduct(multiplier)} * {logarithm} goes to 0";
+    }
+    public static string FasterToZero(Symbol symbol, Formula logarithm, Formula product) =>
+        $"powers of {symbol} go to 0 faster than {logarithm} goes to -infinity, so {product} goes to 0";
     public static string AsExponential(string form, Formula power, Formula logarithm) =>
         $"{form} says nothing yet, so write {power} as e ** ({logarithm})";
-    public static string OneToInfinity(Formula power, Formula product) =>
-        $"1 ** infinity says nothing yet, so the limit of {power} is e to the limit of {product}";
+    public const string OneToInfinity = "1 ** infinity says nothing yet, but (1 + u) ** v goes to e ** (the limit of u * v) when u goes to 0";
+    public static string HereUAndV(Formula u, Formula v, Formula product) => $"here u = {u} and v = {v}, so u * v = {product}";
+    public static string WholeLimit(Formula exponent, string result)
+    {
+        var text = exponent.Equals(Constant.Infinity) || exponent is Constant ? $"e ** {exponent}" : $"e ** {InPower(exponent)}";
+        return $"so the whole limit is {text}{(text == result ? "" : $" = {result}")}";
+    }
     public static string Conjugate(Formula conjugate, Formula product) =>
-        $"infinity - infinity says nothing yet, so multiply and divide by {conjugate}: ({product}) / ({conjugate})";
+        $"infinity - infinity says nothing yet, so multiply and divide by {conjugate}: {InProduct(product)} / {Below(conjugate)}";
     public static string LargestTerm(Formula term, Formula rest, Formula limit) =>
         $"infinity - infinity says nothing yet, so take out {term}: what remains, {rest}, goes to {limit}";
-    public static string DivideBothBy(Formula term, Formula top, Formula bottom) => $"divide both parts by {term}: ({top}) / ({bottom})";
+    public static string MultiplyBoth(Formula conjugate, Formula changed) => $"multiply both parts by {conjugate}, and {changed} remains";
+    public static string WriteTangents(Formula changed) => $"tan is sin / cos, so write it as {changed}";
+    public static string SplitFraction(IEnumerable<Formula> parts, Formula bottom) =>
+        $"split the fraction: {string.Join(" + ", parts.Select(part => $"{InProduct(part)} / {Below(bottom)}"))}";
+    public static string LookAt(Formula part, Formula bottom) => $"look at {InProduct(part)} / {Below(bottom)}";
+    public static string AddLimits(IReadOnlyList<Formula> limits, Formula result) =>
+        $"add the limits: {string.Join(" + ", limits.Select(limit => $"{limit}".StartsWith('-') ? $"({limit})" : $"{limit}"))} = {result}";
+    public static string ChangeVariable(Symbol symbol, Formula value, Formula point, Formula changed) =>
+        $"let {symbol} = {value}, which goes to {point}: the formula becomes {changed}";
+    public static string StaysBounded(Formula bounded, Formula small, bool isWave) =>
+        $"{bounded} stays between {(isWave ? "-1 and 1" : "two numbers")}, and {small} goes to 0, so their product goes to 0";
+    public static string TangentAtPole(Formula argument, string limit) => $"tan({argument}) is sin({argument}) / cos({argument}), and cos({argument}) goes to 0, so it goes to {limit}";
+    public static string ArctanAtInfinity(Formula function, string argument, string limit) => $"{function} goes to {limit} when its argument goes to {argument}";
+    public static string LogarithmAtZero(FunctionCall function) => $"{function} goes to -infinity, because {function.Argument} goes to 0";
+    public static string FunctionGoesTo(FunctionCall function, Formula argument, Formula result) => $"so {function} goes to {function.Name}({argument}) = {result}";
+    public static string LookInsidePower(Formula ratio, Formula coefficient, Formula inside, int power) =>
+        $"{ratio} is {Before(coefficient)}({inside}) ** {power}, so look only at {inside}";
+    public static string BackToPower(Formula coefficient, Formula inside, Formula value, int power, Formula result) =>
+        $"{inside} goes to {value}, so the limit is {Before(coefficient)}{Parenthesized(value)} ** {power} = {result}";
+    private static string Before(Formula coefficient) => coefficient is Number { IsOne: true } ? "" : $"{InProduct(coefficient)} * ";
+    private static string Parenthesized(Formula value) => $"{value}" is var text && (text.StartsWith('-') || text.Contains(' ') || text.Contains('/')) ? $"({text})" : text;
+    public static string BothSides(Formula symbol, Formula point, bool isLeft) => $"=== To the {(isLeft ? "left" : "right")} of {symbol} = {point} ===";
+    public const string WithoutDerivatives = "=== Without L'Hopital ===";
+    public static string SaysNothing(string form) => $"{form} says nothing yet";
+    public static string LimitIs(string value) => $"so the limit is {value}";
+    public static string KnownLimit(Formula function, Formula simple, Formula limit, Formula small) =>
+        $"{InProduct(function)} / {Below(simple)} goes to {limit}, because {small} goes to 0";
+    public static string WhatRemains(Formula rest, string restLimit, Formula known, string result)
+    {
+        if (rest is Number { IsOne: true }) return $"nothing else remains, so the limit is {result}";
+        var text = rest.HasSymbols ? $"what remains is {rest}, which goes to {restLimit}" : $"what remains is {rest}";
+        if (known is Number { IsOne: true }) return rest.HasSymbols ? text : $"{text}, so the limit is {result}";
+        var first = restLimit.StartsWith('-') || restLimit.Contains('/') ? $"({restLimit})" : restLimit;
+        return $"{text}, so the limit is {first} * {InProduct(known)} = {result}";
+    }
+    public const string WithDerivatives = "=== With L'Hopital, which is only for 0/0 and infinity/infinity ===";
+    public static string DivideBothBy(Formula term, Formula top, Formula bottom, string limit) =>
+        $"divide both parts by {term}: {(bottom is Number { IsOne: true } ? $"{top}" : $"{($"{top}".Contains(" / ") ? $"({top})" : InProduct(top))} / {InPower(bottom)}")}, which goes to {limit}";
+    public static string LookAtExponent(Formula exponent) => $"look only at the exponent, {exponent}";
+    public static string PowerGoesTo(Formula power, Formula @base, Formula exponent, string limit)
+    {
+        var last = $"{(@base is Constant ? $"{@base}" : InPower(@base))} ** {(exponent.Equals(Constant.Infinity) ? $"{exponent}" : InPower(exponent))}";
+        return $"so {power} goes to {last}{(last == limit ? "" : $" = {limit}")}";
+    }
     public static string DivideBySmall(string value, bool isPositive, string limit) =>
         $"{value} divided by very small {(isPositive ? "positive" : "negative")} numbers goes to {limit}";
-    public static string Continuous(Formula symbol, Formula point) => $"nothing special happens here, so put {symbol} = {point} in the formula";
+    public static string Continuous(Formula formula, Formula symbol, Formula point, string value) =>
+        $"{formula} has a value at {symbol} = {point}, and this is the limit: {value}";
+    public static string OnlyOneSide(Formula formula, Formula symbol, Formula point, bool isLeft) =>
+        $"{formula} exists only to the {(isLeft ? "left" : "right")} of {symbol} = {point}, so look only there";
+    public static string SignNear(Formula function, Formula value, Formula symbol, Formula point, Symbolic.Side side) =>
+        (point.Contains(Constant.Infinity.Equals)
+            ? $"when {symbol} goes to {point}"
+            : $"{(side == Symbolic.Side.Left ? ToTheLeft : ToTheRight)} of {symbol} = {point}") + $", {function} is {value}";
+    public const string ToTheLeft = "to the left";
+    public const string ToTheRight = "to the right";
+    public static string Becomes(Formula formula, Formula changed, bool isConstant) =>
+        isConstant ? $"so {formula} is always {changed} there" : $"so {formula} is {changed} there";
     public static string Growth(Formula formula, string limit) => $"comparing how fast the parts of {formula} grow gives {limit}";
     public static string TaylorTerm(int order, Formula point, Formula derivative, Formula coefficient) => order switch
     {
@@ -502,21 +590,83 @@ internal static class Steps
         $"let {unknown} = {inner}, so {symbol} = {value}: the integral of {changed} d{unknown}";
     public static string NewIntegral(Formula unknown, Formula inner, Formula changed) =>
         $"let {unknown} = {inner}: the integral of {changed} d{unknown}";
-    public static string ByParts(Formula u, Formula v, Formula next, Formula symbol) =>
-        $"by parts, with u = {u} and v = {v}: u * v minus the integral of {next} d{symbol}";
+    public static string ByParts(Formula u, Formula derivativeOfU, Formula v, Formula derivativeOfV, Formula next, Formula symbol) =>
+        $"by parts, with u = {u} and v' = {derivativeOfV}, so u' = {derivativeOfU} and v = {v}: u * v = {Algebra.Multiply(u, v)}, minus the integral of {next} d{symbol}";
+    public static string SameIntegral(Formula formula, Formula symbol, Formula outside, Formula times, Formula result) =>
+        $"the first integral appears again: with I = the integral of {formula} d{symbol}, I = {outside} - {Before(times)}I, so I = {result}";
+    public static string AbsoluteOnParts(Formula function, IEnumerable<(Formula Value, Formula From, Formula To)> parts, Formula symbol) =>
+        $"{function} is {string.Join(", and ", parts.Select(part => $"{part.Value} from {symbol} = {part.From} to {symbol} = {part.To}"))}";
+    public static string PartOfIntegral(Formula from, Formula to) => $"=== From {from} to {to} ===";
+    public static string AddIntegrals(IReadOnlyList<Formula> parts, Formula result) => $"{string.Join(" + ", parts.Select(Later))} = {result}";
+    public static string LogarithmOfOpposite(Formula inside, Formula opposite) => $"{inside} is negative here, so use ln({opposite}), which has the same derivative as ln({inside})";
+    public static string PerfectSquare(Formula formula, Formula inside, Formula rest) => $"{formula} = ({inside}) ** 2 + {rest}";
+    public static string OddFunction(Formula symbol, Formula from, Formula to) =>
+        $"f(-{symbol}) = -f({symbol}), so the function is odd: from {from} to {to}, the two halves have opposite signs and their sum is 0";
+    public static string EvenFunction(Formula symbol, Formula from, Formula to) =>
+        $"f(-{symbol}) = f({symbol}), so the function is even: from {from} to {to}, the two halves are equal, so take twice the integral from 0 to {to}";
+    /// <summary>Null if there is nothing to calculate.</summary>
+    public static string? TwoHalves(Formula half, Formula result) => $"2 * {half}" == $"{result}" ? null : $"2 * {Parenthesized(half)} = {result}";
+    public static string OddPart(Formula odd, Formula from, Formula to, Formula rest) =>
+        $"{odd} is an odd function, so its integral from {from} to {to} is 0, and only {rest} remains";
+    public const string AllParts = "=== Together ===";
+    public const string LimitAtInfinity = "F(infinity) is the limit of F(x)";
     public static string PartialFractions(Formula formula, Formula pieces) => $"partial fractions: {formula} = {pieces}";
     public static string Jumps(Formula value) => $"arctan jumps between the ends, which adds {value}";
     public static string Newton(Formula antiderivative, Formula symbol, Formula from, Formula to, Formula top, Formula bottom, Formula result) =>
-        $"{antiderivative} from {symbol} = {from} to {symbol} = {to}: {InProduct(top)} - {InProduct(bottom)} = {result}";
+        $"with F({symbol}) = {antiderivative}, F({to}) - F({from}) = {top} - {Later(bottom)}{($"{top} - {Later(bottom)}" == $"{result}" ? "" : $" = {result}")}";
+    private static string Later(Formula value) => value is Symbolic.Sum || $"{value}".StartsWith('-') ? $"({value})" : $"{value}";
 
     // Equations
     public const string NegativeDiscriminant = "it is negative, so there are no real solutions";
 
     public const string NotAllPositive = "the logarithms do not all have a meaning for the same value, so there are no solutions";
 
+    /// <summary>Null if nothing changes, so there is nothing to explain.</summary>
+    public static string? SimplerLogarithm(Formula value, Formula @base, Formula result) =>
+        FormulaPrinter.PrintLogarithm(value, @base) is var text && text == $"{result}" ? null : $"{text} = {result}";
+    public static string Needs(IEnumerable<string> conditions) => $"the equation needs {string.Join(", ", conditions)}";
+    public static string DivideByCount(Formula left, Formula right, Formula logarithm, Formula value) => $"{left} = {right}, so {logarithm} = {value}";
+    /// <summary>The number is null if it was already written as a logarithm.</summary>
+    public static string JoinNumber(Formula inside, Formula value, Formula? number, Formula? @base)
+    {
+        var (first, second) = (Logarithm($"{inside}"), Logarithm($"{value}"));
+        var product = Logarithm($"{InProduct(value)} * {InProduct(inside)}");
+        return $"{(number is null ? "" : $"{number} = {second}, so ")}{first} {(number is null ? $"+ {second}" : $"{number}".StartsWith('-') ? $"- {Algebra.Negate(number)}" : $"+ {number}")} = {product}";
+
+        string Logarithm(string text) => @base is null ? $"ln({text})" : @base.Equals(Number.Of(10)) ? $"lg({text})" : $"log({text}, {@base})";
+    }
+    public static string EqualLogarithms(Formula left, Formula right, Formula? @base) => @base is null
+        ? $"ln({left}) = ln({right}), so {left} = {right}"
+        : $"{FormulaPrinter.PrintLogarithm(left, @base)} = {FormulaPrinter.PrintLogarithm(right, @base)}, so {left} = {right}";
+    public static string WithoutLogarithm(Formula inside, Formula exponent, Formula value) =>
+        exponent is Number { IsOne: true } || $"e ** {InPower(exponent)}" == $"{value}"
+            ? $"{inside} = {value}"
+            : $"{inside} = e ** {InPower(exponent)} = {value}";
+    public static string Respects(Formula symbol, Formula solution, IEnumerable<string> conditions) => $"{symbol} = {solution} respects {string.Join(", ", conditions)}";
     public static string MoveToLeft(Formula formula) => $"move everything to the left: {formula} = 0";
     public static string Equation(Formula formula) => $"{formula} = 0";
     public static string OnlyNumerator(Formula formula) => $"put everything over one line and keep the top: {formula} = 0";
+    public static string MultiplyBy(Formula number, Formula formula) => $"multiply by {number}: {formula} = 0";
+    public static string InInterval(Formula symbol, Formula from, Formula to, IReadOnlyList<Formula> solutions) =>
+        $"between {from} and {to} there is {(solutions.Count == 0 ? "no solution" : string.Join(", ", solutions.Select(solution => $"{symbol} = {solution}")))}";
+    public static string Together(Formula symbol, IEnumerable<Formula> solutions) => $"together: {string.Join(" or ", solutions.Select(solution => $"{symbol} = {solution}"))}";
+    public static string WhereItHasTheValue(string function, Formula angle, Formula value, bool hasTwo, bool repeatsFaster)
+    {
+        var first = $"{function}({angle}) = {value}";
+        var other = function == "sin" ? $"pi - {InProduct(angle)}" : $"{Algebra.Negate(angle)}";
+        return repeatsFaster
+            ? $"{first}, and {function} has this value again after every pi"
+            : $"{first}{(hasTwo ? $", {function}({other}) has the same value," : ",")} and {function} repeats after 2 * pi";
+    }
+    public static string BackFromArc(Formula inside, string function, Formula value) => $"so {inside} = {function}({value})";
+    public static string SomeTurnsAreNotGood(Formula symbol, Formula solution, IEnumerable<string> conditions, IReadOnlyList<Formula> good) =>
+        $"from {symbol} = {solution}, the equation needs {string.Join(" and ", conditions)}, so "
+        + (good.Count == 0 ? "nothing remains" : $"only {string.Join(" or ", good.Select(value => $"{symbol} = {value}"))} remains");
+    public static string UseSquares(Formula removed, Formula other, Formula equation) => $"{removed} ** 2 = 1 - {other} ** 2, so {equation} = 0";
+    public static string OneIsSumOfSquares(Formula sine, Formula cosine) => $"write 1 as {sine} ** 2 + {cosine} ** 2, so that all terms have the same degree";
+    public static string CosineIsNotZero(Formula sine, Formula cosine) => $"{cosine} = 0 is not a solution, because then {sine} is 1 or -1, so we can divide by it";
+    public static string OneSine(Formula sine, Formula cosine, Formula a, Formula b, Formula size, Formula shift) =>
+        $"{Algebra.Add(Algebra.Multiply(a, sine), Algebra.Multiply(b, cosine))} = r * sin({sine.Parts.First()} + d), where r = sqrt({Parenthesized(a)} ** 2 + {Parenthesized(b)} ** 2) = {size} and tan(d) = {Algebra.Divide(b, a)}, so d = {shift}";
     public static string EachFactor(IEnumerable<Formula> factors) =>
         $"a product is 0 when a factor is 0: {string.Join(", or ", factors.Select(factor => $"{factor} = 0"))}";
     public static string NeverZero(Formula formula) => $"{formula} is never 0";
@@ -542,7 +692,12 @@ internal static class Steps
     public static string OnlyPositive(Formula formula) => $"{formula} cannot have this value";
     public static string RaiseBothSides(Formula left, Formula right, Formula power, Formula equation) =>
         $"raise both sides of {left} = {right} to the power {power}: {equation} = 0";
-    public static string BetweenMinusOneAndOne(Formula formula) => $"{formula} is between -1 and 1, so there is no solution here";
+    public static string BetweenMinusOneAndOne(Formula formula, Formula value)
+    {
+        var size = Evaluator.ToRational(value) is { } number ? number.ToDouble() : double.NaN;
+        var about = value is Number || double.IsNaN(size) ? "" : string.Create(System.Globalization.CultureInfo.InvariantCulture, $", about {size:0.###},");
+        return $"{formula} is always between -1 and 1, but {value}{about} is {(size < 0 ? "smaller than -1" : "larger than 1")}, so there is no solution here";
+    }
     public static string Angles(Formula angle, IEnumerable<Formula> values) =>
         string.Join(" or ", values.Select(value => $"{angle} = {value}"));
     public static string DivideByCosine(Formula cosine, int degree, Formula equation) =>
@@ -564,8 +719,9 @@ internal static class Steps
     }
 
     private static string InPower(Formula formula) => formula is Number { Sign: >= 0, Integer: not null } or Symbol ? $"{formula}" : $"({formula})";
+    private static string Below(Formula formula) => formula is Symbolic.Product or Symbolic.Sum || $"{formula}".Contains(" / ") ? $"({formula})" : $"{formula}";
     private static string InProduct(Formula formula) =>
         formula is Sum || $"{formula}".StartsWith('-') || formula is Number { Integer: null } ? $"({formula})" : $"{formula}";
 
-    public static string CommonFactor(Formula factor) => $"divide both parts by {factor}";
+    public static string CommonFactor(Formula factor, Formula rest) => $"divide both parts by {factor}, and {rest} remains";
 }

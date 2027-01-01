@@ -17,6 +17,7 @@ public enum TokenType
     Const,
     Function,
     Class,
+    Summary,
 
     // Types
     Int,

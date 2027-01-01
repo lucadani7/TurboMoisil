@@ -15,7 +15,7 @@ public class BasicFunctionTests
     public void Absolute_values(string expression, string expected) => Assert.Equal(expected, Moi.Eval(expression));
 
     [Theory]
-    [InlineData("abs(-x)", "sqrt(x ** 2)")]
+    [InlineData("abs(-x)", "abs(x)")]
     [InlineData("abs(x + 2i)", "sqrt(x ** 2 + 4)")]
     [InlineData("substitute(abs(x), x, -3)", "3")]
     [InlineData("solve(abs(x - 1), 3, x, R)", "[-2, 4]")]

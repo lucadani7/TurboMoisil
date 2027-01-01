@@ -36,9 +36,11 @@ internal static class FormulaPrinter
     {
         var text = new StringBuilder();
         // pi/2 + 2*k*pi: the part that repeats comes last, but k**2 - 1 stays as it is
-        foreach (var term in sum.Terms.OrderBy(term => Algebra.FactorsOf(term).Any(IsInteger)))
+        var parts = sum.Terms.OrderBy(term => Algebra.FactorsOf(term).Any(IsInteger)).Select(Print).ToList();
+        // 1 - cos(x), and not -cos(x) + 1
+        if (parts is [['-', ..], not ['-', ..]] && !LooksLikeSolution(sum)) parts.Reverse();
+        foreach (var printed in parts)
         {
-            var printed = Print(term);
             if (text.Length == 0) text.Append(printed);
             else if (printed[0] == '-') text.Append(" - ").Append(printed.AsSpan(1));
             else text.Append(" + ").Append(printed);
@@ -74,6 +76,12 @@ internal static class FormulaPrinter
         }
 
         above.AddRange(PrintRoots(factors.Where(IsRootOfNumber).Cast<Power>()));
+        // ln(x)/ln(3) is log(x, 3)
+        if (FindLogarithm(factors) is var (value, logBase, divisor))
+        {
+            above.Add(PrintLogarithm(value, logBase));
+            factors = [.. factors.Where(factor => !ReferenceEquals(factor, divisor) && !(factor is FunctionCall { Name: "ln" } call && ReferenceEquals(call.Argument, value)))];
+        }
         // 2*k*pi, and not 2*pi*k
         foreach (var factor in factors.Where(factor => !IsRootOfNumber(factor)).OrderBy(factor => !IsInteger(factor)))
         {
@@ -92,7 +100,25 @@ internal static class FormulaPrinter
         };
     }
 
+    /// <summary>With the base 10, it is written lg, as in school.</summary>
+    public static string PrintLogarithm(Formula value, Formula @base) => @base.Equals(Number.Of(10)) ? $"lg({Print(value)})" : $"log({Print(value)}, {Print(@base)})";
+
+    private static (Formula Value, Number Base, Formula Divisor)? FindLogarithm(IReadOnlyList<Formula> factors)
+    {
+        if (factors.OfType<FunctionCall>().FirstOrDefault(call => call.Name == "ln") is not { } top) return null;
+        var divisor = factors.FirstOrDefault(factor => BaseOf(factor) is not null);
+        return divisor is null ? null : (top.Argument, BaseOf(divisor)!, divisor);
+    }
+
+    /// <summary>For 1/ln(3) it is 3, and for other formulas it is null.</summary>
+    public static Number? BaseOf(Formula factor) =>
+        factor is Power { Base: FunctionCall { Name: "ln", Argument: Number { Integer: not null } number }, Exponent: Number exponent } && exponent.Equals(Number.MinusOne) ? number : null;
+
     private static bool IsInteger(Formula formula) => formula is Symbol { IsInteger: true };
+
+    // -b + sqrt(d) stays near -b - sqrt(d), and -1 + sqrt(3)*i near -1 - sqrt(3)*i
+    private static bool LooksLikeSolution(Sum sum) => HasRoot(sum) || sum.Contains(IsInteger)
+        || !sum.HasSymbols && sum.Contains(part => part.Equals(Constant.I) || part is FunctionCall { Name: "sin" or "cos" } or Power { Exponent: Number { Fraction.Denominator.IsOne: false } });
 
     private static bool HasRoot(Sum sum) => sum.HasSymbols && sum.Terms.Any(term => Algebra.FactorsOf(term)
         .Any(factor => factor is Power { Exponent: Number { Fraction.Denominator.IsOne: false } }));
@@ -120,6 +146,10 @@ internal static class FormulaPrinter
     private static string PrintPower(Formula @base, Formula exponent)
     {
         if (exponent is Number { IsOne: true }) return @base is Sum ? $"({Print(@base)})" : Print(@base);
+        if (exponent is Number number && AbsoluteValue.Find(@base, number) is var (inside, power) && power > 0)
+        {
+            return power == 1 ? $"abs({Print(inside)})" : $"abs({Print(inside)}) ** {power}";
+        }
         return exponent.Equals(Number.Half) ? $"sqrt({Print(@base)})" : $"{InPower(@base)} ** {InPower(exponent)}";
     }
 
@@ -127,6 +157,6 @@ internal static class FormulaPrinter
     private static string InPower(Formula formula)
     {
         var text = Print(formula);
-        return text.All(c => char.IsLetterOrDigit(c) || c == '.') || formula is Symbol or FunctionCall or UnknownFunction ? text : $"({text})";
+        return text.All(c => char.IsLetterOrDigit(c) || c == '.') || formula is Symbol or FunctionCall or UnknownFunction || AbsoluteValue.Find(formula) is { Exponent: 1 } ? text : $"({text})";
     }
 }

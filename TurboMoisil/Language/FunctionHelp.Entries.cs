@@ -1313,8 +1313,12 @@ public static partial class FunctionHelp
             "The natural logarithm, with the base e.",
             "print(ln(1), ln(e), ln(8));",
             "0 1 3 * ln(2)"),
+        ["lg"] = new(
+            "The logarithm with the base 10.",
+            "print(lg(1000), lg(0.01), lg(50));",
+            "3 -2.0 lg(50)"),
         ["log"] = new(
-            "The logarithm of a number in a given base.",
+            "The logarithm of a number in a given base. For the base 10 there is also lg, and for the base e there is ln.",
             "print(log(8, 2), log(1000, 10));",
             "3 3"),
         ["longestCommonSubsequence"] = new(

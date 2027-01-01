@@ -62,7 +62,7 @@ public class EquationTests
     [InlineData("solve(x ** 2 - a, x, R)", "[(-sqrt(a), for a ≥ 0), (sqrt(a), for a ≥ 0)]")]
     [InlineData("solve(x ** 2 - (a + b) * x + a * b, x, R)", "[b, a]")]
     [InlineData("solve(div(x - a, x - b), x, R)", "[(a, for a ≠ b)]")]
-    [InlineData("solve(a * x ** 2 + b * x + c, x, C)", "[(-b - sqrt(-4 * a * c + b ** 2)) / (2 * a), (-b + sqrt(-4 * a * c + b ** 2)) / (2 * a)]")]
+    [InlineData("solve(a * x ** 2 + b * x + c, x, C)", "[(-b - sqrt(b ** 2 - 4 * a * c)) / (2 * a), (-b + sqrt(b ** 2 - 4 * a * c)) / (2 * a)]")]
     [InlineData("solve(x ** 5 - x - 1.0, x, R)", "[1.1673039782614187]")]
     [InlineData("solve(x ** 2 - 0.2 * x + 0.01, x, R)", "[0.1]")]
     public void Solves_with_parameters_and_doubles(string expression, string expected) => Assert.Equal(expected, Eval(expression));

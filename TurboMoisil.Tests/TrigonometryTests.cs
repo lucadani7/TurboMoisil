@@ -54,7 +54,7 @@ public class TrigonometryTests
     [InlineData("cos(arctan(x))", "1 / sqrt(x ** 2 + 1)")]
     [InlineData("arcsin(x) + arccos(x) == div(pi, 2)", "true")]
     [InlineData("diff(arctan(x), x)", "1 / (x ** 2 + 1)")]
-    [InlineData("diff(arcsin(x), x)", "1 / sqrt(-x ** 2 + 1), for x ≥ -1, x ≤ 1")]
+    [InlineData("diff(arcsin(x), x)", "1 / sqrt(1 - x ** 2), for x ≥ -1, x ≤ 1")]
     [InlineData("conditions(arccos(x))", "[\"x ≥ -1\", \"x ≤ 1\"]")]
     public void Inverse_functions(string expression, string expected) => Assert.Equal(expected, Eval(expression));
 

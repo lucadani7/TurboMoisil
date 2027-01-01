@@ -51,6 +51,9 @@ public static partial class FunctionHelp
         ("0.8.0", """
             areEquivalent checkProof clauses complement findModel formulaHeight formulaSize iff isConsequence isContingent isContradiction
             isSatisfiable isTautology lukamoiTable resolution subformulas syntaxTree toCnf toDnf truthTable
+            """),
+        ("0.8.5", """
+            lg
             """));
 
     // Functions that changed after their first version. A change that no release has yet ends with InProgress.

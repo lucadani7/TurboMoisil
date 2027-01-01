@@ -55,7 +55,7 @@ public class LaurentTests
 
     // sqrt(x ** 2) is x only on the right side
     [Theory]
-    [InlineData("sqrt(x ** 2)", "sqrt(x ** 2)")]
+    [InlineData("sqrt(x ** 2)", "abs(x)")]
     [InlineData("arctan(div(1, x))", "arctan(1 / x)")]
     public void Taylor_looks_at_both_sides(string f, string shown) => Assert.Equal(
         $"{shown} has no Taylor series at x = 0, because it does not have all derivatives there", Error($"taylor({f}, x, 0, 3)"));

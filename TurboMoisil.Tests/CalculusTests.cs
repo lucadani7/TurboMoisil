@@ -18,7 +18,7 @@ public class CalculusTests
     [InlineData("exp(2 * ln(x))", "x ** 2, for x > 0")]
     [InlineData("log(8, 2)", "3")]
     [InlineData("log(4, 8)", "2/3")]
-    [InlineData("log(x, 10)", "ln(x) / ln(10)")]
+    [InlineData("log(x, 10)", "lg(x)")]
     [InlineData("log(1000.0, 10)", "3.0")]
     [InlineData("ln(2.0)", "0.6931471805599453")]
     [InlineData("ln(complex(-1, 0))", "0+3.141592653589793i")]
@@ -85,7 +85,7 @@ public class CalculusTests
     public void Domains(string expression, string expected) => Assert.Equal(expected, Eval(expression));
 
     [Theory]
-    [InlineData("log(5)", "Write the base: log(x, 10), or use ln(x) for the natural logarithm")]
+    [InlineData("log(5)", "Write the base, like log(x, 2). For the base 10 there is also lg(x), and for the natural logarithm ln(x)")]
     [InlineData("log(5, 1)", "The base of a logarithm cannot be 1")]
     [InlineData("ln(0)", "Logarithms work only for positive numbers, not for 0: use complex(...) for the others")]
     [InlineData("ln(-2.0)", "Logarithms work only for positive numbers, not for -2.0: use complex(...) for the others")]

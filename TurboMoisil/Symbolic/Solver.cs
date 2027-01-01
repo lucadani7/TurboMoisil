@@ -43,8 +43,13 @@ internal sealed partial class Solver
         var solver = new Solver(symbol, set, step) { FindsCubics = findsCubics };
         var solutions = new List<Formula>();
         var found = solver.Find(formula).Distinct();
-        if (interval is var (from, to)) found = [.. found.SelectMany(solution => InInterval(solution, from, to)).Distinct()];
-        foreach (var solution in found.SelectMany(solution => KeepGoodTurns(solution, conditions, symbol.Name)))
+        if (interval is var (from, to))
+        {
+            var repeats = found.Any(solution => IntegerIn(solution) is not null);
+            found = [.. found.SelectMany(solution => InInterval(solution, from, to)).Distinct()];
+            if (repeats) step?.Invoke(Steps.InInterval(symbol, from, to, InOrder([.. found])));
+        }
+        foreach (var solution in found.SelectMany(solution => KeepGoodTurns(solution, conditions, symbol, step)))
         {
             if (conditions.FirstOrDefault(condition => condition.IsBrokenBy(symbol.Name, solution)) is { } broken)
             {
@@ -61,9 +66,14 @@ internal sealed partial class Solver
             else
             {
                 solutions.Add(solution);
+                var needed = conditions.Where(condition => condition.IsPositive && Univariate.Depends(condition.Formula, symbol)).ToList();
+                if (needed.Count > 0) step?.Invoke(Steps.Respects(symbol, solution, needed.Select(condition => condition.ToString())));
             }
         }
-        return (InOrder(MergeFamilies(solutions)), [.. solver._conditions.Distinct()]);
+        var count = solutions.Count;
+        solutions = InOrder(MergeFamilies(solutions));
+        if (solutions.Count < count) step?.Invoke(Steps.Together(symbol, solutions));
+        return (solutions, [.. solver._conditions.Distinct()]);
     }
 
     private bool Depends(Formula formula) => Univariate.Depends(formula, _symbol);
@@ -161,17 +171,37 @@ internal sealed partial class Solver
                     return [];
             }
 
-            var numerator = Simplifier.ToFraction(formula).Numerator;
+            if (JoinsLogarithms(formula, _set) && JoinLogarithms(formula) is var (left, right, @base))
+            {
+                if (_step is not null) ExplainNumbers(formula, @base);
+                _step?.Invoke(Steps.EqualLogarithms(left, right, @base));
+                // Correct only when everything inside is positive, but this is checked at the end
+                var next = Algebra.Subtract(left, right);
+                // For the degree 1 it is easy to see, but the discriminant needs this form
+                var ordered = Simplifier.ToFraction(next).Numerator;
+                if (Univariate.Coefficients(ordered, _symbol) is not { Count: > 2 }) return SolveNext(next);
+                _step?.Invoke(Steps.MoveToLeft(ordered));
+                return SolveNext(ordered);
+            }
+
+            var (numerator, denominator) = Simplifier.ToFraction(formula);
             if (!Depends(numerator))
             {
                 formula = numerator;
                 continue;
             }
 
-            if (!numerator.Equals(Simplifier.Expand(formula))) _step?.Invoke(Steps.OnlyNumerator(numerator));
+            if (!numerator.Equals(formula) && !numerator.Equals(Simplifier.Expand(formula))) ExplainNumerator(formula, numerator, denominator);
             if (Univariate.Coefficients(numerator, _symbol) is { } coefficients) return SolvePolynomial(coefficients);
             return IsComplex ? throw new RuntimeException(Messages.ComplexNeedsPolynomial) : SolveWithFunctions(numerator);
         }
+    }
+
+    private void ExplainNumerator(Formula formula, Formula numerator, Formula denominator)
+    {
+        if (denominator.HasSymbols) _step?.Invoke(Steps.OnlyNumerator(numerator));
+        // 2*x - pi/6 = 0 and sin(x) - 1/2 = 0 are easy to see without this
+        else if (Algebra.TermsOf(formula).Count(Depends) > 1) _step?.Invoke(Steps.MultiplyBy(denominator, numerator));
     }
 
     private static bool IsDenominator(Formula factor) => factor is Power { Exponent: Number { Sign: < 0 } };
@@ -200,6 +230,88 @@ internal sealed partial class Solver
                ?? SolveForFunction(formula, kernels)
                ?? SolveWithLogarithm(formula)
                ?? throw new RuntimeException(Messages.CannotSolve(formula.ToString()));
+    }
+
+    /// <summary>Whether an equation is solved by comparing what is inside two logarithms.</summary>
+    public static bool JoinsLogarithms(Formula formula, NumberSet set) => set != NumberSet.Complex && JoinLogarithms(formula) is not null;
+
+    // ln(x) + ln(x - 3) - ln(10) = 0 is ln(x*(x - 3)) = ln(10), and log(x, 3) - 2 = 0 is log(x, 3) = log(9, 3).
+    // The base is null for ln. Null if there is something else than logarithms with the same base.
+    private static (Formula Left, Formula Right, Number? Base)? JoinLogarithms(Formula formula)
+    {
+        const int maxPower = 12;
+        const int maxNumberPower = 1000;
+        var terms = Algebra.TermsOf(formula).Select(SplitLogarithm).ToList();
+        if (terms.Contains(null)) return null;
+        var bases = terms.Where(term => term!.Value.Inside.HasSymbols).Select(term => term!.Value.Base).Distinct().ToList();
+        if (bases is not [var @base] || terms.Exists(term => term!.Value.Inside is not Number { IsOne: true } && !Equals(term.Value.Base, @base))) return null;
+
+        var all = terms.ConvertAll(term => term!.Value);
+        // Every number is the logarithm of something, if there is a base: 2 is log(9, 3)
+        if (@base is null && all.Exists(term => term.Inside is Number { IsOne: true })) return null;
+        if (@base is not null) all = all.ConvertAll(term => term.Inside is Number { IsOne: true } ? term with { Inside = @base } : term);
+
+        var denominator = all.Aggregate(BigInteger.One, (lcm, term) => lcm / BigInteger.GreatestCommonDivisor(lcm, term.Count.Denominator) * term.Count.Denominator);
+        var numerator = all.Aggregate(BigInteger.Zero, (gcd, term) => BigInteger.GreatestCommonDivisor(gcd, term.Count.Numerator * (denominator / term.Count.Denominator)));
+        var unit = new Rational(denominator, numerator);
+        if (all.TrueForAll(term => !term.Inside.HasSymbols || term.Count.Numerator.Sign < 0)) unit = -unit;
+
+        var (left, right) = (new List<Formula>(), new List<Formula>());
+        foreach (var (count, inside, _) in all)
+        {
+            var power = (count * unit).Numerator;
+            if (BigInteger.Abs(power) > (inside.HasSymbols ? maxPower : maxNumberPower)) return null;
+            if (inside.HasSymbols && power.Sign > 0) left.Add(Algebra.Raise(inside, Number.Of(power)));
+            else right.Add(Algebra.Raise(inside, Number.Of(-power)));
+        }
+        // 2*ln(x) = 3 is easier as ln(x) = 3/2
+        if (left is [Power] && all.Count(term => term.Inside.HasSymbols) == 1 && !left[0].Equals(all.Find(term => term.Inside.HasSymbols).Inside)) return null;
+        return (Algebra.Multiply(left), Algebra.Multiply(right), @base);
+    }
+
+    // log(3*x + 7, 3) + 1 is log(3 * (3*x + 7), 3), and this is not easy to see after the multiplication
+    private void ExplainNumbers(Formula formula, Number? @base)
+    {
+        var all = Algebra.TermsOf(formula);
+        var terms = all.Select(term => SplitLogarithm(term)!.Value).ToList();
+
+        // 7*log(x, 2)/4 = 7, so log(x, 2) = 4
+        if (terms.FindAll(term => term.Inside.HasSymbols) is [var only] && all.Count > 1 && !BigInteger.Abs(only.Count.Numerator * only.Count.Denominator).IsOne)
+        {
+            var left = all[terms.IndexOf(only)];
+            var right = Algebra.Subtract(left, formula);
+            var count = new Number(only.Count);
+            _step!(Steps.DivideByCount(left, right, Algebra.Divide(left, count), Simplifier.Expand(Algebra.Divide(right, count))));
+            return;
+        }
+
+        var sign = terms.Exists(term => term.Inside.HasSymbols && term.Count.Numerator.Sign > 0) ? -1 : 1;
+        var one = new Rational(sign, 1);
+        // Only for the simplest case, where nothing else changes
+        if (terms.Where(term => term.Inside.HasSymbols && (term.Count * one).Numerator.Sign > 0).ToList() is not [var symbolic] || !(symbolic.Count * one).Equals(new Rational(1, 1))) return;
+        if (terms.Where(term => !term.Inside.HasSymbols).ToList() is not [var number] || !(number.Count * one).Denominator.IsOne) return;
+
+        var isPlain = number.Inside is Number { IsOne: true };
+        var power = (number.Count * one).Numerator;
+        if (BigInteger.Abs(power) > 1000 || isPlain && @base is null) return;
+        var value = Algebra.Raise(isPlain ? @base! : number.Inside, Number.Of(power));
+        _step!(Steps.JoinNumber(symbolic.Inside, value, isPlain ? Number.Of(power) : null, @base));
+    }
+
+    // 2*ln(x) is 2 and x, log(x, 3) is 1, x and the base 3, and a number has 1 inside. Null if it is something else.
+    private static (Rational Count, Formula Inside, Number? Base)? SplitLogarithm(Formula term)
+    {
+        if (term is Number { Fraction: { } number }) return (number, Number.One, null);
+        var (coefficient, rest) = Algebra.SplitCoefficient(term);
+        if (coefficient.Fraction is not { } count || rest is null) return null;
+        IReadOnlyList<Formula> factors = rest is Product product ? product.Factors : [rest];
+        return factors switch
+        {
+            [FunctionCall { Name: "ln" } call] => (count, call.Argument, null),
+            [FunctionCall { Name: "ln" } call, var divisor] when FormulaPrinter.BaseOf(divisor) is { } @base => (count, call.Argument, @base),
+            [var divisor, FunctionCall { Name: "ln" } call] when FormulaPrinter.BaseOf(divisor) is { } @base => (count, call.Argument, @base),
+            _ => null
+        };
     }
 
     // Null if this gives the logarithm of a negative number, because then the parts cannot all be positive
@@ -423,10 +535,18 @@ internal sealed partial class Solver
         {
             return call.Name switch
             {
-                "ln" => SolveNext(Algebra.Subtract(call.Argument, Algebra.Raise(Constant.E, value))),
+                "ln" => GoBackFromLogarithm(value),
                 "sin" or "cos" or "tan" => SolveForAngle(call.Name, call.Argument, value),
                 _ => GoBackFromArc(value)
             };
+        }
+
+        // ln(x - 1) = 4*ln(2) means x - 1 = 16
+        List<Formula> GoBackFromLogarithm(Formula value)
+        {
+            var inside = Algebra.Raise(Constant.E, value);
+            if (call.Argument is not Symbol || value is not Number) _step?.Invoke(Steps.WithoutLogarithm(call.Argument, value, inside));
+            return SolveNext(Algebra.Subtract(call.Argument, inside));
         }
 
         // arcsin(x) = pi/6 means x = sin(pi/6), but only if pi/6 is a possible value of arcsin
@@ -435,7 +555,13 @@ internal sealed partial class Solver
             _needsCheck = true;
             return call.Name == "arctan" && Simplifier.IsZero(Functions.Apply("cos", value)) == true
                 ? []
-                : SolveNext(Algebra.Subtract(call.Argument, Functions.Apply(call.Name[3..], value)));
+                : SolveNext(Algebra.Subtract(call.Argument, FromArc()));
+
+            Formula FromArc()
+            {
+                _step?.Invoke(Steps.BackFromArc(call.Argument, call.Name[3..], value));
+                return Functions.Apply(call.Name[3..], value);
+            }
         }
     }
 }

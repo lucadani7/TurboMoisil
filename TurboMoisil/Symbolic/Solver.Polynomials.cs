@@ -52,7 +52,11 @@ internal sealed partial class Solver
     {
         var discriminant = Simplifier.Expand(Algebra.Subtract(
             Algebra.Multiply(b, b), Algebra.Multiply(Number.Of(4), a, c)));
-        _step?.Invoke(Steps.Discriminant(a, b, c, discriminant));
+        // t**2 - 3 = 0 is t**2 = 3
+        var isPure = b is Number { IsZero: true } && !discriminant.HasSymbols && !discriminant.HasImaginaryUnit;
+        _step?.Invoke(isPure
+            ? Steps.BackToUnknown(Algebra.Raise(_symbol, Number.Of(2)), Quotient(Algebra.Negate(c), a))
+            : Steps.Discriminant(a, b, c, discriminant));
         _conditions.AddRange(Condition.NotZero(a));
 
         var minusB = Algebra.Negate(b);
@@ -64,7 +68,7 @@ internal sealed partial class Solver
             if (discriminant.HasImaginaryUnit) throw new RuntimeException(Messages.CannotSolve(Univariate.ToFormula([c, b, a], _symbol).ToString()));
             if (Evaluator.Sign(discriminant) < 0 && !discriminant.HasSymbols)
             {
-                _step?.Invoke(Steps.NegativeDiscriminant);
+                _step?.Invoke(isPure ? Steps.EvenPower(2) : Steps.NegativeDiscriminant);
                 return [];
             }
         }
@@ -75,7 +79,7 @@ internal sealed partial class Solver
         foreach (var top in new[] { Algebra.Subtract(minusB, root), Algebra.Add(minusB, root) })
         {
             var solution = discriminant.HasSymbols ? Simplifier.Divide(top, twoA, null).Quotient : Quotient(top, twoA);
-            _step?.Invoke(Steps.QuadraticSolution(_symbol, minusB, root, twoA, solutions.Count == 0 ? "-" : "+", solution));
+            _step?.Invoke(isPure ? Steps.Solution(_symbol, solution) : Steps.QuadraticSolution(_symbol, minusB, root, twoA, solutions.Count == 0 ? "-" : "+", solution));
             solutions.Add(solution);
         }
         return solutions;

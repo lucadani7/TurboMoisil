@@ -11,7 +11,14 @@ public static class Messages
     public const string CommentInsteadOfDivision =
         "// starts a comment, so the rest of this line is ignored. If you want the integer quotient, write intdiv(7, 2)";
     public const string UseBangEqual = "Use != instead of <>";
-    public const string UseLineComments = "Block comments are not supported, use // instead";
+    public const string UseLineComments = "Comments start with // on each line. To explain a function or a class, write <summary> and </summary> above it";
+    public const string NoMacros = "There are no macros. For a constant write const int N = 10; and for a macro with parameters write a function";
+    public const string NothingToInclude = "There is nothing to include: the built-in functions are always available, and a program is a single file";
+    public const string NoInline = "The word inline is not needed: write only the function, and how it is called is the work of the language";
+    public const string UseConst = "Write const instead of constexpr. Its value is calculated once, when the program starts";
+    public const string UnterminatedSummary = "This <summary> does not end: write </summary> after its text";
+    public const string SummaryNotStarted = "There is no <summary> for this </summary>";
+    public const string SummaryPlace = "A <summary> explains the function or the class that follows right after it. For other comments, use //";
     public const string UnterminatedString = "The string is missing its closing quote";
     public const string DigitExpectedAfterPoint = "Expected a digit after the decimal point";
     public const string DigitExpectedInExponent = "Expected a digit in the exponent";
@@ -38,6 +45,9 @@ public static class Messages
     public const string CaseNeedsBraces = "Only one statement can follow -> without braces. For more, write them between { and }";
     public const string DeclarationInCase = "A variable declared here could not be used by anything. Put all the statements of the case between { and }";
     public const string DefaultMustBeLast = "default must be the last part of a switch";
+    public static string SecondCase(string value, int line) =>
+        $"{value} already has a case, on line {line}, so this one can never run. If you typed it in a hurry, write here the value that you wanted. If you could not decide between the two, keep only one";
+    public static string TwiceInCase(string value) => $"{value} is written twice in the same case. Write another value, or remove one of them";
     public const string VoidIsOnlyAResult = "void can only be the result type of a function";
     public const string NestedFunction = "Functions cannot be declared inside other functions";
     public const string OnlyDeclarationsAllowed = "Only functions, classes and constants can appear here, put other code inside function main(): void { ... }";
@@ -269,7 +279,7 @@ public static class Messages
 
     // Errors found in formulas
     public const string TooManyTerms = "The result has too many terms";
-    public const string LogNeedsBase = "Write the base: log(x, 10), or use ln(x) for the natural logarithm";
+    public const string LogNeedsBase = "Write the base, like log(x, 2). For the base 10 there is also lg(x), and for the natural logarithm ln(x)";
     public const string LogBaseOne = "The base of a logarithm cannot be 1";
 
     public const string TooHardToFactor = "This polynomial has too many possible factors";
@@ -550,6 +560,7 @@ public static class Messages
           moisil --docs keywords        writes the list of the words of the language, as in docs/keywords.md
         """;
 
+    public const string OtherValues = "By the way, for other values:";
     public static string CalledFrom(string caller, int line) => $"called from {caller}, line {line}";
     public static string OtherCalls(int count) => count == 1 ? "and 1 more call" : $"and {count} more calls";
     public static string Version(string number) => $"Turbo Moisil {number}";

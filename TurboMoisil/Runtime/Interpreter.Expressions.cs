@@ -2,6 +2,7 @@ using System.Numerics;
 using TurboMoisil.Algorithms;
 using TurboMoisil.Language;
 using TurboMoisil.Logic;
+using TurboMoisil.SecondLook;
 using TurboMoisil.Symbolic;
 
 namespace TurboMoisil.Runtime;
@@ -303,7 +304,9 @@ public sealed partial class Interpreter
 
         var values = PrepareArguments(e.Arguments);
         var caller = _prepared;
-        if (!isInClass) return frame => Call(function!, values, frame, null, e, caller);
+        if (!isInClass) return _notes is not null && caller == "main"
+            ? frame => Call(function!, values, frame, null, e, caller, Note)
+            : frame => Call(function!, values, frame, null, e, caller);
 
         // Called from another function of the same class
         function = null;
@@ -323,6 +326,7 @@ public sealed partial class Interpreter
 
     private Value PrepareBuiltin(CallExpr e)
     {
+        if (!CanRepeat(e.Function)) return _ => throw new NotRepeatableException();
         var values = PrepareAll(e.Arguments);
         var function = e.Function;
         switch (function)

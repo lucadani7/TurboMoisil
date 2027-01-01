@@ -288,7 +288,8 @@ public static class Builtins
                 return Expression.Legendre((int)polynomialDegree, FormulaOf(args[1]), step);
             case "besselJ": return SpecialFunctions.BesselJ((double)args[0]!, (double)args[1]!);
             case "besselY": return SpecialFunctions.BesselY(Int(args[0]), (double)args[1]!);
-            case "log": return Arithmetic.Logarithm(args[0]!, args[1]!);
+            case "lg": return Arithmetic.Logarithm(args[0]!, new BigInteger(10), step);
+            case "log": return Arithmetic.Logarithm(args[0]!, args[1]!, step);
 
             // Each element of a matrix
             case "simplify" when args[0] is Matrix matrix: return matrix.Map(element => element.Simplify(null));

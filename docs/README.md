@@ -6,6 +6,7 @@
 
 - **[All the functions](functions.md)**, by domain, each with an example
 - **[All the words of the language](keywords.md)**, like `for` and `switch`, with those that cannot be names
+- **[Mathematics, step by step](steps.md)**: how limits, equations and integrals are explained after `showSteps()`
 - **[Logic for computer science](logic.md)**: formulas, truth tables, normal forms, and proofs by resolution and natural deduction
 - **[`lukamoi`: true, false and possible](lukamoi.md)**, the third value of logic
 - **[Turbo Moisil and other languages](comparisons.md)**: Alk, JavaScript and PHP
@@ -36,18 +37,19 @@
 ```moi
 // This is a comment, up to the end of the line
 function main(): void {
-    print("Hello World");
+    print("Hello world!");
 }
 ```
 
 ```
-Hello World
+Hello world!
 ```
 
 - **`main` is mandatory**, and you have to write it yourself, in every program. The program starts with it.
 - It needs no class: nobody should have to write a class only to print a line, as in Java before version 25.
-- `main` takes no arguments, returns `void`, and stays outside classes. So do [`help` and `readDocs`](#functions-that-cannot-be-in-a-class).
+- `main` takes no arguments, returns `void`, and stays outside classes. So do [`help` and `readDocs`](#functions-that-cannot-be-in-a-class). [Why is it like this, and how is it in other languages?](comparisons.md#the-function-main-in-other-languages)
 - Around it there can be other functions and classes, in any order.
+- Comments start with `//`. To explain a whole function there is also `<summary>`, and [they are not the same](#comment-or-summary).
 - Braces are mandatory, and simple statements end with a semicolon.
 
 ## How a program runs
@@ -59,9 +61,77 @@ Turbo Moisil is an **interpreted** language, but the whole program is checked be
 3. The **type checker** looks for mistakes in the whole tree, and shows all of them. If there is one, the program does not start.
 4. The **interpreter** prepares each function at its first call, by finding the places of its variables, and then runs it.
 
-- There is nothing to compile: `moisil program.moi` checks and runs the program, and creates no other file.
+- There is nothing to compile: `moisil program.moi` checks and runs the program, and creates no other file next to it.
 - Wrong types and unknown names are found before the start, even in a function that is never called. Mistakes that depend on values, like a division by a variable that is 0, appear while it runs.
 - A long loop is slower than in a compiled language. The built-in algorithms, like `sort` and `dijkstra`, are compiled as a part of `moisil`, so prefer them.
+
+### For other values
+
+*Since 0.8.5*
+
+A program can run without any error and still give another result than the one you expected. For example, this one looks for the second largest number:
+
+```moi
+function second(int[] v): int {
+    int best = v[0];
+    int next = v[0];
+    for (x in v) {
+        if (x > best) {
+            next = best;
+            best = x;
+        }
+    }
+    return next;
+}
+
+function main(): void {
+    print(second([5, 7, 10]));
+}
+```
+
+```
+7
+```
+
+The result is right, but only by chance. So, after the program ends, its functions are called once more, with values close to yours:
+
+```
+By the way, for other values:
+  second([5, 10, 7]) gives 5
+  second([10, 5, 7]) gives 10
+```
+
+Nobody says that something is wrong, because only you know what you wanted. If this is what you expected, go on. If not, you know for what values to look.
+
+If everything is in `main`, the whole program runs once more, as if you had typed something else. A program that calculates a product of odd numbers, for example, may show this after you type `4`:
+
+```
+By the way, for other values:
+  n = -4: The product of the first -4 odd numbers is 1
+```
+
+Nobody would ask for the first -4 numbers, and you know that. But this rule is only in your head: the program knows only that `n` is an integer, so it answers as for any other. If it matters, write the rule in the program, and the line above does not appear anymore:
+
+```moi
+function main(): void {
+    int n = -4;
+    if (n < 1) {
+        print("n must be at least 1");
+        return;
+    }
+    print(n);
+}
+```
+
+```
+n must be at least 1
+```
+
+- You have nothing to write. It works for functions called from `main`, whose parameters are numbers, texts or lists of them, and for programs that read integers from the keyboard.
+- It shows at most three lines for a function, and only once for a program, whatever you type next time. After you change the program, it can show something else. If there is nothing worth seeing, nothing appears.
+- **Silence does not mean that the program is correct.** It only means that nothing special was found for a few values.
+- Whatever writes files, reads them, or uses random numbers is never run once more.
+- It takes at most one second, and appears only when you run the program yourself, not when its data comes from a file or its result goes to one.
 
 ## Variables and types
 
@@ -92,7 +162,7 @@ function main(): void {
 |---|---|
 | `int` | an integer of any size |
 | `rational` | an exact fraction, like `1/3` |
-| `double` | an approximate number, like `0.1` |
+| `double` | an approximate number, like `0.1`. [Why approximate?](#why-is-01--02--03-false) |
 | `complex` | an approximate complex number |
 | `expr` | an exact formula, like `sqrt(2)` or `x ** 2 + 1` |
 | `symbol` | an unknown, like `x` |
@@ -112,7 +182,94 @@ function main(): void {
 | `segmentTree<int>`, `fenwickTree<int>` | trees over a list of numbers |
 | `int?` | an `int` or `null` |
 
-An `int` becomes a `rational`, a `double` or an `expr` by itself where one is needed. In the other direction you have to ask: `int(2.7)` is `2`. There is no `bool[]`: use a `bitset`.
+There is no `bool[]`: [use a `bitset`](comparisons.md#turbo-moisil-c-and-java-bool-and-bitset), which is used in the same way. A value of one type can become another one, [sometimes by itself, and sometimes only if you ask](#from-one-type-to-another).
+
+### From one type to another
+
+The rule is short: **a number becomes a wider type by itself, and for anything else you have to ask.** Wider means that it can hold more: every integer is also a fraction, but not every fraction is an integer.
+
+```moi
+function main(): void {
+    rational five = 5;
+    double approximate = div(1, 3);
+    expr exact = div(1, 3);
+    print(five, approximate, exact);
+    print(5 + div(1, 2), 5 + 0.5);
+}
+```
+
+```
+5 0.3333333333333333 1/3
+5.5 5.5
+```
+
+| From | To, by itself |
+|---|---|
+| `int` | `rational`, `double`, `expr`, `complex` |
+| `rational` | `double`, `expr`, `complex` |
+| `double` | `expr`, `complex` |
+| `bool` | `lukamoi` |
+
+The two sums above print the same, but they are not: the first one is an exact `rational`, and the second one is a `double`.
+
+One of them needs care: a `double` [is only approximate](#why-is-01--02--03-false), so after `double x = div(1, 3);` the exact third is lost. It stays approximate after that, also if it meets exact numbers: `div(1, 2) + 0.5` is `1.0`, a `double`.
+
+**When you have to ask.** In the other direction something may be lost, so the program does not start until you say what you want. The name of the type is also the function that converts:
+
+```moi
+function main(): void {
+    print(int(2.7), int(-2.7), int(div(7, 2)));
+    print(round(2.7), floor(-2.7), ceil(2.1));
+    print(double(sqrt(2)), rational(0.375));
+}
+```
+
+```
+2 -2 3
+3 -3 3
+1.4142135623730951 0.375
+```
+
+- `int` cuts what is after the point, toward 0. For the nearest integer there is `round`, and `floor` and `ceil` always go down or up.
+- `int n = div(6, 2);` is an error, although the result is 3: the type of `div` is `rational` for any numbers. Write `intdiv(6, 2)` or `int(div(6, 2))`.
+- `rational(sqrt(2))` is an error while the program runs, because no fraction is equal to it. Neither can `double(x + 1)` be calculated, if `x` is a symbol without a value.
+
+**Texts never become numbers by themselves, and numbers never become texts.** `"5" + 1` [is an error](#why-is-5--1-an-error), and so is `int("5")`:
+
+```moi
+function main(): void {
+    int n = parseInt("5") ?? 0;
+    print(n + 1, parseInt("five"), parseDouble("2.5"));
+    print(concat("n = ", n), len(concat(n)));
+    print(code("A"), char(65));
+}
+```
+
+```
+6 null 2.5
+n = 5 1
+65 A
+```
+
+- From a text to a number: `parseInt` and `parseDouble`. They give `null` if the text is not a number, so you choose what happens then, here with `?? 0`.
+- From a number to a text: `concat`, or `decimals(x, 2)` for a fixed number of decimals.
+- A letter and its code in the computer: `code` and `char`.
+
+**A `bool` is not a number.** `int(true)` and `if (1)` are errors. For 1 and 0, write `condition ? 1 : 0`, and to go back, `n != 0`.
+
+**A list keeps its type.** An `int[]` does not become a `double[]` by itself. Convert each element, and you get a new list:
+
+```moi
+function main(): void {
+    int[] v = [1, 2, 3];
+    double[] w = [double(x) for (x in v)];
+    print(v, w);
+}
+```
+
+```
+[1, 2, 3] [1.0, 2.0, 3.0]
+```
 
 ### Constants
 
@@ -197,6 +354,45 @@ They are written before the parentheses, with both numbers inside: `div(7, 2)`, 
 
 `7 div 2` is an error here, and the message tells what to write instead.
 
+### Why is `0.1 + 0.2 == 0.3` false?
+
+Because `0.1`, `0.2` and `0.3`, written with a point, are of type `double`, and a `double` is only approximate:
+
+```moi
+function main(): void {
+    print(0.1 + 0.2, 0.1 + 0.2 == 0.3);
+    print(div(1, 10) + div(2, 10), div(1, 10) + div(2, 10) == div(3, 10));
+    print(0.5 + 0.25 == 0.75);
+}
+```
+
+```
+0.30000000000000004 false
+0.3 true
+true
+```
+
+**What goes wrong.** You know this from school: one third is 0.333..., and the 3s never end. If you stop somewhere, what you wrote is a little less than one third. A `double` has the same problem, but with other numbers, because the computer counts with 0 and 1. It can write exactly only halves, quarters, eighths and so on. One tenth never ends there, so it is cut:
+
+| You write | What the computer keeps |
+|---|---|
+| `0.1` | 0.1000000000000000055... |
+| `0.2` | 0.2000000000000000111... |
+| `0.1 + 0.2` | 0.3000000000000000444... |
+| `0.3` | 0.2999999999999999888... |
+
+The last two are not the same, so `==` says `false`, and it is right. The line with `0.5 + 0.25` is `true`, because a half and a quarter are kept exactly.
+
+**Why `div` is different.** `div(1, 10)` is a `rational`: the computer keeps the two integers, 1 and 10, and nothing is cut. The sum is calculated as on paper, and gives 3/10. It is printed as `0.3`, but it is still a fraction.
+
+**What to use:**
+
+- If the result must be exact, like money or marks, use `div`, or `percent` for percentages. To read such a number, use `readRational()`.
+- Be exact from the beginning. `rational(0.1)` is too late, because `0.1` was already cut: it gives `3602879701896397/36028797018963968`, the fraction that the computer really keeps.
+- If approximate numbers are enough, like a length that somebody measured, use `double`. Then do not compare with `==`, but ask if the numbers are very close: `abs(a - b) < 1e-9`.
+
+This is not a mistake of Turbo Moisil: almost all languages keep numbers with a point in the same way. The difference is that here the exact way is always at hand.
+
 ## Conditions
 
 ```moi
@@ -227,7 +423,8 @@ weekend
 ```
 
 - In a `switch`, a case with **one statement needs no braces**. With more statements, they are mandatory: `case 1 -> { ... }`. Everywhere else, as in `if` and `for`, the braces are always written.
-- **No `break` is needed.** In C++, and in Java with `case 1:`, a case without `break` also runs the next one. Here, only the case that fits is run.
+- **No `break` is needed.** In C++, and in Java with `case 1:`, a case without `break` also runs the next one. Here, only the case that fits is run. [Why is it so?](comparisons.md#turbo-moisil-c-and-java-switch)
+- **A value can have only one case.** With a second `case 2`, the program does not start, and you see both lines, one under the other.
 - Inside a loop, a `break` in a `switch` leaves the loop. In C++, it would leave only the `switch`.
 
 ### When the answer is only possible
@@ -368,6 +565,75 @@ function main(): void {
 - The types of the parameters and of the result are always written. `void` means that there is no result.
 - Lists, collections and objects are shared: a function that changes its parameter changes the original. `copyOf` makes a copy, together with the lists and collections inside. Only the objects inside stay shared.
 - A function of yours can have the name of a built-in one, and then yours is used.
+
+### Comment or summary?
+
+*`<summary>`, since 0.8.5*
+
+Both are for people, and neither changes what the program does. The difference is who reads them:
+
+- **`//` is for somebody who reads the code.** It tells why a line is there, or how it works.
+- **`<summary>` is for somebody who uses the function**, and may never look inside it. It tells what the function does.
+
+```moi
+<summary>
+Counts the elements that are larger than a limit.
+For [3, 8, 5] and the limit 4, the result is 2.
+</summary>
+function countLarger(int[] v, int limit): int {
+    int count = 0;
+    for (x in v) {
+        // The limit itself is not counted
+        if (x > limit) {
+            count += 1;
+        }
+    }
+    return count;
+}
+
+function main(): void {
+    help(countLarger);
+}
+```
+
+```
+countLarger(int[] v, int limit): int
+Counts the elements that are larger than a limit.
+For [3, 8, 5] and the limit 4, the result is 2.
+```
+
+`help` shows the summary, but not the comment.
+
+| | `//` | `<summary>` ... `</summary>` |
+|---|---|---|
+| Where | anywhere | only right above a function or a class, also above a function of a class |
+| How long | up to the end of the line | as many lines as you need |
+| Who shows it | nobody, it is only in the code | `help`, and VS Code when the mouse is over the name of the function |
+
+In another place, `<summary>` is an error. A comment on more lines has `//` on each of them.
+
+### Why is it `<summary>` and not `/* ... */`?
+
+Other languages have other answers to the same question, "what does this function do?":
+
+| Language | How a function is explained | Why not here |
+|---|---|---|
+| C, C++ | usually `/* ... */`, like any other comment | nothing tells whether the text explains the function or only a line of it |
+| Java, Kotlin | `/** ... */`, with two stars | with only one star it is an ordinary comment: a small mistake, and nobody tells you about it |
+| C# | `/// <summary>`, with `///` on each line | the tags are what we took from it, without the three slashes |
+| Python | a text between `"""`, as the first thing inside the function | the explanation comes after the name, and it is a value of the program, not a comment |
+| Pascal | `{ ... }` or `(* ... *)` | our braces already hold the blocks |
+
+So we kept the tags of C#, because:
+
+- **The word says what to write.** Somebody who sees `<summary>` for the first time understands that a short description follows. `/**` has to be learned.
+- **It cannot be written wrongly in silence.** Without its end, or in a place where it explains nothing, it is an error that tells what to do.
+- **There is one way for each purpose:** `//` for the code, and `<summary>` for the function. With `/* ... */` there would be two kinds of ordinary comments, and you would have to choose each time.
+- **The text stays clean.** There is no star or slash at the start of each line, so you can write it, or copy it, as it is.
+
+It also has a price: an ordinary comment on many lines needs `//` on each of them. In VS Code, select the lines and press `Ctrl+/` (`Cmd+/` on a Mac), and they all get it at once. The same keys take it away, which is also how you can stop a part of the program for a while.
+
+If you write `/*` from habit, the error tells what to use instead.
 
 ### Your own algorithms
 
@@ -915,9 +1181,10 @@ function main(): void {
 ```
 
 - Results stay exact until you ask for a `double`.
-- `pi`, `e`, `infinity` and the imaginary unit `i` are known. A variable can use these names, and then they mean the variable.
+- `pi`, `e`, `infinity` and the imaginary unit `i` are known. A variable can use these names, and then they mean the variable. The `e` from `1e3` [is something else](#the-two-meanings-of-e).
 - When a result is true only sometimes, the condition is part of it: `ln(x * y), for x > 0, y > 0`.
 - An equation is solved on a set that you always write: `N`, `Z`, `Q`, `R` or `C`.
+- After `showSteps();`, limits, equations, derivatives and integrals explain how they get there: [mathematics, step by step](steps.md).
 - A symbol is declared without a value. `symbol y(t);` is an unknown function, for differential equations and recurrences.
 
 The set matters, because the same equation can have other solutions on each of them:
@@ -962,6 +1229,35 @@ function main(): void {
 ```
 
 With one real solution, it comes from Cardano's formula, with cube roots. With three, that formula would need complex numbers although the solutions are real, so they are written with the angle found by Viete. After `showSteps();` you see which case it is. For larger degrees, only some equations have an exact answer: write a number as a double, like `1.0`, for approximate solutions.
+
+### The two meanings of e
+
+The letter `e` can mean two things, which have nothing to do with each other:
+
+| You write | It means | Value |
+|---|---|---|
+| `e` | Euler's number, the base of `ln` | about 2.718 |
+| `1e3` | 1 times 10 to the power 3, a short way to write a large or a small number | 1000 |
+
+In `1e3`, the `e` comes from *exponent*. Almost all languages write it like this, and calculators show it too:
+
+```moi
+function main(): void {
+    print(1e3, 2.5e-3);
+    print(e ** 3, double(e ** 3));
+    print(1e3 == 10 ** 3, 1e3 == e ** 3);
+}
+```
+
+```
+1000.0 0.0025
+e ** 3 20.085536923187668
+true false
+```
+
+- It is easy to see which one it is: right after a digit, without a space, and followed by another number, it is the exponent. Everywhere else it is Euler's number.
+- Two times Euler's number is `2 * e`. `2e` is an error, because after the `e` the exponent is missing.
+- `1e3` is a `double`, so it is printed as `1000.0`. For an exact 1000, write `1000` or `10 ** 3`.
 
 ## Statistics
 

@@ -67,13 +67,15 @@ public sealed class Parser
         var functions = new List<FunctionNode>();
         while (Current.Type != TokenType.EndOfFile)
         {
+            var summary = ParseSummary();
+            RefuseWordsOfCpp();
             if (Current.Type == TokenType.Const)
             {
                 constants.Add(ParseConstant());
                 Expect(TokenType.Semicolon, ";");
             }
-            else if (Current.Type == TokenType.Function) functions.Add(ParseFunction());
-            else if (IsClassStart) classes.Add(ParseClass());
+            else if (Current.Type == TokenType.Function) functions.Add(ParseFunction() with { Summary = summary });
+            else if (IsClassStart) classes.Add(ParseClass() with { Summary = summary });
             else throw ErrorHere(Current.Type == TokenType.Class ? Messages.OpenOrFinal : Messages.OnlyDeclarationsAllowed);
         }
 
@@ -83,6 +85,25 @@ public sealed class Parser
             throw new LanguageException(Messages.InvalidMain, main.Line, main.Column);
         }
         return new ProgramNode(constants, classes, functions);
+    }
+
+    // They are not reserved, so a variable can still be called inline
+    private void RefuseWordsOfCpp()
+    {
+        if (Current is not { Type: TokenType.Identifier, Text: "inline" or "constexpr" }) return;
+        if (Next.Type is not (TokenType.Function or TokenType.Void or TokenType.Const or TokenType.Identifier) && !IsTypeName(Next.Type)) return;
+        if (IsClassName(Current)) return;
+        throw ErrorHere(Current.Text == "inline" ? Messages.NoInline : Messages.UseConst);
+    }
+
+    // It is only for the function or the class right after it
+    private string? ParseSummary()
+    {
+        if (Current.Type != TokenType.Summary) return null;
+        var token = Current;
+        Advance();
+        if (Current.Type != TokenType.Function && !IsClassStart && Current.Type != TokenType.Class) throw new LanguageException(Messages.SummaryPlace, token.Line, token.Column);
+        return token.Text == "" ? null : token.Text;
     }
 
     // Like main, they cannot be in a class. They also cannot be declared again.
@@ -105,12 +126,14 @@ public sealed class Parser
         var functions = new List<FunctionNode>();
         while (Current.Type != TokenType.RightBrace)
         {
+            var summary = ParseSummary();
+            RefuseWordsOfCpp();
             if (Current.Type == TokenType.Function)
             {
                 if (Next is { Type: TokenType.Identifier, Text: "main" }) throw ErrorHere(Messages.MainOutsideClass);
                 if (Next.Type == TokenType.Identifier && Next.Text == name.Text) throw ErrorHere(Messages.NoConstructor(name.Text));
                 if (IsOnlyOutsideClasses(Next)) throw ErrorHere(Messages.OutsideClass(Next.Text));
-                functions.Add(ParseFunction());
+                functions.Add(ParseFunction() with { Summary = summary });
             }
             else
             {
@@ -268,6 +291,8 @@ public sealed class Parser
     private Stmt ParseStatement()
     {
         if (IsClassStart) throw ErrorHere(Messages.NestedClass);
+        if (Current.Type == TokenType.Summary) throw ErrorHere(Messages.SummaryPlace);
+        RefuseWordsOfCpp();
         if (IsSearchStart) return ParseSearch();
         if (Current is { Type: TokenType.Identifier, Text: "proof" } && Next.Type == TokenType.LeftBrace) return ParseProof();
         switch (Current.Type)

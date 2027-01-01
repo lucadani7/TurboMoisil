@@ -1,3 +1,4 @@
+using System.Globalization;
 using TurboMoisil.Logic;
 
 namespace TurboMoisil.Language;
@@ -412,6 +413,7 @@ public sealed partial class TypeChecker
         var type = CheckValue(s.Value);
         var before = _state;
         var after = FlowState.Unreachable;
+        CheckRepeatedCases(s);
         foreach (var item in s.Cases)
         {
             _state = before;
@@ -424,6 +426,34 @@ public sealed partial class TypeChecker
         if (s.Default is not null) CheckBlock(s.Default);
         _state = _state.Join(after);
     }
+
+    private void CheckRepeatedCases(SwitchStmt s)
+    {
+        var known = new Dictionary<string, (CaseNode Case, Expr Value)>();
+        foreach (var item in s.Cases)
+        {
+            foreach (var value in item.Values)
+            {
+                if (WrittenValue(value) is not { } text || known.TryAdd(text, (item, value))) continue;
+                var (firstCase, first) = known[text];
+                var message = ReferenceEquals(firstCase, item) ? Messages.TwiceInCase(text) : Messages.SecondCase(text, first.Line);
+                Report(new LanguageException(message, value.Line, value.Column) { Earlier = (first.Line, first.Column) });
+            }
+        }
+    }
+
+    // The same text for equal values, as 2 and 2.0, or null if the value is known only when the program runs
+    private static string? WrittenValue(Expr value) => value switch
+    {
+        IntegerExpr e => e.Value.ToString(),
+        DoubleExpr e => e.Value.ToString(CultureInfo.InvariantCulture),
+        StringExpr e => $"\"{e.Value.Replace("\\", "\\\\").Replace("\n", "\\n")}\"",
+        BoolExpr e => e.Value ? "true" : "false",
+        NullExpr => "null",
+        NameExpr e => e.Name,
+        UnaryExpr { Operator.Type: TokenType.Minus, Operand: IntegerExpr or DoubleExpr } e => WrittenValue(e.Operand) is "0" ? "0" : $"-{WrittenValue(e.Operand)}",
+        _ => null
+    };
 
     // All the wrong lines are reported, each at its rule
     private void CheckProof(ProofStmt s)

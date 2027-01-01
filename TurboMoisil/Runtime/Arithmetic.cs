@@ -372,21 +372,24 @@ public static class Arithmetic
         _ => Expression.Function(name, Expression.From(value))
     };
 
-    public static object Logarithm(object value, object @base)
+    public static object Logarithm(object value, object @base, Action<string>? step = null)
     {
         if (value is Expression || @base is Expression || Rank(value) < 2 && Rank(@base) < 2)
         {
-            return Expression.Logarithm(Expression.From(value), Expression.From(@base));
+            var (inside, bottom) = (Expression.From(value), Expression.From(@base));
+            var result = Expression.Logarithm(inside, bottom);
+            if (inside.Formula.HasSymbols && Steps.SimplerLogarithm(inside.Formula, bottom.Formula, result.Formula) is { } text) step?.Invoke(text);
+            return result;
         }
         var (left, right) = Widen(value, @base);
-        var (top, bottom) = (Function("ln", left), Function("ln", right));
-        if (IsZero(bottom)) throw new RuntimeException(Messages.LogBaseOne);
+        var (top, divisor) = (Function("ln", left), Function("ln", right));
+        if (IsZero(divisor)) throw new RuntimeException(Messages.LogBaseOne);
         return (left, right) switch
         {
             // These two are more precise than dividing: the logarithm of 1000 in base 10 is exactly 3
             (double x, 2.0) => Math.Log2(x),
             (double x, 10.0) => Math.Log10(x),
-            _ => Divide(top, bottom)
+            _ => Divide(top, divisor)
         };
     }
 }

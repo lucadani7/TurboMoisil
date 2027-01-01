@@ -182,6 +182,12 @@ internal sealed partial class Integrator
         var second = number is Number { IsZero: true } ? Number.Zero : InverseOfQuadratic(a, b, c, @base, times);
         if (second is null) return null;
         var result = Algebra.Divide(Algebra.Add(first, Algebra.Multiply(number, second)), scale);
+        // x**2 + 2*x + 5 is (x + 1)**2 + 4
+        if (p is Number { IsZero: true } && times == 1 && a is Number { IsOne: true } && b is Number { IsZero: false } && Evaluator.Sign(Algebra.Subtract(Algebra.Multiply(Number.Of(4), c), Algebra.Multiply(b, b))) > 0)
+        {
+            var half = Algebra.Divide(b, Number.Of(2));
+            _steps.Add(Steps.PerfectSquare(@base, Algebra.Add(_symbol, half), Simplifier.Expand(Algebra.Subtract(c, Algebra.Multiply(half, half)))));
+        }
         return Explain("quadratic", formula, result);
     }
 
@@ -280,8 +286,26 @@ internal sealed partial class Integrator
 
         var last = numbers[^1] is Number { IsZero: true } ? Number.Zero : InverseOfRoot(a, b, c, root);
         if (last is null) return null;
+        var isExplained = ExplainWithSine(formula, a, b, c, root);
         var polynomial = Univariate.ToFormula(numbers.SkipLast(1).DefaultIfEmpty(Number.Zero), _symbol);
-        return Explain("quadratic root", formula, Algebra.Add(Algebra.Multiply(polynomial, root), Algebra.Multiply(numbers[^1], last)));
+        return Explain(isExplained ? $"back to {_symbol}" : AbsoluteValue.FindIn(formula, _symbol) is null ? "quadratic root" : "absolute value", formula, Algebra.Add(Algebra.Multiply(polynomial, root), Algebra.Multiply(numbers[^1], last)));
+    }
+
+    // For sqrt(4 - x**2), x = 2*sin(t) makes the root disappear
+    private bool ExplainWithSine(Formula formula, Formula a, Formula b, Formula c, Formula root)
+    {
+        if (b is not Number { IsZero: true } || a is not Number { Sign: < 0 } || c is not Number { Sign: > 0 } || formula.Equals(Algebra.Raise(root, Number.MinusOne))) return false;
+        var width = Algebra.SquareRoot(Algebra.Divide(c, Algebra.Negate(a)));
+        var unknown = NewUnknown(formula);
+        var (sin, cos) = (Functions.Apply("sin", unknown), Functions.Apply("cos", unknown));
+        var value = Algebra.Multiply(width, sin);
+        return Try(() =>
+        {
+            var changed = Simplifier.Substitute(Solver.Replace(formula, root, Algebra.Multiply(Algebra.SquareRoot(c), cos)), _symbol.Name, value);
+            changed = Algebra.Multiply(changed, width, cos);
+            _steps.Add(Steps.NewVariable(unknown, Functions.Apply("arcsin", Algebra.Divide(_symbol, width)), _symbol, value, changed));
+            return new Integrator(unknown, _steps, _attempts, _depth + 1).Find(changed);
+        }) is not null;
     }
 
     // The integral of 1/sqrt(a*x**2 + b*x + c)

@@ -15,7 +15,7 @@ public static partial class FunctionHelp
     {
         if (program.Functions.FirstOrDefault(function => function.Name == name) is { } own)
         {
-            return $"{name}({Describe(own.Parameters)}): {own.ResultType}\nA function of this program.";
+            return $"{name}({Describe(own.Parameters)}): {own.ResultType}\n{own.Summary ?? "A function of this program."}";
         }
         if (program.Classes.FirstOrDefault(type => type.Name == name) is { } made)
         {
@@ -24,7 +24,8 @@ public static partial class FunctionHelp
                 : made.IsOpen ? "" : "\nIf some values are wrong, like a negative balance, write a function check(): void in the class, and it will refuse them.";
             var optional = made.Fields.Where(field => field.Default is not null).Select(field => field.Name).ToList();
             var defaults = optional.Count == 0 ? "" : $"\nThese can be missing, because the class gives them a value: {string.Join(", ", optional)}.";
-            return $"{name}({Describe(made.Fields)}): {name}\nCreates an object of this {(made.IsOpen ? "open" : "final")} class.{defaults}{rule}";
+            var summary = made.Summary is null ? "" : $"\n{made.Summary}";
+            return $"{name}({Describe(made.Fields)}): {name}{summary}\nCreates an object of this {(made.IsOpen ? "open" : "final")} class.{defaults}{rule}";
         }
 
         var signature = TypeChecker.Signatures.First(function => function.Name == name).Signature;

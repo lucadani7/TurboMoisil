@@ -3,6 +3,7 @@ using System.Numerics;
 using System.Runtime.CompilerServices;
 using TurboMoisil.Algorithms;
 using TurboMoisil.Language;
+using TurboMoisil.SecondLook;
 
 namespace TurboMoisil.Runtime;
 
@@ -86,9 +87,9 @@ public sealed partial class Interpreter
     /// </summary>
     public static void Run(
         CheckedProgram program, Action<string> print, Action<string, string> onStep,
-        InputReader? input = null, Func<string>? openDocumentation = null, Action? clearScreen = null, ProgramFiles? files = null)
+        InputReader? input = null, Func<string>? openDocumentation = null, Action? clearScreen = null, ProgramFiles? files = null, CallNotes? notes = null)
     {
-        var interpreter = new Interpreter(program, print, onStep, input ?? InputReader.Empty, openDocumentation ?? Documentation.Open, clearScreen ?? (() => { }), files ?? ProgramFiles.None);
+        var interpreter = new Interpreter(program, print, onStep, input ?? InputReader.Empty, openDocumentation ?? Documentation.Open, clearScreen ?? (() => { }), files ?? ProgramFiles.None) { _notes = notes };
         interpreter.CreateConstants();
         var main = interpreter._functions["main"];
         interpreter.Prepare(main);
@@ -147,7 +148,7 @@ public sealed partial class Interpreter
     }
 
     // The result is in the frame that is returned
-    private Frame Call(PreparedFunction function, Argument[] arguments, Frame frame, MoiObject? self, Expr call, string caller)
+    private Frame Call(PreparedFunction function, Argument[] arguments, Frame frame, MoiObject? self, Expr call, string caller, Action<PreparedFunction, Frame>? note = null)
     {
         Prepare(function);
         var inside = NewFrame(function, self);
@@ -160,6 +161,7 @@ public sealed partial class Interpreter
         try
         {
             if (!RuntimeHelpers.TryEnsureSufficientExecutionStack()) throw new LanguageException(Messages.TooManyCalls, call.Line, call.Column);
+            note?.Invoke(function, inside);
             Run(function, inside);
             return inside;
         }

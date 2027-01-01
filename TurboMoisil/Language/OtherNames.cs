@@ -86,7 +86,7 @@ public static class OtherNames
         ("arcsin", "asin"),
         ("arccos", "acos"),
         ("arctan", "atan"),
-        ("log(x, 10)", "log10"),
+        ("lg", "log10"),
         ("log(x, 2)", "log2"),
         ("random", "rand mt_rand randint randrange"),
         ("randomSeed", "seed srand"),

@@ -35,12 +35,12 @@ public class DifferentialEquationTests
     public void All_solutions(string equation, string expected) => Assert.Equal(expected, Eval($"solveOde({equation}, y, t)"));
 
     [Theory]
-    [InlineData("diff(y, t, 2) + y, 1, y, t, [0, 0]", "-cos(t) + 1")]
+    [InlineData("diff(y, t, 2) + y, 1, y, t, [0, 0]", "1 - cos(t)")]
     [InlineData("diff(y, t), a * y, y, t, [b]", "b * e ** (a * t)")]
     [InlineData("diff(y, t, 2) + a ** 2 * y, 0, y, t, [1, 0]", "cos(a * t)")]
-    [InlineData("diff(y, t, 2) + y, sin(t), y, t, [0, 1]", "-t * cos(t) / 2 + 3 * sin(t) / 2")]
+    [InlineData("diff(y, t, 2) + y, sin(t), y, t, [0, 1]", "3 * sin(t) / 2 - t * cos(t) / 2")]
     [InlineData("t * diff(y, t) - 2 * y, t ** 3, y, t, 1, [4]", "t ** 3 + 3 * t ** 2")]
-    [InlineData("diff(y, t) + div(y, t), div(1, t ** 2), y, t, -1, [2]", "(ln(-t) - 2) / t")]
+    [InlineData("diff(y, t) + div(y, t), div(1, t ** 2), y, t, -1, [2]", "ln(-t) / t - 2 / t")]
     [InlineData("diff(y, t), y * (1 - y), y, t, [div(1, 2)]", "1 / (e ** (-t) + 1)")]
     [InlineData("diff(y, t), y ** 2, y, t, [0]", "0")]
     [InlineData("y * diff(y, t), t, y, t, [2]", "sqrt(t ** 2 + 4)")]

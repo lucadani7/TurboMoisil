@@ -122,7 +122,7 @@ public sealed record Condition(Formula Formula, Relation Relation)
         }
     }
 
-    /// <summary>x ≠ 0 follows from x > 1, and x*y > 0 follows from x > 0 and y > 0.</summary>
+    /// <summary>x ≠ 0 follows from x > 1, 3*x + 7 > 0 from x > -2, and x*y > 0 follows from x > 0 and y > 0.</summary>
     public bool FollowsFrom(IReadOnlyCollection<Condition> others)
     {
         return Relation switch
@@ -138,8 +138,14 @@ public sealed record Condition(Formula Formula, Relation Relation)
 
         // x > 0 and x ≠ 0 follow from x > 1
         bool IsGreater(Formula formula) => others.Any(other => other.IsPositive && other != this
-            && Algebra.Subtract(formula, other.Formula) is { HasSymbols: false } difference && Evaluator.Sign(difference) >= 0);
+            && Algebra.Subtract(WithUnitSlope(formula), WithUnitSlope(other.Formula)) is { HasSymbols: false } difference && Evaluator.Sign(difference) >= 0);
     }
+
+    // 3*x + 7 becomes x + 7/3, which is easier to compare with x + 2
+    private static Formula WithUnitSlope(Formula formula) =>
+        Univariate.SymbolsIn(formula) is [var symbol] && Univariate.Coefficients(formula, symbol) is { Count: 2 } coefficients && Univariate.Fractions(coefficients) is [_, var slope]
+            ? Simplifier.Expand(Algebra.Divide(formula, new Number(Abs(slope))))
+            : formula;
 
     // cos(x) + 2 is never 0, because cos(x) is at least -1
     private static bool IsFarFromZero(Sum sum)
@@ -159,7 +165,13 @@ public sealed record Condition(Formula Formula, Relation Relation)
     // Symbols are real, so x**2 + 1 is always positive
     private static bool IsAlwaysPositive(Sum sum) => sum.Terms.Any(term => !term.HasSymbols) && sum.Terms.All(term =>
         Algebra.FactorsOf(term).All(factor => factor is Power { Exponent: Number { Integer.IsEven: true } } or Power { Base: Constant { Name: "e" } }
-            || Algebra.IsPositive(factor)));
+            || Algebra.IsPositive(factor)))
+        || IsQuadraticAboveZero(sum);
+
+    // x**2 + x + 3 has a negative discriminant, so it never changes its sign
+    private static bool IsQuadraticAboveZero(Sum sum) =>
+        Univariate.SymbolsIn(sum) is [var symbol] && Univariate.Coefficients(sum, symbol) is { Count: 3 } coefficients && Univariate.Fractions(coefficients) is [var c, var b, var a]
+        && a.Numerator.Sign > 0 && (b * b - new Rational(4, 1) * a * c).Numerator.Sign < 0;
 
     /// <summary>Gives a value to a symbol. Fails if the condition does not hold for it.</summary>
     public IEnumerable<Condition> Substitute(string symbol, Formula value)

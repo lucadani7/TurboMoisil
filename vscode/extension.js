@@ -6,7 +6,7 @@ const { execFile } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { formsOf, functionsIn, wordsIn, isInsideText, findCall, isNewer } = require('./source');
+const { formsOf, functionsIn, summariesIn, wordsIn, isInsideText, findCall, isNewer } = require('./source');
 
 const LANGUAGE = 'moi';
 const TASK_SOURCE = 'Turbo Moisil';
@@ -211,11 +211,12 @@ function provideCompletionItems(document, position) {
     const word = document.getWordRangeAtPosition(position);
     const next = document.lineAt(position.line).text[(word?.end ?? position).character];
     const signatures = signaturesFor(document);
+    const summaries = summariesIn(document.getText());
 
     const functions = [...signatures].map(([name, signature]) => {
         const item = new vscode.CompletionItem(name, vscode.CompletionItemKind.Function);
         item.detail = signature;
-        const { description } = helpFor(name, signature) ?? {};
+        const description = summaries.get(name) ?? helpFor(name, signature)?.description;
         if (description) item.documentation = description;
         if (next === '(') return item;
         const isWithoutArguments = signature.startsWith(`${name}()`);
@@ -265,7 +266,8 @@ function provideHover(document, position) {
     if (!signature || !isCall) return undefined;
 
     const text = new vscode.MarkdownString().appendCodeblock(signature, LANGUAGE);
-    const { description, example, result } = helpFor(document.getText(word), signature) ?? {};
+    const summary = summariesIn(document.getText()).get(document.getText(word));
+    const { description, example, result } = summary ? { description: summary } : helpFor(document.getText(word), signature) ?? {};
     if (description) text.appendText(description);
     if (example) text.appendCodeblock(example, LANGUAGE);
     if (result) text.appendText('Result:').appendCodeblock(result, 'text');

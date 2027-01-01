@@ -111,4 +111,19 @@ public class ParserTests
         var error = Assert.Throws<LanguageException>(() => Parser.Parse("function main(): void {\n    var x = 1 // one\n\n    print(x);\n}"));
         Assert.Equal((2, 14), (error.Line, error.Column));
     }
+
+    // For somebody who comes from C++
+    [Theory]
+    [InlineData("inline function f(): int { return 1; } function main(): void { }", Messages.NoInline)]
+    [InlineData("inline int f() { return 1; } function main(): void { }", Messages.NoInline)]
+    [InlineData("open class A { inline function f(): int { return 1; } } function main(): void { }", Messages.NoInline)]
+    [InlineData("constexpr int N = 10; function main(): void { }", Messages.UseConst)]
+    [InlineData("function main(): void { constexpr int N = 10; }", Messages.UseConst)]
+    [InlineData("function main(): void { constexpr auto n = 10; }", Messages.UseConst)]
+    public void Words_of_cpp_are_explained(string source, string expected) =>
+        Assert.Equal(expected, Assert.Throws<LanguageException>(() => Parser.Parse(source)).Message);
+
+    [Fact]
+    public void Words_of_cpp_can_be_names() => Assert.Equal("7 2", Moi.RunProgram(
+        "function inline(int x): int { return x + 1; } function main(): void { var constexpr = 1; constexpr += 1; print(inline(6), constexpr); }"));
 }

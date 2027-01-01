@@ -48,7 +48,7 @@ public class SymbolicTests
     [InlineData("e ** x * e ** -x", "1")]
     [InlineData("2 ** x * 2", "2 * 2 ** x")]
     [InlineData("sqrt(x) ** 2", "x")]
-    [InlineData("sqrt(x ** 2)", "sqrt(x ** 2)")]
+    [InlineData("sqrt(x ** 2)", "abs(x)")]
     [InlineData("sqrt(x ** 4)", "x ** 2")]
     [InlineData("sqrt(4 * x)", "2 * sqrt(x)")]
     [InlineData("x ** 0.5", "x ** 0.5")]
@@ -110,7 +110,7 @@ public class SymbolicTests
     [Theory]
     [InlineData("sqrt(72);", "sqrt: 72 = 6 ** 2 * 2, so the root is 6 * sqrt(2)")]
     [InlineData("simplify(div(1, x - 1) - div(1, x + 1));", "simplify: over a common denominator: 2 / (x ** 2 - 1)")]
-    [InlineData("div(x ** 2 - 1, x - 1);", "div: divide both parts by x - 1")]
+    [InlineData("div(x ** 2 - 1, x - 1);", "div: divide both parts by x - 1, and x + 1 remains")]
     public void Steps_are_explained(string call, string steps) => Assert.Equal(steps, Moi.Steps("symbol x; " + call));
 
     [Fact]

@@ -1,4 +1,5 @@
 using TurboMoisil.Algorithms;
+using TurboMoisil.Runtime;
 
 namespace TurboMoisil.Symbolic;
 
@@ -8,11 +9,39 @@ internal sealed class Differentiator(Symbol variable, Action<string>? step)
     /// <summary>The derivative with respect to the variable.</summary>
     public static Formula Differentiate(Formula formula, Symbol variable, Action<string>? step)
     {
-        var derivative = new Differentiator(variable, step).Find(formula);
+        var differentiator = new Differentiator(variable, step);
+        var derivative = differentiator.Find(formula);
         var result = Simplifier.Simplify(derivative);
         if (!result.Equals(derivative)) step?.Invoke(Steps.Simplified(result));
+        if (step is not null) differentiator.ExplainCorners(formula, result, step);
         return result;
     }
+
+    // abs(x) has no derivative at 0, but x*abs(x) has
+    private void ExplainCorners(Formula formula, Formula derivative, Action<string> explain)
+    {
+        foreach (var (function, corner) in _corners.DistinctBy(item => item.Corner.Key))
+        {
+            if (ValueAt(formula, corner) is null) continue;
+            explain(ValueAt(derivative, corner) is { } value
+                ? Steps.NoCorner(function, variable, corner, formula, value)
+                : Steps.Corner(function, variable, corner));
+        }
+
+        Formula? ValueAt(Formula function, Formula point)
+        {
+            try
+            {
+                return Simplifier.Substitute(function, variable.Name, point);
+            }
+            catch (RuntimeException)
+            {
+                return null;
+            }
+        }
+    }
+
+    private readonly List<(Formula Function, Formula Corner)> _corners = [];
 
     private bool IsConstant(Formula formula) => !formula.Contains(part => part.Equals(variable));
 
@@ -65,6 +94,14 @@ internal sealed class Differentiator(Symbol variable, Action<string>? step)
 
     private Formula FindForPower(Power power)
     {
+        if (AbsoluteValue.Find(power) is { Exponent: 1, Inside: var inside })
+        {
+            // abs(u)' = u/abs(u) * u'
+            if (AbsoluteValue.CornerOf(inside, variable) is { } corner) _corners.Add((power, corner));
+            var result = Algebra.Multiply(inside, Algebra.Raise(power, Number.MinusOne), Find(inside));
+            step?.Invoke(Steps.AbsoluteDerivative(power, inside, result));
+            return result;
+        }
         if (IsConstant(power.Exponent))
         {
             // (u**n)' = n * u**(n - 1) * u'

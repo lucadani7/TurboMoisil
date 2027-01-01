@@ -450,6 +450,7 @@ public sealed partial class TypeChecker
         ["sqrt"] = ("sqrt(x): expr, or double for a double", 1, 1),
         ["exp"] = ("exp(x): expr, or double for a double", 1, 1),
         ["ln"] = ("ln(x): expr, or double for a double", 1, 1),
+        ["lg"] = ("lg(x): expr, or double for a double", 1, 1),
         ["log"] = ("log(x, base): expr, or double for a double", 1, 2),
         ["sin"] = ("sin(x): expr, or double for a double", 1, 1),
         ["cos"] = ("cos(x): expr, or double for a double", 1, 1),
@@ -983,6 +984,9 @@ public sealed partial class TypeChecker
             // Exact until a double appears
             case "sqrt" or "gamma" or "exp" or "ln" or "sin" or "cos" or "tan" or "arcsin" or "arccos" or "arctan":
                 return ExactOrDecimal(CheckNumeric(args[0], call));
+
+            case "lg":
+                return ExactOrDecimal(ArithmeticType(CheckNumeric(args[0], call), MoiType.Int)!);
 
             case "log":
                 if (args.Count == 1) throw Error(call, Messages.LogNeedsBase);

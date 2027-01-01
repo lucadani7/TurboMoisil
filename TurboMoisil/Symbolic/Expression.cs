@@ -261,7 +261,10 @@ public sealed class Expression
         var unknown = (Symbol)symbol.Formula;
         var equation = this - other;
         equation.RequireKnown();
-        if (other.Formula is not Number { IsZero: true }) step?.Invoke(Steps.MoveToLeft(equation.Formula));
+        var needed = equation._conditions.Where(condition => condition.IsPositive && Univariate.Depends(condition.Formula, unknown)).ToList();
+        if (needed.Count > 0) step?.Invoke(Steps.Needs(needed.Select(condition => condition.ToString())));
+        // If the logarithms are joined on each side, there is no reason to move them first
+        if (other.Formula is not Number { IsZero: true } && !Solver.JoinsLogarithms(equation.Formula, set)) step?.Invoke(Steps.MoveToLeft(equation.Formula));
         var (solutions, conditions) = Solver.Solve(equation.Formula, equation._conditions, unknown, set, Ends(interval), step, findsCubics: true);
         return solutions.ConvertAll(solution => new Expression(solution,
             conditions.Concat(equation._conditions.SelectMany(condition => condition.Substitute(unknown.Name, solution)))));

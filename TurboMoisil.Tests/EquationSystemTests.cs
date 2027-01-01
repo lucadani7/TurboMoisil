@@ -71,7 +71,7 @@ public class EquationSystemTests
     [Fact]
     public void Substitution_is_explained() => Assert.Equal(
         """
-        solveSystem: from x + y - 7 = 0 comes y = -x + 7, so put it in the other equations
+        solveSystem: from x + y - 7 = 0 comes y = 7 - x, so put it in the other equations
         solveSystem: 2 * x ** 2 - 14 * x + 24 = 0 gives x = 3 or x = 4
         """, Moi.Steps("symbol x; symbol y; solveSystem([x ** 2 + y ** 2, x + y], [25, 7], [x, y], R);"), ignoreLineEndingDifferences: true);
 }

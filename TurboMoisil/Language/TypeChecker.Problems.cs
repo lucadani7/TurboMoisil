@@ -30,7 +30,7 @@ public sealed partial class TypeChecker
 
     private void Report(LanguageException error)
     {
-        if (++_errorCount <= MaxErrors) _problems.Add(new Problem(error.Line, error.Column, error.Message));
+        if (++_errorCount <= MaxErrors) _problems.Add(new Problem(error.Line, error.Column, error.Message) { Earlier = error.Earlier });
     }
 
     private void Warn(int line, int column, string message) => _problems.Add(new Problem(line, column, message, IsWarning: true));

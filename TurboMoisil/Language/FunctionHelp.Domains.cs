@@ -40,7 +40,7 @@ public static partial class FunctionHelp
         ]),
         ("Exact functions",
         [
-            "sqrt", "exp", "ln", "log", "sin", "cos", "tan", "arcsin", "arccos", "arctan"
+            "sqrt", "exp", "ln", "log", "lg", "sin", "cos", "tan", "arcsin", "arccos", "arctan"
         ]),
         ("Number theory",
         [

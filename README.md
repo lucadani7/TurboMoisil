@@ -21,7 +21,7 @@ function main(): void {
 
 ```
 [2, 3]
--x * cos(x) + sin(x)
+sin(x) - x * cos(x)
 5/6
 [0, 3, 1, null]
 ```
@@ -51,6 +51,7 @@ A library also has advantages: it works together with everything else in its lan
 - **[The guide](docs/README.md)** explains the whole language, with examples. `readDocs();` opens it from a program.
 - **[All the functions](docs/functions.md)**, each with an example. `help(gcd);` shows the same for one of them.
 - **[All the words of the language](docs/keywords.md)**, like `for` and `switch`.
+- **[Mathematics, step by step](docs/steps.md)**: how limits, equations and integrals are explained.
 - **[Logic for computer science](docs/logic.md)**: formulas, truth tables, normal forms, and proofs by resolution and natural deduction.
 - **[`lukamoi`](docs/lukamoi.md)**: `true`, `false` and `possible`, the logic of Łukasiewicz and Moisil.
 - **[Turbo Moisil and other languages](docs/comparisons.md)**: Alk, JavaScript and PHP.
@@ -79,7 +80,7 @@ To see that it works, create a file named `hello.moi` and write this in it:
 
 ```
 function main(): void {
-    print("Hello World");
+    print("Hello world!");
 }
 ```
 
@@ -130,12 +131,12 @@ The first program needs no class. This is all of it:
 
 ```moi
 function main(): void {
-    print("Hello World");
+    print("Hello world!");
 }
 ```
 
 ```
-Hello World
+Hello world!
 ```
 
 This is why `main` stays outside classes: nobody should have to write a class only to print a line, as in Java before version 25. A larger program looks like this:

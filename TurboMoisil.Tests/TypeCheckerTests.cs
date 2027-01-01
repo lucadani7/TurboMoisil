@@ -49,8 +49,26 @@ public class TypeCheckerTests
     [InlineData("var a = 1; a += 1; a -= 1; a *= 2; a %= 2;")]
     [InlineData("int a = ~5; double b = -2.5; expr c = -pi; expr d = 2 + 3 * i;")]
     [InlineData("int[]? v = null; if (v != null) { print(v[0]); }")]
+    [InlineData("var d = 3; switch (d) { case 1 -> { } case -1 -> { } case 10 -> { } }")]
+    [InlineData("var s = \"a\"; switch (s) { case \"a\" -> { } case \"A\" -> { } case \"\" -> { } }")]
     [InlineData("int i = 5; int e = 2; int k = i + e; print(pi);")]
     public void Accepts_statements(string statements) => Moi.Check(Moi.InMain(statements));
+
+    [Theory]
+    [InlineData("int", "2", "2")]
+    [InlineData("int", "-2", "-2")]
+    [InlineData("double", "2", "2.0")]
+    [InlineData("double", "0", "-0.0")]
+    [InlineData("string", "\"a\"", "\"a\"")]
+    [InlineData("bool", "true", "true")]
+    [InlineData("int?", "null", "null")]
+    public void Two_cases_cannot_have_the_same_value(string type, string first, string second)
+    {
+        var error = Assert.Throws<LanguageException>(() => Moi.Check(
+            $"function f({type} d): void {{ switch (d) {{\ncase {first} -> print(1);\ncase {second} -> print(2);\n}} }} {Moi.InMain("")}"));
+        Assert.Equal(Messages.SecondCase(first, 2), error.Message);
+        Assert.Equal(3, error.Line);
+    }
 
     [Theory]
     [InlineData("function f(int a): int { return a; } function f2(): void { return; }")]
@@ -130,6 +148,7 @@ public class TypeCheckerTests
     [InlineData("int a; for (x in [1]) { a = x; } print(a);", "a is used before it has a value")]
     [InlineData("int a; for (var i = 0; i < 3; a += 1) { if (i == 1) { continue; } a = 1; }", "a is used before it has a value")]
     [InlineData("var d = 3; switch (d) { case \"a\" -> { } }", "int and string can never be equal")]
+    [InlineData("var d = 3; switch (d) { case 1, 2, 1 -> { } }", "1 is written twice in the same case. Write another value, or remove one of them")]
     [InlineData("var d = 3; switch (d) { case null -> { } }", "A value of type int is never null")]
     [InlineData("int a; switch (3) { case 1 -> { a = 1; } } print(a);", "a is used before it has a value")]
     [InlineData("if (1 == \"a\") { }", "int and string can never be equal")]

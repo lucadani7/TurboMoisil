@@ -35,12 +35,18 @@ public class LexerTests
     [InlineData("10 / 3", Messages.UseDivisionFunctions)]
     [InlineData("a <> b", Messages.UseBangEqual)]
     [InlineData("/* a */", Messages.UseLineComments)]
+    [InlineData("<summary>\nabc", Messages.UnterminatedSummary)]
+    [InlineData("abc\n</summary>", Messages.SummaryNotStarted)]
     [InlineData("\"abc", Messages.UnterminatedString)]
     [InlineData("\"abc\n\"", Messages.UnterminatedString)]
     [InlineData("5.", Messages.DigitExpectedAfterPoint)]
     [InlineData("1e+", Messages.DigitExpectedInExponent)]
     [InlineData("2x", "'2x' is not a number, and names cannot start with a digit")]
     [InlineData("\"\\q\"", "Unknown escape sequence '\\q'")]
+    [InlineData("#define N 10", Messages.NoMacros)]
+    [InlineData("#  define MAX(a, b) a", Messages.NoMacros)]
+    [InlineData("#include <iostream>", Messages.NothingToInclude)]
+    [InlineData("#defined", "Unexpected character '#'")]
     [InlineData("a # b", "Unexpected character '#'")]
     public void Explains_errors(string source, string expected) =>
         Assert.Equal(expected, Assert.Throws<LanguageException>(() => Lexer.Tokenize(source)).Message);
